@@ -12,7 +12,7 @@
 // 5 文字以上も除くと、使わない語でも日本語の途中が英字になる (あきぐるま → あきguruま、あっかんべえ → あっかんbee)。
 // 1 行に「読み」か「読み[TAB]活用の種類」(v1 = 一段、v5k など = 五段、vk = 来る、vs = する、i = い形容詞)。
 // 同じ読みで活用の違う語 (繰る v5r・来る vk) は、活用の種類を , でつなぐ (JMdict で先に出る語が先)。
-// 活用した形 (たべ、かきま、はやく) は Meltype が読み込むときに作る。
+// 活用した形 (たべ、かきま、はやく) は Nextype が読み込むときに作る。
 import fs from "node:fs";
 
 const xml = fs.readFileSync(process.argv[2]!, "utf8");
@@ -72,12 +72,12 @@ if (rare) for (const reading of commonReadings) lines.delete(reading);
 const out = [
   ...(rare
     ? [
-        "# Meltype よく使う語でない語の読みの一覧 (読み [TAB] 活用の種類)",
+        "# Nextype よく使う語でない語の読みの一覧 (読み [TAB] 活用の種類)",
         "# 日英の区切りで、readings.txt の語より重い日本語の語として読む (かんれんづけ・くるまどめ)。",
         "# JMdict (Electronic Dictionary Research and Development Group) のよく使う語の印が無い語の、ひらがなで 3 文字以上の読みから tools/make-readings.ts で作成 (3〜4 文字は古語・廃語などを除く)。",
       ]
     : [
-        "# Meltype 読みの一覧 (よく使う語の読み [TAB] 活用の種類)",
+        "# Nextype 読みの一覧 (よく使う語の読み [TAB] 活用の種類)",
         "# 英語と日本語の区切りで、ローマ字の読みが日本語らしいかを調べるのに使う。",
         "# JMdict (Electronic Dictionary Research and Development Group) のよく使う語から tools/make-readings.ts で作成。",
       ]),

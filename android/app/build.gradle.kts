@@ -6,17 +6,17 @@ plugins {
 }
 
 android {
-    namespace = "app.meltype.keyboard"
+    namespace = "app.nextype.keyboard"
     compileSdk = 36
     defaultConfig {
-        applicationId = "app.meltype.keyboard"
+        applicationId = "app.nextype.keyboard"
         minSdk = 26
         targetSdk = 36
-        versionCode = System.getenv("MELTYPE_VERSION_CODE")?.toIntOrNull() ?: 1
-        versionName = System.getenv("MELTYPE_VERSION_NAME") ?: "0.1.0"
+        versionCode = System.getenv("NEXTYPE_VERSION_CODE")?.toIntOrNull() ?: 1
+        versionName = System.getenv("NEXTYPE_VERSION_NAME") ?: "0.1.0"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
-    // Bridge to the existing C# Meltype.Core compiled as Android NativeAOT.
+    // Bridge to the existing C# Nextype.Core compiled as Android NativeAOT.
     externalNativeBuild {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")

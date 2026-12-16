@@ -4,12 +4,12 @@
 # -Version を付けると、公開するリリースの名前 (dist\Nextype-<版>-setup.exe) にする (GitHub Actions がタグから付ける)。
 # -Portable を付けると、アプリ内にデータを保存するポータブル版 zip を作る。
 # -ReuseBuild を -Portable と一緒に付けると、直前に作った通常版の app を再利用する (CI 用)。
-# -Step は通常版を段階に分けて作る (CI 用)。署名の秘密 (MELTYPE_SIGN_PFX / MELTYPE_SIGN_PASSWORD) がある間に、
+# -Step は通常版を段階に分けて作る (CI 用)。署名の秘密 (NEXTYPE_SIGN_PFX / NEXTYPE_SIGN_PASSWORD) がある間に、
 # ビルドしたもの (Nextype.exe・mozc_server・インストーラーのエンジン) を実行しないため。
 #   Build: app とインストーラーのエンジンを作って自己診断する → Sign: それらに署名する
 #   → Pack: エンジンで setup.exe を作る → SignSetup: setup.exe に署名し、互換の zip を作る
 # 通常版には、いつも Nextype IME の DLL を入れる (ビルドに失敗したら止める)。-ImeArchitectures は、どのアーキテクチャの DLL を入れるかだけを決める。
-# 配布用は 3 つとも。Install-Meltype.ps1 は、その PC に登録するものだけ (x64 の PC に ARM64 のビルドツールを求めない)
+# 配布用は 3 つとも。Install-Nextype.ps1 は、その PC に登録するものだけ (x64 の PC に ARM64 のビルドツールを求めない)
 param(
     [string]$Version = '', [switch]$Portable, [switch]$ReuseBuild, [ValidateSet('All', 'Build', 'Sign', 'Pack', 'SignSetup')][string]$Step = 'All',
     [ValidateSet('x64', 'arm64', 'x86')][string[]]$ImeArchitectures = ('x64', 'arm64', 'x86')
@@ -18,7 +18,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 # 版を付けなければ、協力者に渡すテスト版を作る: dist\Nextype-test-<日付>-setup.exe
-# 通常版は、ビルド済みの app フォルダー (.NET ランタイム同梱) を、インストーラーのエンジン (src\Meltype.Setup) に付けてインストーラーにする。
+# 通常版は、ビルド済みの app フォルダー (.NET ランタイム同梱) を、インストーラーのエンジン (src\Nextype.Setup) に付けてインストーラーにする。
 # あわせて、1.6.0 以前の Nextype の自動更新用の zip (dist\Nextype-<版>-windows.zip) も作る (下の「互換の zip」)。
 #
 # .NET の同梱: この環境は NuGet が使えないので自己完結ビルド (--self-contained) の代わりに、
@@ -34,19 +34,19 @@ $stamp = Get-Date -Format 'yyyyMMdd-HHmm'
 # app に入れた Nextype IME の DLL (stub と impl。どのアーキテクチャを入れたかは -ImeArchitectures で決まるので、ファイルから読む)
 function Get-NextypeImeDlls {
     $tip = Join-Path $app 'tip'
-    if (Test-Path -LiteralPath $tip) { Get-ChildItem -LiteralPath $tip -Recurse -Include 'MeltypeTip.dll', 'MeltypeTipImpl.dll' -File | ForEach-Object { $_.FullName } }
+    if (Test-Path -LiteralPath $tip) { Get-ChildItem -LiteralPath $tip -Recurse -Include 'NextypeTip.dll', 'NextypeTipImpl.dll' -File | ForEach-Object { $_.FullName } }
 }
-# コード署名 (証明書があるときだけ): 環境変数 MELTYPE_SIGN_PFX (証明書の .pfx) と MELTYPE_SIGN_PASSWORD を設定すると署名する
+# コード署名 (証明書があるときだけ): 環境変数 NEXTYPE_SIGN_PFX (証明書の .pfx) と NEXTYPE_SIGN_PASSWORD を設定すると署名する
 # (SmartScreen の警告とウイルス対策ソフトの誤検知を減らすため)。GitHub Actions では、秘密 SIGN_PFX_BASE64 / SIGN_PASSWORD を登録すると windows.yml が設定する。
 function Invoke-Sign([string[]]$Files) {
-    if (-not ($env:MELTYPE_SIGN_PFX -and (Test-Path -LiteralPath $env:MELTYPE_SIGN_PFX))) {
-        Write-Host '証明書が無いので署名しません (MELTYPE_SIGN_PFX)。'
+    if (-not ($env:NEXTYPE_SIGN_PFX -and (Test-Path -LiteralPath $env:NEXTYPE_SIGN_PFX))) {
+        Write-Host '証明書が無いので署名しません (NEXTYPE_SIGN_PFX)。'
         return
     }
     $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter signtool.exe -ErrorAction SilentlyContinue |
         Where-Object { $_.FullName -like '*\x64\*' } | Sort-Object FullName | Select-Object -Last 1
     if (-not $signtool) { throw 'signtool.exe が見つかりません (Windows SDK が必要です)。' }
-    & $signtool.FullName sign /f $env:MELTYPE_SIGN_PFX /p $env:MELTYPE_SIGN_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $Files
+    & $signtool.FullName sign /f $env:NEXTYPE_SIGN_PFX /p $env:NEXTYPE_SIGN_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $Files
     if ($LASTEXITCODE -ne 0) { throw "署名に失敗しました (exit code $LASTEXITCODE)。" }
     Write-Host "署名しました: $($Files.Count) 個のファイル"
 }
@@ -110,7 +110,7 @@ if ($Portable -and $ReuseBuild) {
     $version = $installedRuntime.Name
     # ポータブル版は Nextype キーボード固定。IME 登録・更新スクリプトは持たせない。
     Remove-Item -LiteralPath (Join-Path $app 'tip') -Recurse -Force -ErrorAction SilentlyContinue
-    Remove-Item -LiteralPath (Join-Path $app 'meltype-ime.ps1'), (Join-Path $app 'setup-ime.ps1'), (Join-Path $app 'update.ps1') -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath (Join-Path $app 'nextype-ime.ps1'), (Join-Path $app 'setup-ime.ps1'), (Join-Path $app 'update.ps1') -Force -ErrorAction SilentlyContinue
     Write-Host '通常版のビルド済みアプリを再利用し、ポータブル版を作ります。'
 }
 else {
@@ -122,17 +122,17 @@ if ($reuse) {
     $version = (Get-ChildItem (Join-Path $runtime 'shared\Microsoft.NETCore.App') -Directory | Sort-Object { [version]$_.Name } | Select-Object -Last 1).Name
 }
 else {
-dotnet publish (Join-Path $root 'src\Meltype.Windows\Meltype.Windows.csproj') -c Release -o $app -p:DebugType=none `
+dotnet publish (Join-Path $root 'src\Nextype.Windows\Nextype.Windows.csproj') -c Release -o $app -p:DebugType=none `
     -p:AppHostDotNetSearch=AppRelative -p:AppHostRelativeDotNet=dotnet '-warnaserror:NU1903,NU1904'
 if ($LASTEXITCODE -ne 0) { throw "ビルドに失敗しました (exit code $LASTEXITCODE)。" }
 
-# 設定アプリ (src\Meltype.Settings)。NativeAOT でビルドし、同梱の .NET ランタイムを使わない (ランタイムは下で Nextype.exe が使うものだけに削るため)。
+# 設定アプリ (src\Nextype.Settings)。NativeAOT でビルドし、同梱の .NET ランタイムを使わない (ランタイムは下で Nextype.exe が使うものだけに削るため)。
 # Nextype.exe と同じフォルダーに置く (ポータブル版の印 Nextype.portable を同じフォルダーから見て、同じデータフォルダーを使うため)
-dotnet publish (Join-Path $root 'src\Meltype.Settings\Meltype.Settings.csproj') -c Release -r win-x64 -o $app -p:DebugType=none '-warnaserror:NU1903,NU1904'
+dotnet publish (Join-Path $root 'src\Nextype.Settings\Nextype.Settings.csproj') -c Release -r win-x64 -o $app -p:DebugType=none '-warnaserror:NU1903,NU1904'
 if ($LASTEXITCODE -ne 0) { throw "設定アプリのビルドに失敗しました (exit code $LASTEXITCODE)。" }
 
 if (-not $Portable) {
-    dotnet publish (Join-Path $root 'src\Meltype.Setup\Meltype.Setup.csproj') -c Release -r win-x64 -o $stage -p:DebugType=none '-warnaserror:NU1903,NU1904'
+    dotnet publish (Join-Path $root 'src\Nextype.Setup\Nextype.Setup.csproj') -c Release -r win-x64 -o $stage -p:DebugType=none '-warnaserror:NU1903,NU1904'
     if ($LASTEXITCODE -ne 0) { throw "インストーラーのエンジンのビルドに失敗しました (exit code $LASTEXITCODE)。" }
 }
 
@@ -182,11 +182,11 @@ Copy-Item -LiteralPath (Join-Path $dotnetRoot 'LICENSE.txt') -Destination $runti
 Copy-Item -LiteralPath (Join-Path $dotnetRoot 'ThirdPartyNotices.txt') -Destination $runtime -ErrorAction SilentlyContinue
 
 # スマホからも受け取れる大きさ (30MB 未満) にするため、ランタイムから Nextype が使わないものを 2 段階で削る。
-#   1. 参照をたどって削る: Nextype.dll が実際に使う型からたどって必要なアセンブリだけ残す (Meltype.Windows.DevTools の --runtime-closure)。
+#   1. 参照をたどって削る: Nextype.dll が実際に使う型からたどって必要なアセンブリだけ残す (Nextype.Windows.DevTools の --runtime-closure)。
 #      ネイティブの DLL は、デバッグ用 (mscordaccore, mscordbi, DiaSymReader, createdump) と WPF の描画用を削る。
 #   2. 実際に読み込まれたかで削る: 1 の状態で自己診断を走らせ、読み込まれなかった大きなアセンブリ (512KB 超) を削る
 #      (XML・ネットワーク・暗号などは WinForms から参照されているが、Nextype の使い方では読み込まれない)。
-#      設定で ON にしたときだけ使う部品 (Zenzai・GitHub の題名の HTTP など) は、自己診断 (Core の部品は Meltype.Core の SelfCheck.Checks、画面などは SelfTest.Run) の中で一度使って読み込ませる。
+#      設定で ON にしたときだけ使う部品 (Zenzai・GitHub の題名の HTTP など) は、自己診断 (Core の部品は Nextype.Core の SelfCheck.Checks、画面などは SelfTest.Run) の中で一度使って読み込ませる。
 #      読み込まれないと、ここで削られ、ON にしたとたん動かなくなる (#973)。機能を足すときは、自己診断にも足す。
 #      (Zenzai は loopback の偽の llama-server に変換を頼む。GitHub の題名の HTTPS は型に触るだけで、TLS の接続そのものは自己診断では確かめていない)
 #   どちらの後も自己診断を走らせ、削りすぎていないことを確かめる。
@@ -217,7 +217,7 @@ function Test-Managed([string]$path) {
 }
 
 # 1. 参照をたどって削る
-$keep = dotnet run --project (Join-Path $root 'src\Meltype.Windows.DevTools\Meltype.Windows.DevTools.csproj') -c Release -- --runtime-closure $app
+$keep = dotnet run --project (Join-Path $root 'src\Nextype.Windows.DevTools\Nextype.Windows.DevTools.csproj') -c Release -- --runtime-closure $app
 if ($LASTEXITCODE -ne 0) { throw "必要なアセンブリの洗い出しに失敗しました。" }
 $keep = @($keep | ForEach-Object { $_.Trim() } | Where-Object { $_ -like '*.dll' })
 $dropNative = @('Microsoft.DiaSymReader.Native.*', 'mscordaccore*', 'mscordbi.dll', 'createdump.exe', 'D3DCompiler_47_cor3.dll', 'PenImc_cor3.dll')
@@ -255,13 +255,13 @@ if (-not $Portable) {
     & (Join-Path $root 'native\tip\build.ps1') -Configuration Release -Architectures $ImeArchitectures
     foreach ($arch in $ImeArchitectures) {
         New-Item -ItemType Directory -Force -Path (Join-Path $tip $arch) | Out-Null
-        Copy-Item -LiteralPath ('MeltypeTip.dll', 'MeltypeTip.dll.sha256', 'MeltypeTipImpl.dll', 'MeltypeTipImpl.dll.sha256' | ForEach-Object { Join-Path $root "native\tip\bin\$arch\$_" }) -Destination (Join-Path $tip $arch)
+        Copy-Item -LiteralPath ('NextypeTip.dll', 'NextypeTip.dll.sha256', 'NextypeTipImpl.dll', 'NextypeTipImpl.dll.sha256' | ForEach-Object { Join-Path $root "native\tip\bin\$arch\$_" }) -Destination (Join-Path $tip $arch)
     }
     Copy-Item -LiteralPath (Join-Path $root 'native\tip\Register-Tip.ps1') -Destination $tip
     # この Nextype IME を同梱した Nextype の版 (タグの無いビルドはコミット ID 付き)。Register-Tip.ps1 が登録先に置き、
-    # 別の版の Nextype の Nextype.exe が「ばーじょん」の候補に出す。DLL には埋め込まない (DLL が同じなら登録し直さないため。MeltypeTip.rc)
+    # 別の版の Nextype の Nextype.exe が「ばーじょん」の候補に出す。DLL には埋め込まない (DLL が同じなら登録し直さないため。NextypeTip.rc)
     [IO.File]::WriteAllText((Join-Path $tip 'version.txt'), (Get-Item -LiteralPath (Join-Path $app 'Nextype.exe')).VersionInfo.ProductVersion)
-    Copy-Item -LiteralPath (Join-Path $root 'packaging\meltype-ime.ps1'), (Join-Path $root 'packaging\setup-ime.ps1') -Destination $app
+    Copy-Item -LiteralPath (Join-Path $root 'packaging\nextype-ime.ps1'), (Join-Path $root 'packaging\setup-ime.ps1') -Destination $app
 }
 }
 if ($Step -eq 'Build') {
@@ -271,7 +271,7 @@ if ($Step -eq 'Build') {
 
 # Nextype.exe・Nextype.dll・設定アプリ・Mozc (mozc_server)・Nextype IME の DLL と、インストーラーのエンジン (uninstall.exe にもなる) に署名する
 if ($Step -in 'All', 'Sign') {
-    Invoke-Sign (@(@('Nextype.exe', 'Nextype.dll', 'Meltype.Core.dll', 'NextypeSettings.exe', 'mozc\mozc_server.exe') | ForEach-Object { Join-Path $app $_ }) +
+    Invoke-Sign (@(@('Nextype.exe', 'Nextype.dll', 'Nextype.Core.dll', 'NextypeSettings.exe', 'mozc\mozc_server.exe') | ForEach-Object { Join-Path $app $_ }) +
         @(Get-NextypeImeDlls) + @($engine) | Where-Object { Test-Path -LiteralPath $_ })
 }
 if ($Step -eq 'Sign') {
@@ -316,7 +316,7 @@ if ($Portable) {
 
 $setup = Join-Path $dist "Nextype-$setupVersion-setup.exe"
 if ($Step -ne 'SignSetup') {
-    # setup.exe = エンジン + app とライセンス (src\Meltype.Setup.Core\Payload.cs)。エンジンは画面の exe なので、終わるのを待つ
+    # setup.exe = エンジン + app とライセンス (src\Nextype.Setup.Core\Payload.cs)。エンジンは画面の exe なので、終わるのを待つ
     $errors = Join-Path $dist 'pack-errors.txt'
     $pack = Start-Process -FilePath $engine -ArgumentList @('pack', "`"$setup`"", "`"$app`"", "`"$(Join-Path $stage 'LICENSE.txt')`"", "`"$(Join-Path $stage 'THIRD-PARTY-NOTICES.txt')`"") `
         -Wait -PassThru -NoNewWindow -RedirectStandardError $errors

@@ -16,8 +16,8 @@ on:
       - 'native/build-core-linux.sh'
       - '.github/actions/linux-native/**'
       - '.github/actions/linux-mozc/**'
-      - 'src/Meltype.Core.CApi/**'
-      - 'src/Meltype.Settings/**'
+      - 'src/Nextype.Core.CApi/**'
+      - 'src/Nextype.Settings/**'
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
@@ -31,9 +31,9 @@ on:
       - 'native/build-core-linux.sh'
       - '.github/actions/linux-native/**'
       - '.github/actions/linux-mozc/**'
-      - 'src/Meltype.Core/**'
-      - 'src/Meltype.Core.CApi/**'
-      - 'src/Meltype.Settings/**'
+      - 'src/Nextype.Core/**'
+      - 'src/Nextype.Core.CApi/**'
+      - 'src/Nextype.Settings/**'
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
@@ -65,7 +65,7 @@ defaults:
 jobs:
   app:
     # x64 と arm64 を、それぞれの CPU のランナーでビルドする (Mozc の Bazel のビルドは、ビルドしているマシンの CPU 向けになる)。
-    # zip の名前の最後 (asset) は、x64 は以前からの linux のまま (nix-meltype などがこの名前でリリースから取るため)
+    # zip の名前の最後 (asset) は、x64 は以前からの linux のまま (nix-nextype などがこの名前でリリースから取るため)
     strategy:
       matrix:
         include:
@@ -82,7 +82,7 @@ jobs:
       # IBus のエンジン (Python) の書き間違いを、時間のかかるビルドの前に見つける
       - name: Check Python
         run: |
-          python3 -c "import ast; ast.parse(open('linux/ibus-engine-meltype', encoding='utf-8').read())"
+          python3 -c "import ast; ast.parse(open('linux/ibus-engine-nextype', encoding='utf-8').read())"
           python3 linux/tests/test_virtual_key.py
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
@@ -111,68 +111,68 @@ jobs:
               echo "$syms"
               bad=1
             fi
-          done < <(find linux/build/Meltype-linux -path linux/build/Meltype-linux/fcitx5 -prune -o -type f -print0)
+          done < <(find linux/build/Nextype-linux -path linux/build/Nextype-linux/fcitx5 -prune -o -type f -print0)
           exit "$bad"
       # fcitx5 のアドオンを、fcitx5 のテスト用のフロントエンドで動かす。Mozc を外した本体だけで、かなの確定と変換の候補を見る
       - name: Test fcitx5 addon
         run: |
           mkdir -p linux/build/fcitx5-native
-          cp linux/build/Meltype-linux/libMeltypeNative.so linux/build/fcitx5-native/
+          cp linux/build/Nextype-linux/libNextypeNative.so linux/build/fcitx5-native/
           cmake -S linux/fcitx5 -B linux/build/fcitx5-test -DBUILD_TESTING=ON
           cmake --build linux/build/fcitx5-test
-          HOME="$RUNNER_TEMP/fcitx5-home" MELTYPE_DIR="$PWD/linux/build/fcitx5-native" ctest --test-dir linux/build/fcitx5-test --output-on-failure
+          HOME="$RUNNER_TEMP/fcitx5-home" NEXTYPE_DIR="$PWD/linux/build/fcitx5-native" ctest --test-dir linux/build/fcitx5-test --output-on-failure
       - name: NativeAOT boundary tests
-        run: python3 src/Meltype.Core.CApi/tests/test-native-boundaries.py linux/build/Meltype-linux/libMeltypeNative.so
+        run: python3 src/Nextype.Core.CApi/tests/test-native-boundaries.py linux/build/Nextype-linux/libNextypeNative.so
       - name: IBus and real Mozc integration tests
-        run: timeout 120 python3 linux/tests/test_integration.py linux/build/Meltype-linux
+        run: timeout 120 python3 linux/tests/test_integration.py linux/build/Nextype-linux
       - name: Private IBus daemon tests
-        run: timeout 120 xvfb-run -a dbus-run-session -- python3 linux/tests/test_daemon.py linux/build/Meltype-linux
+        run: timeout 120 xvfb-run -a dbus-run-session -- python3 linux/tests/test_daemon.py linux/build/Nextype-linux
       - name: Package
         run: |
-          # タグ (v1.0.0) なら Meltype-1.0.0-linux.zip (arm64 は Meltype-1.0.0-linux-arm64.zip)、それ以外はテスト版の名前
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then name="Meltype-${GITHUB_REF_NAME#v}-${{ matrix.asset }}.zip"; else name="Meltype-${{ matrix.asset }}-test-$(date +%Y%m%d-%H%M).zip"; fi
-          (cd linux/build && zip -qr "$name" Meltype-linux)
-      # apt で入れられる .deb (#863)。タグなら版、それ以外は meltype.xml の版 + テスト版の印
+          # タグ (v1.0.0) なら Nextype-1.0.0-linux.zip (arm64 は Nextype-1.0.0-linux-arm64.zip)、それ以外はテスト版の名前
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then name="Nextype-${GITHUB_REF_NAME#v}-${{ matrix.asset }}.zip"; else name="Nextype-${{ matrix.asset }}-test-$(date +%Y%m%d-%H%M).zip"; fi
+          (cd linux/build && zip -qr "$name" Nextype-linux)
+      # apt で入れられる .deb (#863)。タグなら版、それ以外は nextype.xml の版 + テスト版の印
       - name: Package (.deb)
         if: github.event_name != 'pull_request'
         run: |
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then version="${GITHUB_REF_NAME#v}"; else
-            version="$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p;T;q' linux/build/Meltype-linux/meltype.xml)~test.$(date +%Y%m%d%H%M)"; fi
-          linux/build-deb.sh "$version" linux/build/Meltype-linux linux/build
-          dpkg-deb --info linux/build/meltype_*.deb
-          dpkg-deb --contents linux/build/meltype_*.deb
+            version="$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p;T;q' linux/build/Nextype-linux/nextype.xml)~test.$(date +%Y%m%d%H%M)"; fi
+          linux/build-deb.sh "$version" linux/build/Nextype-linux linux/build
+          dpkg-deb --info linux/build/nextype_*.deb
+          dpkg-deb --contents linux/build/nextype_*.deb
           ls -la linux/build
       # 実際に apt で入れて、決まった場所に置かれるか・外せるかを確かめる
       - name: Test .deb
         if: github.event_name != 'pull_request'
         run: |
-          sudo apt-get -o Acquire::Retries=3 install -y ./linux/build/meltype_*.deb
-          test -x /opt/meltype/ibus-engine-meltype
-          test -x /opt/meltype/mozc/mozc_server
+          sudo apt-get -o Acquire::Retries=3 install -y ./linux/build/nextype_*.deb
+          test -x /opt/nextype/ibus-engine-nextype
+          test -x /opt/nextype/mozc/mozc_server
           # 設定アプリ (と描画に使う Skia) の要るライブラリが、deb の依存で入っているか
-          for f in /opt/meltype/meltype-settings /opt/meltype/libSkiaSharp.so /opt/meltype/libHarfBuzzSharp.so; do libs="$(ldd "$f")"; if grep 'not found' <<< "$libs"; then echo "::error::$f が要るライブラリがありません"; exit 1; fi; done
-          test -f /usr/share/applications/ibus-setup-meltype.desktop
+          for f in /opt/nextype/nextype-settings /opt/nextype/libSkiaSharp.so /opt/nextype/libHarfBuzzSharp.so; do libs="$(ldd "$f")"; if grep 'not found' <<< "$libs"; then echo "::error::$f が要るライブラリがありません"; exit 1; fi; done
+          test -f /usr/share/applications/ibus-setup-nextype.desktop
           # 設定アプリが X11 のライブラリ (dlopen で読むので ldd には出ない) を読んで起動し、落ちずに開いたままでいるか (timeout で止まると 124)
-          status=0; timeout 15 xvfb-run -a /opt/meltype/meltype-settings || status=$?; test "$status" -eq 124
+          status=0; timeout 15 xvfb-run -a /opt/nextype/nextype-settings || status=$?; test "$status" -eq 124
           # Zenzai の llama-server が、同梱のライブラリと deb の依存で起動できるか
-          /opt/meltype/zenzai/llama-server --version
-          ls /opt/meltype/zenzai/*.gguf
-          grep -q '<exec>/opt/meltype/ibus-engine-meltype --ibus</exec>' /usr/share/ibus/component/meltype.xml
-          test -f /usr/share/fcitx5/inputmethod/meltype.conf
-          test -f "$(dirname "$(find /usr/lib -name libclassicui.so -path '*fcitx5*' -print -quit)")/meltype.so"
-          sudo apt-get remove -y meltype
-          test ! -e /opt/meltype/ibus-engine-meltype
-          test ! -e /usr/share/ibus/component/meltype.xml
+          /opt/nextype/zenzai/llama-server --version
+          ls /opt/nextype/zenzai/*.gguf
+          grep -q '<exec>/opt/nextype/ibus-engine-nextype --ibus</exec>' /usr/share/ibus/component/nextype.xml
+          test -f /usr/share/fcitx5/inputmethod/nextype.conf
+          test -f "$(dirname "$(find /usr/lib -name libclassicui.so -path '*fcitx5*' -print -quit)")/nextype.so"
+          sudo apt-get remove -y nextype
+          test ! -e /opt/nextype/ibus-engine-nextype
+          test ! -e /usr/share/ibus/component/nextype.xml
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: meltype-${{ matrix.asset }}
+          name: nextype-${{ matrix.asset }}
           path: |
-            linux/build/Meltype-*.zip
-            linux/build/meltype_*.deb
+            linux/build/Nextype-*.zip
+            linux/build/nextype_*.deb
           retention-days: 14
 
   # dnf で入れられる .rpm (Fedora・RHEL 9 系)。本体と Mozc (mozc_server) は app のジョブがビルドした zip のものを使い、
-  # fcitx5 のアドオン (meltype-fcitx5) だけ Fedora の fcitx5 に対してビルドし直す (Ubuntu 24.04 の fcitx5 とは版が違う)
+  # fcitx5 のアドオン (nextype-fcitx5) だけ Fedora の fcitx5 に対してビルドし直す (Ubuntu 24.04 の fcitx5 とは版が違う)
   rpm:
     if: github.event_name != 'pull_request'
     needs: app
@@ -197,59 +197,59 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: meltype-${{ matrix.asset }}
+          name: nextype-${{ matrix.asset }}
           path: linux/build/artifact
       - name: Build fcitx5 addon
         run: |
-          (cd linux/build && unzip -q artifact/Meltype-*.zip)
-          cmake -S linux/fcitx5 -B linux/build/fcitx5 -DMELTYPE_DIR=/opt/meltype -DCMAKE_BUILD_TYPE=Release
+          (cd linux/build && unzip -q artifact/Nextype-*.zip)
+          cmake -S linux/fcitx5 -B linux/build/fcitx5 -DNEXTYPE_DIR=/opt/nextype -DCMAKE_BUILD_TYPE=Release
           cmake --build linux/build/fcitx5
-          cp linux/build/fcitx5/meltype.so linux/build/Meltype-linux/fcitx5/meltype.so
+          cp linux/build/fcitx5/nextype.so linux/build/Nextype-linux/fcitx5/nextype.so
       - name: Test fcitx5 addon
         run: |
           mkdir -p linux/build/fcitx5-native
-          cp linux/build/Meltype-linux/libMeltypeNative.so linux/build/fcitx5-native/
+          cp linux/build/Nextype-linux/libNextypeNative.so linux/build/fcitx5-native/
           cmake -S linux/fcitx5 -B linux/build/fcitx5-test -DBUILD_TESTING=ON
           cmake --build linux/build/fcitx5-test
-          HOME="$RUNNER_TEMP/fcitx5-home" MELTYPE_DIR="$PWD/linux/build/fcitx5-native" ctest --test-dir linux/build/fcitx5-test --output-on-failure
+          HOME="$RUNNER_TEMP/fcitx5-home" NEXTYPE_DIR="$PWD/linux/build/fcitx5-native" ctest --test-dir linux/build/fcitx5-test --output-on-failure
       # app のジョブがビルドした本体と Mozc (mozc_server) が、Fedora のライブラリで動くか
       # mozc_server は root で起動すると断る (Mozc の base/run_level.cc)。コンテナは root で動くので、ほかのユーザーで動かす
       - name: IBus and real Mozc integration tests
         run: |
-          useradd --create-home meltype-test
-          timeout 120 runuser -u meltype-test -- python3 linux/tests/test_integration.py linux/build/Meltype-linux
+          useradd --create-home nextype-test
+          timeout 120 runuser -u nextype-test -- python3 linux/tests/test_integration.py linux/build/Nextype-linux
       - name: Package (.rpm)
         run: |
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then version="${GITHUB_REF_NAME#v}"; else
-            version="$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p;T;q' linux/build/Meltype-linux/meltype.xml)~test.$(date +%Y%m%d%H%M)"; fi
-          linux/build-rpm.sh "$version" linux/build/Meltype-linux linux/build
-          rpm -qpi linux/build/meltype-*.rpm
-          rpm -qpR linux/build/meltype-*.rpm
-          rpm -qpl linux/build/meltype-*.rpm
+            version="$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p;T;q' linux/build/Nextype-linux/nextype.xml)~test.$(date +%Y%m%d%H%M)"; fi
+          linux/build-rpm.sh "$version" linux/build/Nextype-linux linux/build
+          rpm -qpi linux/build/nextype-*.rpm
+          rpm -qpR linux/build/nextype-*.rpm
+          rpm -qpl linux/build/nextype-*.rpm
       # 実際に dnf で入れて、決まった場所に置かれるか・IBus の一覧に載るか・外せるかを確かめる
       - name: Test .rpm
         run: |
-          dnf install -y ./linux/build/meltype-*.rpm
-          test -x /opt/meltype/ibus-engine-meltype
-          for f in /opt/meltype/meltype-settings /opt/meltype/libSkiaSharp.so /opt/meltype/libHarfBuzzSharp.so; do libs="$(ldd "$f")"; if grep 'not found' <<< "$libs"; then echo "::error::$f が要るライブラリがありません"; exit 1; fi; done
-          test -x /opt/meltype/mozc/mozc_server
-          /opt/meltype/zenzai/llama-server --version
-          grep -q '<exec>/opt/meltype/ibus-engine-meltype --ibus</exec>' /usr/share/ibus/component/meltype.xml
-          ibus read-cache --system | grep /opt/meltype/ibus-engine-meltype >/dev/null
-          test -f /usr/share/fcitx5/inputmethod/meltype.conf
-          test -f /usr/lib64/fcitx5/meltype.so
-          dnf remove -y meltype
-          test ! -e /opt/meltype/ibus-engine-meltype
-          test ! -e /usr/share/ibus/component/meltype.xml
-          test ! -e /usr/lib64/fcitx5/meltype.so
+          dnf install -y ./linux/build/nextype-*.rpm
+          test -x /opt/nextype/ibus-engine-nextype
+          for f in /opt/nextype/nextype-settings /opt/nextype/libSkiaSharp.so /opt/nextype/libHarfBuzzSharp.so; do libs="$(ldd "$f")"; if grep 'not found' <<< "$libs"; then echo "::error::$f が要るライブラリがありません"; exit 1; fi; done
+          test -x /opt/nextype/mozc/mozc_server
+          /opt/nextype/zenzai/llama-server --version
+          grep -q '<exec>/opt/nextype/ibus-engine-nextype --ibus</exec>' /usr/share/ibus/component/nextype.xml
+          ibus read-cache --system | grep /opt/nextype/ibus-engine-nextype >/dev/null
+          test -f /usr/share/fcitx5/inputmethod/nextype.conf
+          test -f /usr/lib64/fcitx5/nextype.so
+          dnf remove -y nextype
+          test ! -e /opt/nextype/ibus-engine-nextype
+          test ! -e /usr/share/ibus/component/nextype.xml
+          test ! -e /usr/lib64/fcitx5/nextype.so
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: meltype-${{ matrix.asset }}-rpm
-          path: linux/build/meltype-*.rpm
+          name: nextype-${{ matrix.asset }}-rpm
+          path: linux/build/nextype-*.rpm
           retention-days: 14
 
-  # RHEL 9 系 (glibc 2.34・Python 3.9) は、サポートする中で一番古い環境。meltype が dnf で入り、IBus と Mozc で動くかを確かめる。
-  # RHEL 9 系には fcitx5 が無いので meltype-fcitx5 は入れない
+  # RHEL 9 系 (glibc 2.34・Python 3.9) は、サポートする中で一番古い環境。nextype が dnf で入り、IBus と Mozc で動くかを確かめる。
+  # RHEL 9 系には fcitx5 が無いので nextype-fcitx5 は入れない
   rpm-el9:
     needs: rpm
     strategy:
@@ -268,26 +268,26 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: meltype-${{ matrix.asset }}-rpm
+          name: nextype-${{ matrix.asset }}-rpm
           path: rpms
       - name: Install .rpm
         # shadow-utils・util-linux は、結合テストを root 以外で動かすため (useradd・runuser)
-        run: dnf install -y shadow-utils util-linux ./rpms/meltype-[0-9]*.rpm
+        run: dnf install -y shadow-utils util-linux ./rpms/nextype-[0-9]*.rpm
       # 同梱の llama-server が、サポートする中で一番古い glibc 2.34・libstdc++ (GCC 11) で起動できるか
       - name: Zenzai llama-server
-        run: /opt/meltype/zenzai/llama-server --version
+        run: /opt/nextype/zenzai/llama-server --version
       # 設定アプリ (と描画に使う Skia) の要るライブラリが、rpm の依存で入っているか (glibc 2.34 で動くかも)
       - name: Settings app libraries
         run: |
-          for f in /opt/meltype/meltype-settings /opt/meltype/libSkiaSharp.so /opt/meltype/libHarfBuzzSharp.so; do libs="$(ldd "$f")"; if grep 'not found' <<< "$libs"; then echo "::error::$f が要るライブラリがありません"; exit 1; fi; done
+          for f in /opt/nextype/nextype-settings /opt/nextype/libSkiaSharp.so /opt/nextype/libHarfBuzzSharp.so; do libs="$(ldd "$f")"; if grep 'not found' <<< "$libs"; then echo "::error::$f が要るライブラリがありません"; exit 1; fi; done
       - name: Python tests
         run: |
           python3 linux/tests/test_virtual_key.py
       # mozc_server は root で起動すると断る (Mozc の base/run_level.cc)。コンテナは root で動くので、ほかのユーザーで動かす
       - name: IBus and real Mozc integration tests
         run: |
-          useradd --create-home meltype-test
-          timeout 120 runuser -u meltype-test -- python3 linux/tests/test_integration.py /opt/meltype
+          useradd --create-home nextype-test
+          timeout 120 runuser -u nextype-test -- python3 linux/tests/test_integration.py /opt/nextype
 
   # pacman で入れられるパッケージ (Arch Linux)。本体と Mozc (mozc_server) は app のジョブがビルドした zip のものを使い、
   # fcitx5 のアドオンだけ PKGBUILD が Arch の fcitx5 に対してビルドし直す (Arch はローリングリリースで fcitx5 が更新される)。
@@ -307,51 +307,51 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: meltype-linux
+          name: nextype-linux
           path: linux/build/artifact
       # makepkg は root で実行できないので、ほかのユーザーで実行する。このユーザーは結合テストにも使う (mozc_server は root で起動すると断る)
       - name: Package (pacman)
         run: |
-          (cd linux/build && unzip -q artifact/Meltype-*.zip)
+          (cd linux/build && unzip -q artifact/Nextype-*.zip)
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then version="${GITHUB_REF_NAME#v}"; else
-            version="$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p;T;q' linux/build/Meltype-linux/meltype.xml)~test.$(date +%Y%m%d%H%M)"; fi
+            version="$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p;T;q' linux/build/Nextype-linux/nextype.xml)~test.$(date +%Y%m%d%H%M)"; fi
           useradd --create-home builder
           echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
           install -d -o builder linux/build/pacman
-          runuser -u builder -- linux/build-pacman.sh "$version" linux/build/Meltype-linux linux/build/pacman
-          pacman -Qip linux/build/pacman/meltype-*.pkg.tar.zst
-          pacman -Qlp linux/build/pacman/meltype-*.pkg.tar.zst
+          runuser -u builder -- linux/build-pacman.sh "$version" linux/build/Nextype-linux linux/build/pacman
+          pacman -Qip linux/build/pacman/nextype-*.pkg.tar.zst
+          pacman -Qlp linux/build/pacman/nextype-*.pkg.tar.zst
       # 実際に pacman で入れて、決まった場所に置かれるか・外せるかを確かめる
       - name: Test package
         run: |
-          pacman -U --noconfirm linux/build/pacman/meltype-*.pkg.tar.zst
-          test -x /opt/meltype/ibus-engine-meltype
-          test -x /opt/meltype/mozc/mozc_server
-          for f in /opt/meltype/meltype-settings /opt/meltype/libSkiaSharp.so /opt/meltype/libHarfBuzzSharp.so /usr/lib/fcitx5/meltype.so; do libs="$(ldd "$f")"; if grep 'not found' <<< "$libs"; then echo "::error::$f が要るライブラリがありません"; exit 1; fi; done
-          /opt/meltype/zenzai/llama-server --version
-          grep -q '<exec>/opt/meltype/ibus-engine-meltype --ibus</exec>' /usr/share/ibus/component/meltype.xml
-          test -f /usr/share/fcitx5/addon/meltype.conf
-          test -f /usr/share/fcitx5/inputmethod/meltype.conf
+          pacman -U --noconfirm linux/build/pacman/nextype-*.pkg.tar.zst
+          test -x /opt/nextype/ibus-engine-nextype
+          test -x /opt/nextype/mozc/mozc_server
+          for f in /opt/nextype/nextype-settings /opt/nextype/libSkiaSharp.so /opt/nextype/libHarfBuzzSharp.so /usr/lib/fcitx5/nextype.so; do libs="$(ldd "$f")"; if grep 'not found' <<< "$libs"; then echo "::error::$f が要るライブラリがありません"; exit 1; fi; done
+          /opt/nextype/zenzai/llama-server --version
+          grep -q '<exec>/opt/nextype/ibus-engine-nextype --ibus</exec>' /usr/share/ibus/component/nextype.xml
+          test -f /usr/share/fcitx5/addon/nextype.conf
+          test -f /usr/share/fcitx5/inputmethod/nextype.conf
       - name: Test fcitx5 addon
         run: |
           mkdir -p linux/build/fcitx5-native
-          cp /opt/meltype/libMeltypeNative.so linux/build/fcitx5-native/
+          cp /opt/nextype/libNextypeNative.so linux/build/fcitx5-native/
           cmake -S linux/fcitx5 -B linux/build/fcitx5-test -DBUILD_TESTING=ON
           cmake --build linux/build/fcitx5-test
-          HOME="$RUNNER_TEMP/fcitx5-home" MELTYPE_DIR="$PWD/linux/build/fcitx5-native" ctest --test-dir linux/build/fcitx5-test --output-on-failure
+          HOME="$RUNNER_TEMP/fcitx5-home" NEXTYPE_DIR="$PWD/linux/build/fcitx5-native" ctest --test-dir linux/build/fcitx5-test --output-on-failure
       # app のジョブがビルドした本体と Mozc (mozc_server) が、Arch のライブラリで動くか
       - name: IBus and real Mozc integration tests
-        run: timeout 120 runuser -u builder -- python3 linux/tests/test_integration.py /opt/meltype
+        run: timeout 120 runuser -u builder -- python3 linux/tests/test_integration.py /opt/nextype
       - name: Test removal
         run: |
-          pacman -R --noconfirm meltype
-          test ! -e /opt/meltype/ibus-engine-meltype
-          test ! -e /usr/share/ibus/component/meltype.xml
-          test ! -e /usr/lib/fcitx5/meltype.so
+          pacman -R --noconfirm nextype
+          test ! -e /opt/nextype/ibus-engine-nextype
+          test ! -e /usr/share/ibus/component/nextype.xml
+          test ! -e /usr/lib/fcitx5/nextype.so
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: meltype-linux-pacman
-          path: linux/build/pacman/meltype-*.pkg.tar.zst
+          name: nextype-linux-pacman
+          path: linux/build/pacman/nextype-*.pkg.tar.zst
           retention-days: 14
 
   # Flathub の fcitx5 (org.fcitx.Fcitx5) の extension (SteamOS など、fcitx5 を Flatpak で使う環境向け)。
@@ -380,26 +380,26 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: meltype-${{ matrix.asset }}
+          name: nextype-${{ matrix.asset }}
           path: linux/build/artifact
       # build-flatpak.sh が org.fcitx.Fcitx5 と SDK を Flathub から --user に入れる。下のテストはそれを使う
       - name: Package (Flatpak)
         run: |
-          (cd linux/build && unzip -q artifact/Meltype-*.zip)
+          (cd linux/build && unzip -q artifact/Nextype-*.zip)
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then version="${GITHUB_REF_NAME#v}"; else
-            version="$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p;T;q' linux/build/Meltype-linux/meltype.xml)~test.$(date +%Y%m%d%H%M)"; fi
-          linux/build-flatpak.sh "$version" linux/build/Meltype-linux linux/build/flatpak
-          flatpak install --user --noninteractive linux/build/flatpak/meltype-*.flatpak
-          flatpak info --user org.fcitx.Fcitx5.Addon.Meltype
+            version="$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p;T;q' linux/build/Nextype-linux/nextype.xml)~test.$(date +%Y%m%d%H%M)"; fi
+          linux/build-flatpak.sh "$version" linux/build/Nextype-linux linux/build/flatpak
+          flatpak install --user --noninteractive linux/build/flatpak/nextype-*.flatpak
+          flatpak info --user org.fcitx.Fcitx5.Addon.Nextype
       # 置かれたファイルと、本体・設定アプリ・Mozc・Zenzai が要るライブラリが fcitx5 の Flatpak の runtime にあるか。
       # mozc_server は起動するとプロファイルに IPC のキーのファイルを書き、終わらせるまで動き続ける (timeout で止まると 124)
       - name: Test package
         run: |
           dbus-run-session -- flatpak run --command=bash org.fcitx.Fcitx5 -euo pipefail -s <<'EOF'
-          d=/app/addons/Meltype/lib/meltype
-          test -f /app/addons/Meltype/share/fcitx5/addon/meltype.conf
-          grep -qx "Icon=$d/icon.png" /app/addons/Meltype/share/fcitx5/inputmethod/meltype.conf
-          for f in $d/meltype-settings $d/libSkiaSharp.so $d/libHarfBuzzSharp.so $d/libMeltypeNative.so /app/addons/Meltype/lib/fcitx5/meltype.so; do
+          d=/app/addons/Nextype/lib/nextype
+          test -f /app/addons/Nextype/share/fcitx5/addon/nextype.conf
+          grep -qx "Icon=$d/icon.png" /app/addons/Nextype/share/fcitx5/inputmethod/nextype.conf
+          for f in $d/nextype-settings $d/libSkiaSharp.so $d/libHarfBuzzSharp.so $d/libNextypeNative.so /app/addons/Nextype/lib/fcitx5/nextype.so; do
             libs="$(ldd "$f")"; if grep 'not found' <<< "$libs"; then echo "::error::$f が要るライブラリがありません"; exit 1; fi
           done
           $d/zenzai/llama-server --version
@@ -408,43 +408,43 @@ jobs:
           test "$status" -eq 124
           test -s "$profile/.session.ipc"
           EOF
-      # fcitx5 の Flatpak が Meltype を入力メソッドの一覧に載せ、アドオンを読み込んで設定 (設定アプリのパス) を返すか
+      # fcitx5 の Flatpak が Nextype を入力メソッドの一覧に載せ、アドオンを読み込んで設定 (設定アプリのパス) を返すか
       - name: Test fcitx5
         run: |
           dbus-run-session -- xvfb-run -a flatpak run --command=bash org.fcitx.Fcitx5 -euo pipefail -s <<'EOF'
           fcitx5 -d
           controller=(gdbus call --session --dest org.fcitx.Fcitx5 --object-path /controller --method)
           for _ in $(seq 20); do if ims="$("${controller[@]}" org.fcitx.Fcitx.Controller1.AvailableInputMethods 2> /dev/null)"; then break; fi; sleep 0.5; done
-          grep -q "'meltype', 'Meltype'" <<< "$ims"
-          config="$("${controller[@]}" org.fcitx.Fcitx.Controller1.GetConfig fcitx://config/inputmethod/meltype)"
-          grep -q "'/app/addons/Meltype/lib/meltype/meltype-settings'" <<< "$config"
+          grep -q "'nextype', 'Nextype'" <<< "$ims"
+          config="$("${controller[@]}" org.fcitx.Fcitx.Controller1.GetConfig fcitx://config/inputmethod/nextype)"
+          grep -q "'/app/addons/Nextype/lib/nextype/nextype-settings'" <<< "$config"
           EOF
       # 設定アプリがサンドボックスの中で X11 のライブラリを読んで起動し、落ちずに開いたままでいるか (timeout で止まると 124)。
       # 設定と学習データは、サンドボックスの XDG_DATA_HOME (~/.var/app/org.fcitx.Fcitx5/data) に置く
       - name: Test settings app
         run: |
-          status=0; dbus-run-session -- xvfb-run -a timeout 20 flatpak run --command=/app/addons/Meltype/bin/meltype-settings org.fcitx.Fcitx5 || status=$?
+          status=0; dbus-run-session -- xvfb-run -a timeout 20 flatpak run --command=/app/addons/Nextype/bin/nextype-settings org.fcitx.Fcitx5 || status=$?
           test "$status" -eq 124
-          test -d ~/.var/app/org.fcitx.Fcitx5/data/Meltype
+          test -d ~/.var/app/org.fcitx.Fcitx5/data/Nextype
       # app のジョブと同じテストを、fcitx5 の Flatpak の SDK (flatpak run --devel) で、Flatpak の fcitx5 に対してビルドして動かす。
       # fcitx5 の Flatpak はテスト用のアドオン (testfrontend など) も /app に入れている
       - name: Test fcitx5 addon
         run: |
           mkdir -p linux/build/fcitx5-native
-          cp linux/build/Meltype-linux/libMeltypeNative.so linux/build/fcitx5-native/
+          cp linux/build/Nextype-linux/libNextypeNative.so linux/build/fcitx5-native/
           dbus-run-session -- flatpak run --devel --filesystem="$PWD" --command=bash org.fcitx.Fcitx5 -euo pipefail -s <<'EOF'
           cmake -S linux/fcitx5 -B linux/build/fcitx5-test -DBUILD_TESTING=ON -DFCITX5_KEYBOARD_CONF=/app/share/fcitx5/addon/keyboard.conf
           cmake --build linux/build/fcitx5-test
-          HOME="$PWD/linux/build/fcitx5-home" MELTYPE_DIR="$PWD/linux/build/fcitx5-native" ctest --test-dir linux/build/fcitx5-test --output-on-failure
+          HOME="$PWD/linux/build/fcitx5-home" NEXTYPE_DIR="$PWD/linux/build/fcitx5-native" ctest --test-dir linux/build/fcitx5-test --output-on-failure
           EOF
       - name: Test removal
         run: |
-          flatpak uninstall --user --noninteractive org.fcitx.Fcitx5.Addon.Meltype
-          dbus-run-session -- flatpak run --command=test org.fcitx.Fcitx5 ! -e /app/addons/Meltype
+          flatpak uninstall --user --noninteractive org.fcitx.Fcitx5.Addon.Nextype
+          dbus-run-session -- flatpak run --command=test org.fcitx.Fcitx5 ! -e /app/addons/Nextype
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: meltype-${{ matrix.asset }}-flatpak
-          path: linux/build/flatpak/meltype-*.flatpak
+          name: nextype-${{ matrix.asset }}-flatpak
+          path: linux/build/flatpak/nextype-*.flatpak
           retention-days: 14
 
   # IME の E2E の基盤 (linux/ime-tests) 自身の契約のテスト。製品はビルドしない
@@ -514,13 +514,13 @@ jobs:
           pnpm exec playwright install --with-deps chromium
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: meltype-linux
+          name: nextype-linux
           path: linux/build/artifact
-      - run: (cd linux/build && unzip -q artifact/Meltype-*.zip)
+      - run: (cd linux/build && unzip -q artifact/Nextype-*.zip)
       - name: OS keys through IBus, product Core and Chromium
         working-directory: linux/ime-tests
         env:
-          MELTYPE_PACKAGE_DIR: ${{ github.workspace }}/linux/build/Meltype-linux
+          NEXTYPE_PACKAGE_DIR: ${{ github.workspace }}/linux/build/Nextype-linux
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: pnpm run test:ime:linux:ci
       - name: Real IME observations and process logs

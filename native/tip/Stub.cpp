@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Meltype Contributors
 //
-// ロードする impl は、stub と同じフォルダーの MeltypeTipImpl.dll.sha256 (impl の SHA-256) で決まり、
-// impl は impl\<SHA-256>\MeltypeTipImpl.dll にある (どちらも Register-Tip.ps1 が配置する)。Meltype.exe からは指定させない
+// ロードする impl は、stub と同じフォルダーの NextypeTipImpl.dll.sha256 (impl の SHA-256) で決まり、
+// impl は impl\<SHA-256>\NextypeTipImpl.dll にある (どちらも Register-Tip.ps1 が配置する)。Nextype.exe からは指定させない
 // (パイプのサーバーを偽装したプロセスによる、古い impl へのダウングレードを防ぐ)。
 // impl の中身の SHA-256 は照合しない。改竄は、置き場所 (Program Files) の ACL で防ぐ。管理者以外が書けるフォルダーに置くなら、中身を照合する。
 // TextService を生成した impl は FreeLibrary しない。
@@ -11,7 +11,7 @@
 
 #include <new>
 
-namespace meltype {
+namespace nextype {
 namespace {
 
 std::wstring StubFolder() {
@@ -21,9 +21,9 @@ std::wstring StubFolder() {
     return folder.substr(0, folder.find_last_of(L'\\'));
 }
 
-// MeltypeTipImpl.dll.sha256 の内容 (16 進 64 文字)。読めない・形式が違うなら空
+// NextypeTipImpl.dll.sha256 の内容 (16 進 64 文字)。読めない・形式が違うなら空
 std::wstring CurrentImpl() {
-    HANDLE file = CreateFileW((StubFolder() + L"\\MeltypeTipImpl.dll.sha256").c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+    HANDLE file = CreateFileW((StubFolder() + L"\\NextypeTipImpl.dll.sha256").c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
                               nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (file == INVALID_HANDLE_VALUE) return {};
     char buffer[128] = {};
@@ -42,24 +42,24 @@ std::wstring CurrentImpl() {
 
 ITfTextInputProcessorEx* CreateInner(const std::wstring& hash, HWND window) {
     if (hash.empty()) {
-        TipLog(L"stub: MeltypeTipImpl.dll.sha256 を読めません");
+        TipLog(L"stub: NextypeTipImpl.dll.sha256 を読めません");
         return nullptr;
     }
     // SHA-256 はファイル名にしない。Gecko (Firefox など) は、ファイル名の . より前が 16 桁以上の 16 進数の DLL のロードを拒否する
     // (browser/app/winlauncher/freestanding/DllBlocklist.cpp の DetermineBlockAction)。フォルダー名は判定しない
-    std::wstring path = StubFolder() + L"\\impl\\" + hash + L"\\MeltypeTipImpl.dll";
+    std::wstring path = StubFolder() + L"\\impl\\" + hash + L"\\NextypeTipImpl.dll";
     HMODULE module = LoadLibraryExW(path.c_str(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
     if (module == nullptr) {
         TipLog(L"stub: %s をロードできません: %lu", path.c_str(), GetLastError());
         return nullptr;
     }
-    auto abi = reinterpret_cast<MeltypeTipAbiFn>(reinterpret_cast<void*>(GetProcAddress(module, "MeltypeTipAbi")));
+    auto abi = reinterpret_cast<NextypeTipAbiFn>(reinterpret_cast<void*>(GetProcAddress(module, "NextypeTipAbi")));
     if (abi == nullptr || abi() != kStubImplAbi) {
         TipLog(L"stub: %s は ABI が違います", path.c_str());
         FreeLibrary(module);
         return nullptr;
     }
-    auto create = reinterpret_cast<MeltypeTipCreateFn>(reinterpret_cast<void*>(GetProcAddress(module, "MeltypeTipCreate")));
+    auto create = reinterpret_cast<NextypeTipCreateFn>(reinterpret_cast<void*>(GetProcAddress(module, "NextypeTipCreate")));
     ITfTextInputProcessorEx* inner = nullptr;
     if (create == nullptr || FAILED(create(window, &inner))) {
         TipLog(L"stub: %s の TextService を生成できません", path.c_str());
@@ -176,7 +176,7 @@ private:
 
     // 未確定文字列は、前の impl の Deactivate が確定する
     void Reload() {
-        // 差し替える impl が無い間 (Meltype.exe だけが別ビルド) は、impl が要求のたびに kStubImplStale を送ってくる
+        // 差し替える impl が無い間 (Nextype.exe だけが別ビルド) は、impl が要求のたびに kStubImplStale を送ってくる
         const ULONGLONG now = GetTickCount64();
         if (now - lastReload_ < 1000) return;
         lastReload_ = now;
@@ -224,4 +224,4 @@ HRESULT CreateStubService(REFIID riid, void** ppv) {
     return hr;
 }
 
-}  // namespace meltype
+}  // namespace nextype

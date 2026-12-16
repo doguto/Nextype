@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Meltype Contributors
 //
-// stub (MeltypeTip.dll) の定義と、stub と impl (MeltypeTipImpl.dll・Rust) の ABI。
+// stub (NextypeTip.dll) の定義と、stub と impl (NextypeTipImpl.dll・Rust) の ABI。
 // impl と共有する値 (CLSID・ABI) は impl\src\tip\guids.rs にもあるので、変えたら両方を変える。
 
 #pragma once
@@ -19,7 +19,7 @@
 #include <string>
 #include <vector>
 
-namespace meltype {
+namespace nextype {
 
 // テキストサービスの CLSID (COM のクラス)
 // {41625C54-CE78-40D8-B935-D1198CED5F01}
@@ -34,23 +34,23 @@ inline constexpr wchar_t kDisplayName[] = L"Nextype";
 
 extern HINSTANCE g_module;
 
-// ---- stub (MeltypeTip.dll) と impl (MeltypeTipImpl.dll) の ABI ----
+// ---- stub (NextypeTip.dll) と impl (NextypeTipImpl.dll) の ABI ----
 // プロセスに残った古い stub が、新しい impl をロードする。
-// stub は、impl の MeltypeTipAbi が自分の kStubImplAbi と一致したときだけ MeltypeTipCreate を呼ぶ。一致しなければ、プロセスを再起動するまで、そのプロセスの impl は差し替わらない
+// stub は、impl の NextypeTipAbi が自分の kStubImplAbi と一致したときだけ NextypeTipCreate を呼ぶ。一致しなければ、プロセスを再起動するまで、そのプロセスの impl は差し替わらない
 
-// MeltypeTipCreateFn・kStubImplStale を変更したら上げる
+// NextypeTipCreateFn・kStubImplStale を変更したら上げる
 inline constexpr UINT kStubImplAbi = 1;
 
-// impl がエクスポートする関数 MeltypeTipAbi。impl の kStubImplAbi を返す。どの版の stub からも呼ぶので、シグネチャを変更しない
-using MeltypeTipAbiFn = UINT(STDAPICALLTYPE*)();
+// impl がエクスポートする関数 NextypeTipAbi。impl の kStubImplAbi を返す。どの版の stub からも呼ぶので、シグネチャを変更しない
+using NextypeTipAbiFn = UINT(STDAPICALLTYPE*)();
 
-// impl がエクスポートする関数 MeltypeTipCreate。stub: kStubImplStale の送信先のウィンドウ
-using MeltypeTipCreateFn = HRESULT(STDAPICALLTYPE*)(HWND stub, ITfTextInputProcessorEx** service);
+// impl がエクスポートする関数 NextypeTipCreate。stub: kStubImplStale の送信先のウィンドウ
+using NextypeTipCreateFn = HRESULT(STDAPICALLTYPE*)(HWND stub, ITfTextInputProcessorEx** service);
 
-// impl が stub のウィンドウに PostMessage する: Meltype.exe が {"stale":true} を返した
+// impl が stub のウィンドウに PostMessage する: Nextype.exe が {"stale":true} を返した
 inline constexpr UINT kStubImplStale = WM_APP + 1;
 
-// デバッグ用のログ (%LOCALAPPDATA%\Meltype\tip.log、MELTYPE_TIP_LOG=1 のときだけ)
+// デバッグ用のログ (%LOCALAPPDATA%\Nextype\tip.log、NEXTYPE_TIP_LOG=1 のときだけ)
 void TipLog(const wchar_t* format, ...);
 
-}  // namespace meltype
+}  // namespace nextype

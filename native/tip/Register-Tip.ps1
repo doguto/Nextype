@@ -5,7 +5,7 @@
 #   powershell -ExecutionPolicy Bypass -File Register-Tip.ps1 -Source <x64・arm64・x86 のフォルダーがある所>
 #   powershell -ExecutionPolicy Bypass -File Register-Tip.ps1 -Unregister
 # DLL は C:\Program Files\Nextype\tip にコピーする (管理者として動くアプリにも読み込まれるので、ユーザーが書き換えられない場所に置く)。
-# 登録する DLL は stub (MeltypeTip.dll) で、stub が impl (impl\<SHA-256>\MeltypeTipImpl.dll) をロードする。
+# 登録する DLL は stub (NextypeTip.dll) で、stub が impl (impl\<SHA-256>\NextypeTipImpl.dll) をロードする。
 # プロセスがロードしている stub は上書きできないので、リネームして残し、次の登録のときに削除する。
 
 param(
@@ -43,7 +43,7 @@ try {
     # 登録に要るファイルが揃っているかを、今の登録に触れる前に確かめる (途中で足りないと、前の登録を外したまま止まる)
     if (-not $Unregister) {
         foreach ($arch in $arch64, 'x86') {
-            foreach ($name in 'MeltypeTip.dll', 'MeltypeTipImpl.dll', 'MeltypeTipImpl.dll.sha256') {
+            foreach ($name in 'NextypeTip.dll', 'NextypeTipImpl.dll', 'NextypeTipImpl.dll.sha256') {
                 if (-not (Test-Path -LiteralPath (Join-Path $Source "$arch\$name"))) { throw "$arch\$name がありません。" }
             }
         }
@@ -52,7 +52,7 @@ try {
     $architectures = if ($Unregister) { 'x64', 'arm64', 'x86' } else { $arch64, 'x86' }
     foreach ($arch in $architectures) {
         $exe = if ($arch -eq 'x86') { $regsvr32 } else { $regsvr64 }
-        $dll = Join-Path $target "$arch\MeltypeTip.dll"
+        $dll = Join-Path $target "$arch\NextypeTip.dll"
         if ($Unregister) {
             # 外せなくても (DLL が壊れているなど)、もう一方の DLL・レジストリ・ファイルは片付ける
             try { Invoke-Regsvr $exe $dll -Remove }
@@ -68,15 +68,15 @@ try {
         Get-ChildItem -LiteralPath $folder -Filter '*.old' -ErrorAction SilentlyContinue | ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue }
         # impl は、署名前のバイナリの SHA-256 のフォルダーに置く (プロセスがロードしている前の impl は、そのまま残る)。
         # SHA-256 をファイル名にすると、Gecko (Firefox など) がロードを拒否する (Stub.cpp の CreateInner)。
-        # stub がロードする impl の指定 (MeltypeTipImpl.dll.sha256) は、stub を登録できてから書き換える (前の stub に戻したときは、前の impl を指したまま)
-        $implHash = "$(Get-Content -LiteralPath (Join-Path $Source "$arch\MeltypeTipImpl.dll.sha256") -Raw)".Trim().ToUpperInvariant()
-        if ($implHash -notmatch '^[0-9A-F]{64}$') { throw "$arch\MeltypeTipImpl.dll.sha256 の中身が SHA-256 ではありません。" }
+        # stub がロードする impl の指定 (NextypeTipImpl.dll.sha256) は、stub を登録できてから書き換える (前の stub に戻したときは、前の impl を指したまま)
+        $implHash = "$(Get-Content -LiteralPath (Join-Path $Source "$arch\NextypeTipImpl.dll.sha256") -Raw)".Trim().ToUpperInvariant()
+        if ($implHash -notmatch '^[0-9A-F]{64}$') { throw "$arch\NextypeTipImpl.dll.sha256 の中身が SHA-256 ではありません。" }
         $implFolder = Join-Path $folder 'impl'
         $implDirectory = Join-Path $implFolder $implHash
         New-Item -ItemType Directory -Force -Path $implDirectory | Out-Null
-        $impl = Join-Path $implDirectory 'MeltypeTipImpl.dll'
+        $impl = Join-Path $implDirectory 'NextypeTipImpl.dll'
         $staged = "$impl.new"
-        Copy-Item -LiteralPath (Join-Path $Source "$arch\MeltypeTipImpl.dll") -Destination $staged -Force
+        Copy-Item -LiteralPath (Join-Path $Source "$arch\NextypeTipImpl.dll") -Destination $staged -Force
         try { Move-Item -LiteralPath $staged -Destination $impl -Force }
         catch {
             # 同じ SHA-256 の impl をプロセスがロードしていて上書きできない: 配置済みのものを使う
@@ -90,7 +90,7 @@ try {
         }
         # 前のハッシュは、登録できるまで消しておく (途中で失敗したら、次に入れ直したときに「同じ DLL」と思わずに登録し直す)
         Remove-Item -LiteralPath "$dll.sha256" -Force -ErrorAction SilentlyContinue
-        Copy-Item -LiteralPath (Join-Path $Source "$arch\MeltypeTip.dll") -Destination $dll -Force
+        Copy-Item -LiteralPath (Join-Path $Source "$arch\NextypeTip.dll") -Destination $dll -Force
         try { Invoke-Regsvr $exe $dll }
         catch {
             # 新しい DLL を登録できない (壊れている・必要なものが無い): 登録済みの場所に置いたままにすると、アプリがそれを読み込むので、
@@ -106,22 +106,22 @@ try {
                 }
                 catch { Write-Host "前の DLL に戻せませんでした: $($_.Exception.Message)" }
             }
-            elseif ($arch -eq 'arm64' -and (Test-Path -LiteralPath (Join-Path $target 'x64\MeltypeTip.dll'))) {
+            elseif ($arch -eq 'arm64' -and (Test-Path -LiteralPath (Join-Path $target 'x64\NextypeTip.dll'))) {
                 # ARM64 の Windows に、前は x64 の DLL を登録していた (ARM64 に対応する前に手で登録したもの)。
                 # x64 と arm64 は 64 ビットの同じ登録を使うので、x64 の DLL を登録し直して前の状態に戻す
                 try {
-                    Invoke-Regsvr $exe (Join-Path $target 'x64\MeltypeTip.dll')
+                    Invoke-Regsvr $exe (Join-Path $target 'x64\NextypeTip.dll')
                     Write-Host '前の x64 の DLL の登録に戻しました。'
                 }
                 catch { Write-Host "前の x64 の DLL の登録に戻せませんでした: $($_.Exception.Message)" }
             }
             throw $registerError
         }
-        [IO.File]::WriteAllText((Join-Path $folder 'MeltypeTipImpl.dll.sha256'), $implHash)
+        [IO.File]::WriteAllText((Join-Path $folder 'NextypeTipImpl.dll.sha256'), $implHash)
         # 前の impl は、どのプロセスもロードしていなければ削除できる (ロードされている impl は、フォルダーごと残る)
         Get-ChildItem -LiteralPath $implFolder | Where-Object { $_.FullName -ne $implDirectory } | ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
         # 署名する前の中身のハッシュ (次の更新で、同じ DLL なら登録し直さないため)
-        $hash = Join-Path $Source "$arch\MeltypeTip.dll.sha256"
+        $hash = Join-Path $Source "$arch\NextypeTip.dll.sha256"
         if (Test-Path -LiteralPath $hash) { Copy-Item -LiteralPath $hash -Destination "$dll.sha256" -Force }
     }
     if (-not $Unregister) {
@@ -146,7 +146,7 @@ try {
         if (Test-Path -LiteralPath $folder) {
             # アプリが読み込んだままの DLL は消せないので、次に Windows を起動したときに消す。
             # 名前を変えてから消す予約をする (元の名前のまま予約すると、再起動の前に入れ直した DLL まで消える)
-            Add-Type -Namespace Meltype -Name Native -MemberDefinition '[DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern bool MoveFileEx(string from, string to, int flags);'
+            Add-Type -Namespace Nextype -Name Native -MemberDefinition '[DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern bool MoveFileEx(string from, string to, int flags);'
             $stamp = [DateTime]::Now.ToString('yyyyMMddHHmmss')
             foreach ($file in @(Get-ChildItem -LiteralPath $folder -Recurse -File -ErrorAction SilentlyContinue)) {
                 $path = $file.FullName
@@ -154,11 +154,11 @@ try {
                     $renamed = "$path.$stamp.old"
                     try { Move-Item -LiteralPath $path -Destination $renamed -Force -ErrorAction Stop; $path = $renamed } catch { }
                 }
-                [Meltype.Native]::MoveFileEx($path, $null, 4) | Out-Null  # 4 = MOVEFILE_DELAY_UNTIL_REBOOT
+                [Nextype.Native]::MoveFileEx($path, $null, 4) | Out-Null  # 4 = MOVEFILE_DELAY_UNTIL_REBOOT
             }
             # フォルダーは空のときだけ消える (入れ直していれば残る)
             $folders = @(Get-ChildItem -LiteralPath $folder -Recurse -Directory -ErrorAction SilentlyContinue | Sort-Object { $_.FullName.Length } -Descending | ForEach-Object { $_.FullName }) + $folder
-            foreach ($path in $folders) { [Meltype.Native]::MoveFileEx($path, $null, 4) | Out-Null }
+            foreach ($path in $folders) { [Nextype.Native]::MoveFileEx($path, $null, 4) | Out-Null }
             Write-Host '使われていて消せないファイルは、次に Windows を起動したときに消します。'
         }
     }

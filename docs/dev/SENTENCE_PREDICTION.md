@@ -1,6 +1,6 @@
 # 文章の予測
 
-打っている途中に、前の文章から続きを予測して候補の先頭に出す。予測は別プロセスの予測エンジン (nextoken) が行い、Meltype は頼んで表示するだけ。
+打っている途中に、前の文章から続きを予測して候補の先頭に出す。予測は別プロセスの予測エンジン (nextoken) が行い、Nextype は頼んで表示するだけ。
 
 ```mermaid
 flowchart LR
@@ -11,16 +11,16 @@ flowchart LR
 
 | 場所 | 役割 |
 |---|---|
-| `src/Meltype.Core/Conversion/SentencePrediction.cs` | 境目 (`ISentencePredictor`) |
-| `src/Meltype.Core/Conversion/Engines/SentencePredictor.cs` | エンジンの起動・やりとり・打ち進めたときの残りの計算 |
-| `src/Meltype.Core/Composition/CompositionPredictions.cs` | どこを置き換えるかを決めて頼む |
+| `src/Nextype.Core/Conversion/SentencePrediction.cs` | 境目 (`ISentencePredictor`) |
+| `src/Nextype.Core/Conversion/Engines/SentencePredictor.cs` | エンジンの起動・やりとり・打ち進めたときの残りの計算 |
+| `src/Nextype.Core/Composition/CompositionPredictions.cs` | どこを置き換えるかを決めて頼む |
 
 ## 決まり
 
 - キーを処理するスレッドでは待たない。答えは Mozc・Zenzai と同じく `ConversionReady` で後から届き、`CompositionRefresh` が候補を作り直す。
 - 置き換えるのは最後の文節から後ろだけ。前の文節は見えているとおりに残し、エンジンには前の文章として渡す。
 - 予測どおりに打っている間は、次の答えを待たずに残りを見せる。ローマ字の途中 (きょうh) では新しく頼まない。
-- エンジンに渡すのは、前の文章・読み・候補の数・確信度の下限だけ。受け取るのは、文字・読み・確信度だけ。Meltype の内部のデータは渡さない。
+- エンジンに渡すのは、前の文章・読み・候補の数・確信度の下限だけ。受け取るのは、文字・読み・確信度だけ。Nextype の内部のデータは渡さない。
 - エンジンが無い・落ちた・版が合わないときは、予測が出ないだけで、入力はそのまま続く。1 分後から、間隔を延ばしながら起動し直す。
 
 ## やりとり
@@ -41,13 +41,15 @@ flowchart LR
 ./dev.sh
 ```
 
-.NET 11 SDK・Node.js 24 以上・rustup・Visual Studio の「C++ によるデスクトップ開発」が要る。
+.NET 11 SDK・rustup・Visual Studio の「C++ によるデスクトップ開発」・[GitHub CLI](https://cli.github.com) (`gh auth login` でログインしておく) が要る。
 PC を再起動した後は `./dev.sh start`、登録を外すのは `./dev.sh unregister`。
 
 エンジンの場所は、設定「文章の予測: エンジンの場所」(`SentencePredictorPath`) に書く (`dev.sh` は最初の 1 回だけ自動で書く)。空なら、アプリのフォルダーの `nextoken\nextoken.exe` を使う。
 
 ## 本家との違い
 
-Windows では、Meltype と並べて入れられるように、実行ファイル・IME の ID・登録先・パイプ・データフォルダー・表示の名前を Nextype に分けている。
-本家の変更を取り込みやすいように、名前空間・プロジェクト・フォルダー・DLL のファイル名 (`MeltypeTip.dll`) は Meltype のまま。
+Windows で Meltype と並べて入れられるように、IME の ID・登録先・パイプ・データフォルダーを分け、ソースの名前もすべて Nextype に変えている。
+変えない名前 (著作権の表示・本家の URL・`mozc_server` が読む環境変数・バックアップの形式など) は `tools/rename-upstream.ts` に書いてある。
 自動更新は止めている (`Updater.Automatic`)。
+
+本家の変更は `tools/sync-upstream.sh` で取り込む。本家のソースに同じ名前の変更をかけてからマージするので、名前の違いでは衝突しない。

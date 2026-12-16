@@ -102,7 +102,7 @@ for (const word of [40, 50, 55, 60, 70, 80].flatMap(read)) {
 }
 
 const out = [
-  "# Meltype よく使う英単語",
+  "# Nextype よく使う英単語",
   "# SCOWL (Spell Checker Oriented Word Lists) の大きさ 80 までの english / american から tools/make-english-words.ts で作成 (大きさ 40 からは絞って足す)。",
   "# Copyright 2000-2018 by Kevin Atkinson",
   "#   Permission to use, copy, modify, distribute and sell these word lists, the associated scripts, the output created from the scripts,",

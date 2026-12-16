@@ -3,12 +3,12 @@
 # Copyright (C) 2026 Meltype Contributors
 #
 # Linux のフロント (linux/・tui/) が同梱する本体を、指定したフォルダーに組み立てる。
-# 置くもの: libMeltypeNative.so (C#, NativeAOT)、mozc/ (Mozc の mozc_server と、Meltype の語と Mozc-UT の辞書を足した Mozc のデータ mozc.data)、zenzai/ (llama-server とモデル)、LICENSE・THIRD-PARTY-NOTICES.md
+# 置くもの: libNextypeNative.so (C#, NativeAOT)、mozc/ (Mozc の mozc_server と、Nextype の語と Mozc-UT の辞書を足した Mozc のデータ mozc.data)、zenzai/ (llama-server とモデル)、LICENSE・THIRD-PARTY-NOTICES.md
 #   native/build-core-linux.sh <出力先> <作業用のフォルダー>
 # 先に Mozc (mozc_server) を native/mozc/build-mozc.sh で (native/mozc/bin/linux/)、
 # Zenzai の llama-server を native/zenzai/build-llama-server.sh で (native/zenzai/bin/linux-<版>/) ビルドしておく。
 # 必要なもの: .NET 11 SDK、clang (NativeAOT のリンクに使う)、zlib (zlib1g-dev)、curl (Zenzai のモデルを取るのに使う)
-# 配布物と同じく glibc 2.34 (RHEL 9 系) で動くようにするには、環境変数 MELTYPE_SYSROOT に sysroot を設定し、lld も入れる (src/Directory.Build.props)。
+# 配布物と同じく glibc 2.34 (RHEL 9 系) で動くようにするには、環境変数 NEXTYPE_SYSROOT に sysroot を設定し、lld も入れる (src/Directory.Build.props)。
 # 設定しなければ、ビルドするマシンの glibc に対してリンクする
 set -euo pipefail
 out="$1"
@@ -18,7 +18,7 @@ mozc="$root/native/mozc/bin/linux"
 # shellcheck source=SCRIPTDIR/zenzai/zenzai.env
 source "$root/native/zenzai/zenzai.env"
 llama="$root/native/zenzai/bin/linux-$LLAMA_BUILD"
-version="$(dotnet msbuild "$root/src/Meltype.Core/Meltype.Core.csproj" -nologo -getProperty:Version)"
+version="$(dotnet msbuild "$root/src/Nextype.Core/Nextype.Core.csproj" -nologo -getProperty:Version)"
 if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]]; then
     echo "版番号が不正です: $version" >&2
     exit 1
@@ -45,9 +45,9 @@ fi
 mkdir -p "$out/mozc"
 
 echo "== 本体 (C#, NativeAOT) をビルド"
-dotnet publish "$root/src/Meltype.Core.CApi/Meltype.Core.CApi.csproj" -c Release -r "$rid" \
+dotnet publish "$root/src/Nextype.Core.CApi/Nextype.Core.CApi.csproj" -c Release -r "$rid" \
     -p:PublishAot=true -p:NativeLib=Shared -p:StripSymbols=true -p:TreatWarningsAsErrors=true -o "$work/native"
-cp "$work/native/libMeltypeNative.so" "$out/libMeltypeNative.so"
+cp "$work/native/libNextypeNative.so" "$out/libNextypeNative.so"
 cp "$root/LICENSE" "$root/THIRD-PARTY-NOTICES.md" "$out/"
 
 echo "== Mozc"

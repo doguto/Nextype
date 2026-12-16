@@ -82,7 +82,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Meltype の版
+      label: Nextype の版
       description: 「ばーじょん」と打って変換すると、候補に出ます
       placeholder: 1.4.0
     validations:
@@ -92,7 +92,7 @@ body:
     id: environment
     attributes:
       label: 実行環境
-      description: Meltype の「不具合の報告・提案...」→「GitHub で報告」から開くと自動で入ります (入力した文字は入りません)。
+      description: Nextype の「不具合の報告・提案...」→「GitHub で報告」から開くと自動で入ります (入力した文字は入りません)。
       render: text
 
   - type: checkboxes

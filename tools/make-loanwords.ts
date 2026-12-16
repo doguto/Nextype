@@ -50,7 +50,7 @@ for (const match of xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)) {
 }
 
 const out = [
-  "# Meltype 英字で書く語の候補。リナックス → Linux、じーえいちきゅー → GHQ",
+  "# Nextype 英字で書く語の候補。リナックス → Linux、じーえいちきゅー → GHQ",
   "# JMdict (Electronic Dictionary Research and Development Group) の英字で書く語から tools/make-loanwords.ts で作成。CLASS は JMdict の品詞から付けた。",
   "# JMdict は Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0) で公開されている: https://www.edrdg.org/edrdg/licence.html",
   ...[...lines]

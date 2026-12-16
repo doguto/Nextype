@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Meltype Contributors
 //
 // 表 (dictionaries/tables/*.txt) の形式を確かめる (Pull Request のチェック「辞書の形式」で使う)。
-// 語の辞書 (dictionaries/words/*.txt) は Core の WordDictionary が読めない行を例外にするので、Meltype.Core.Tests の WordDictionaryTests が検査する。
+// 語の辞書 (dictionaries/words/*.txt) は Core の WordDictionary が読めない行を例外にするので、Nextype.Core.Tests の WordDictionaryTests が検査する。
 //   node tools/check-dictionaries.ts [ファイル …]   … 省略するとすべての表
 // 読み込めない行 (エラー) があれば終了コード 1。直した方がよい行 (警告) は表示だけ。
 import fs from "node:fs";

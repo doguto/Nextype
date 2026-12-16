@@ -7,13 +7,13 @@
   </parameters>
   <!-- upload-artifact が作る ZIP。外側にアプリの ZIP を重ねない。 -->
   <zip-file>
-    <pe-file path="Meltype.exe" product-name="Meltype" product-version="${version}">
+    <pe-file path="Nextype.exe" product-name="Nextype" product-version="${version}">
       <authenticode-sign />
     </pe-file>
-    <pe-file path="Meltype.dll" product-name="Meltype" product-version="${version}">
+    <pe-file path="Nextype.dll" product-name="Nextype" product-version="${version}">
       <authenticode-sign />
     </pe-file>
-    <pe-file path="Meltype.Core.dll" product-name="Meltype" product-version="${version}">
+    <pe-file path="Nextype.Core.dll" product-name="Nextype" product-version="${version}">
       <authenticode-sign />
     </pe-file>
   </zip-file>

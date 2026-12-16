@@ -2,13 +2,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Meltype Contributors
 #
-# WSL / Linux (Ubuntu・Debian・Fedora) の CLI から Meltype をビルドするための入口。
+# WSL / Linux (Ubuntu・Debian・Fedora) の CLI から Nextype をビルドするための入口。
 #   linux/build-cli.sh --setup --test --package
 #   linux/build-cli.sh --install
 # From any directory in Ubuntu/WSL:
-#   bash "$HOME/Meltype/linux/build-cli.sh" --setup --all
+#   bash "$HOME/Nextype/linux/build-cli.sh" --setup --all
 # Subsequent builds:
-#   bash "$HOME/Meltype/linux/build-cli.sh" --build
+#   bash "$HOME/Nextype/linux/build-cli.sh" --build
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -30,11 +30,11 @@ Usage: linux/build-cli.sh [options]
 
 Options:
   --setup                 Install build dependencies with apt (Ubuntu, Debian, WSL) or dnf (Fedora).
-  --test                  Run Meltype.Core.Tests.
+  --test                  Run Nextype.Core.Tests.
   --mozc                  Build the Linux mozc_server.
   --build                 Build mozc_server and the Linux package.
-  --package               Build linux/build/Meltype-linux.
-  --install               Build a .deb (apt) or .rpm (dnf) from linux/build/Meltype-linux and install it.
+  --package               Build linux/build/Nextype-linux.
+  --install               Build a .deb (apt) or .rpm (dnf) from linux/build/Nextype-linux and install it.
   --all                   Run --test --mozc --package. This is the default.
   --mozc-source DIR       Mozc checkout directory. Default: ~/mozc.
   --bazel-cache DIR       Optional Bazel disk cache directory.
@@ -167,7 +167,7 @@ fi
 if [[ $test_core -eq 1 ]]; then
     need dotnet
     # dotnet test は、カレントディレクトリから探す global.json でテストの実行方法 (Microsoft.Testing.Platform) を決める
-    (cd "$root" && dotnet test --project src/Meltype.Core.Tests)
+    (cd "$root" && dotnet test --project src/Nextype.Core.Tests)
 fi
 
 if [[ $build_mozc -eq 1 ]]; then
@@ -195,22 +195,22 @@ if [[ $package -eq 1 ]]; then
 fi
 
 if [[ $install -eq 1 ]]; then
-    if [[ ! -f "$root/linux/build/Meltype-linux/libMeltypeNative.so" ]]; then
+    if [[ ! -f "$root/linux/build/Nextype-linux/libNextypeNative.so" ]]; then
         echo "Build output is missing. Run linux/build-cli.sh --package first." >&2
         exit 1
     fi
     # 同じ版のまま入れ直しても更新として入るように、+dev.<日時> を付ける (同じ版のリリース版よりも新しい扱いになる)
-    version="$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p' "$root/linux/build/Meltype-linux/meltype.xml" | head -n 1)+dev.$(date +%Y%m%d%H%M%S)"
+    version="$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p' "$root/linux/build/Nextype-linux/nextype.xml" | head -n 1)+dev.$(date +%Y%m%d%H%M%S)"
     case "$distro" in
         apt)
-            rm -f "$root"/linux/build/meltype_*.deb
-            bash "$root/linux/build-deb.sh" "$version" "$root/linux/build/Meltype-linux" "$root/linux/build"
-            sudo apt-get install -y "$root"/linux/build/meltype_*.deb
+            rm -f "$root"/linux/build/nextype_*.deb
+            bash "$root/linux/build-deb.sh" "$version" "$root/linux/build/Nextype-linux" "$root/linux/build"
+            sudo apt-get install -y "$root"/linux/build/nextype_*.deb
             ;;
         dnf)
-            rm -f "$root"/linux/build/meltype-*.rpm
-            bash "$root/linux/build-rpm.sh" "$version" "$root/linux/build/Meltype-linux" "$root/linux/build"
-            sudo dnf install -y "$root"/linux/build/meltype-*.rpm
+            rm -f "$root"/linux/build/nextype-*.rpm
+            bash "$root/linux/build-rpm.sh" "$version" "$root/linux/build/Nextype-linux" "$root/linux/build"
+            sudo dnf install -y "$root"/linux/build/nextype-*.rpm
             ;;
     esac
 fi

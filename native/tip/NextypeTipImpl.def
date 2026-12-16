@@ -1,0 +1,4 @@
+LIBRARY NextypeTipImpl
+EXPORTS
+    NextypeTipAbi
+    NextypeTipCreate

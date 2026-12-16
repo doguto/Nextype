@@ -24,7 +24,7 @@ type Result = { status: number; output: string };
 type Work = string;
 
 function makeWork(): Work {
-  return fs.mkdtempSync("/tmp/meltype-script-tests-");
+  return fs.mkdtempSync("/tmp/nextype-script-tests-");
 }
 
 async function withWork(
@@ -90,8 +90,8 @@ function attemptScript(work: Work, name: string, ...args: string[]): Result {
       env: {
         ...process.env,
         PATH: `${work}/:${process.env.PATH}`,
-        MELTYPE_TEST_LOG: path.join(work, "calls"),
-        MELTYPE_START_LOG_DIR: `${work}/`,
+        NEXTYPE_TEST_LOG: path.join(work, "calls"),
+        NEXTYPE_START_LOG_DIR: `${work}/`,
       },
     }),
   );
@@ -145,7 +145,7 @@ function compileEmpty(
 
 const buildDirectory = makeWork();
 before(() => {
-  installTool = path.join(buildDirectory, "MeltypeInstallSupport");
+  installTool = path.join(buildDirectory, "NextypeInstallSupport");
   run(
     "xcrun",
     "swiftc",
@@ -175,9 +175,9 @@ function prepareBuildCli(work: Work): void {
     path.join(work, "mac/build-cli.sh"),
     read(path.join(root, "mac/build-cli.sh")),
   );
-  fakeTool(work, "mac/build.sh", 'echo build:$* >> "$MELTYPE_TEST_LOG"');
+  fakeTool(work, "mac/build.sh", 'echo build:$* >> "$NEXTYPE_TEST_LOG"');
   for (const name of ["dotnet", "swift"])
-    fakeTool(work, name, `echo ${name} >> "$MELTYPE_TEST_LOG"`);
+    fakeTool(work, name, `echo ${name} >> "$NEXTYPE_TEST_LOG"`);
 }
 
 scenario("build-cli: --build はビルドだけをする", (work) => {
@@ -257,35 +257,35 @@ scenario(
 
 function update(work: Work): void {
   const source = read(path.join(root, "mac/update.sh"));
-  const original = "$HOME/Library/Input Methods/Meltype.app";
+  const original = "$HOME/Library/Input Methods/Nextype.app";
   assert.ok(source.includes(original));
   writeFile(
     path.join(work, "update.sh"),
-    source.replace(original, () => path.join(work, "Meltype.app")),
+    source.replace(original, () => path.join(work, "Nextype.app")),
   );
   fakeTool(
     work,
-    "Meltype.app/Contents/MacOS/Meltype",
-    'echo "app:$*" >> "$MELTYPE_TEST_LOG"',
+    "Nextype.app/Contents/MacOS/Nextype",
+    'echo "app:$*" >> "$NEXTYPE_TEST_LOG"',
   );
-  fakeTool(work, "build-cli.sh", 'echo "build:$*" >> "$MELTYPE_TEST_LOG"');
+  fakeTool(work, "build-cli.sh", 'echo "build:$*" >> "$NEXTYPE_TEST_LOG"');
   fakeTool(work, "uname", "echo Darwin");
   fakeTool(
     work,
     "start-input-method.sh",
-    'echo UNEXPECTED_START >> "$MELTYPE_TEST_LOG"; exit 99',
+    'echo UNEXPECTED_START >> "$NEXTYPE_TEST_LOG"; exit 99',
   );
   fakeTool(
     work,
-    "Meltype.app/Contents/MacOS/MeltypeInstallSupport",
-    'echo "select:$*" >> "$MELTYPE_TEST_LOG"',
+    "Nextype.app/Contents/MacOS/NextypeInstallSupport",
+    'echo "select:$*" >> "$NEXTYPE_TEST_LOG"',
   );
-  fakeTool(work, "open", 'echo UNEXPECTED_OPEN >> "$MELTYPE_TEST_LOG"; exit 1');
+  fakeTool(work, "open", 'echo UNEXPECTED_OPEN >> "$NEXTYPE_TEST_LOG"; exit 1');
   runScript(work, "update.sh");
   const lines = calls(work);
   assert.equal(lines[0], "build:--test --install");
   assert.ok(lines[1]?.startsWith("app:--check-inputs "));
-  assert.equal(lines[2], `select:--select ${path.join(work, "Meltype.app")}`);
+  assert.equal(lines[2], `select:--select ${path.join(work, "Nextype.app")}`);
   assert.ok(!lines.includes("UNEXPECTED_START"));
   assert.ok(!lines.includes("UNEXPECTED_OPEN"));
 }
@@ -299,8 +299,8 @@ scenario("update: ビルド・入力チェックの失敗で止める", (work) =
     fakeTool(work, "build-cli.sh", failure === "build" ? "exit 23" : "exit 0");
     fakeTool(
       work,
-      "Meltype.app/Contents/MacOS/Meltype",
-      `echo "app:$*" >> "$MELTYPE_TEST_LOG"\nexit ${failure === "check" ? 23 : 0}`,
+      "Nextype.app/Contents/MacOS/Nextype",
+      `echo "app:$*" >> "$NEXTYPE_TEST_LOG"\nexit ${failure === "check" ? 23 : 0}`,
     );
     const { status, output } = attemptScript(work, "update.sh");
     assert.equal(status, 23, output);
@@ -314,7 +314,7 @@ scenario("update: ビルド・入力チェックの失敗で止める", (work) =
 });
 
 const startArgs = (work: Work): string[] => [
-  "/tmp/Meltype.app",
+  "/tmp/Nextype.app",
   path.join(work, "fixture-helper"),
 ];
 
@@ -323,14 +323,14 @@ function osStartup(work: Work): void {
     path.join(work, "start-input-method.sh"),
     read(path.join(root, "mac/start-input-method.sh")),
   );
-  fakeTool(work, "fixture-helper", 'echo "$*" >> "$MELTYPE_TEST_LOG"');
+  fakeTool(work, "fixture-helper", 'echo "$*" >> "$NEXTYPE_TEST_LOG"');
   fakeTool(
     work,
     "launchctl",
-    '[[ "$1" == list ]] && exit 1; echo UNEXPECTED_DAEMON_START >> "$MELTYPE_TEST_LOG"; exit 99',
+    '[[ "$1" == list ]] && exit 1; echo UNEXPECTED_DAEMON_START >> "$NEXTYPE_TEST_LOG"; exit 99',
   );
   runScript(work, "start-input-method.sh", ...startArgs(work));
-  assert.deepEqual(calls(work), ["--start /tmp/Meltype.app"]);
+  assert.deepEqual(calls(work), ["--start /tmp/Nextype.app"]);
 }
 
 scenario("起動: macOS のアプリとして起動する", osStartup);
@@ -341,7 +341,7 @@ scenario("起動: 失敗を伝え、前の版の launchd の job を片付ける
   fakeTool(
     work,
     "fixture-helper",
-    'echo failed >> "$MELTYPE_TEST_LOG"; exit 23',
+    'echo failed >> "$NEXTYPE_TEST_LOG"; exit 23',
   );
   const { status, output } = attemptScript(
     work,
@@ -352,18 +352,18 @@ scenario("起動: 失敗を伝え、前の版の launchd の job を片付ける
   assert.deepEqual(calls(work), ["failed"]);
   // 停止と job の削除はヘルパーが続けて行う。間に job が起動し直すと、停止の途中で前の版が動き出す。
   clearCalls(work);
-  fakeTool(work, "fixture-helper", 'echo "$*" >> "$MELTYPE_TEST_LOG"');
+  fakeTool(work, "fixture-helper", 'echo "$*" >> "$NEXTYPE_TEST_LOG"');
   fakeTool(
     work,
     "launchctl",
-    'if [[ "$1" == list ]]; then exit 0; fi; echo "$*" >> "$MELTYPE_TEST_LOG"',
+    'if [[ "$1" == list ]]; then exit 0; fi; echo "$*" >> "$NEXTYPE_TEST_LOG"',
   );
   runScript(work, "start-input-method.sh", ...startArgs(work));
   const lines = calls(work);
-  assert.ok(lines[0]?.startsWith("--stop /tmp/Meltype.app /tmp/Meltype.app "));
-  assert.ok(lines[0]?.endsWith(" io.github.yksr-melt.Meltype.manual"));
-  assert.ok(lines[1]?.startsWith("--restore /tmp/Meltype.app "));
-  assert.equal(lines[2], "--start /tmp/Meltype.app");
+  assert.ok(lines[0]?.startsWith("--stop /tmp/Nextype.app /tmp/Nextype.app "));
+  assert.ok(lines[0]?.endsWith(" io.github.yksr-melt.Nextype.manual"));
+  assert.ok(lines[1]?.startsWith("--restore /tmp/Nextype.app "));
+  assert.equal(lines[2], "--start /tmp/Nextype.app");
 });
 
 // ---- install.sh・install-app.sh
@@ -380,14 +380,14 @@ function copyInstallScript(work: Work): void {
   fakeTool(
     work,
     "pkill",
-    'echo UNEXPECTED_KILL >> "$MELTYPE_TEST_LOG"; exit 99',
+    'echo UNEXPECTED_KILL >> "$NEXTYPE_TEST_LOG"; exit 99',
   );
   fakeTool(work, "launchctl", "exit 1");
   if (!fs.existsSync(path.join(work, "start-input-method.sh")))
     fakeTool(
       work,
       "start-input-method.sh",
-      'echo restarted >> "$MELTYPE_TEST_LOG"',
+      'echo restarted >> "$NEXTYPE_TEST_LOG"',
     );
 }
 
@@ -396,7 +396,7 @@ const fixtureSupport = (work: Work): string =>
 
 function installSupportTool(work: Work, prefix = "source.app"): void {
   // 登録は更新の一部なので、偽のアプリにも 2 つのコマンドを置く。
-  for (const name of ["Meltype", "MeltypeRegisterInputSource"]) {
+  for (const name of ["Nextype", "NextypeRegisterInputSource"]) {
     const relative = `${prefix}/Contents/MacOS/${name}`;
     if (!fs.existsSync(path.join(work, relative)))
       fakeTool(work, relative, "exit 0");
@@ -409,16 +409,16 @@ function installSupportTool(work: Work, prefix = "source.app"): void {
       [
         'case "$1" in',
         "--validate-bundle) exit 0 ;;",
-        '--stop) if [[ -f "$MELTYPE_START_LOG_DIR/running" ]]; then [[ "$4" == - ]] || echo 1 > "$4"; rm "$MELTYPE_START_LOG_DIR/running"; echo stopped >> "$MELTYPE_TEST_LOG"; else [[ "$4" == - ]] || echo 0 > "$4"; fi; exit 0 ;;',
-        '--restore) if [[ $(cat "$3") == 1 ]]; then touch "$MELTYPE_START_LOG_DIR/running"; echo restarted >> "$MELTYPE_TEST_LOG"; fi; exit 0 ;;',
-        '--start) echo started >> "$MELTYPE_TEST_LOG"; exit 0 ;;',
-        '--select) [[ -x "$2/Contents/MacOS/Meltype" ]] || exit 23; echo selected >> "$MELTYPE_TEST_LOG"; exit 0 ;;',
+        '--stop) if [[ -f "$NEXTYPE_START_LOG_DIR/running" ]]; then [[ "$4" == - ]] || echo 1 > "$4"; rm "$NEXTYPE_START_LOG_DIR/running"; echo stopped >> "$NEXTYPE_TEST_LOG"; else [[ "$4" == - ]] || echo 0 > "$4"; fi; exit 0 ;;',
+        '--restore) if [[ $(cat "$3") == 1 ]]; then touch "$NEXTYPE_START_LOG_DIR/running"; echo restarted >> "$NEXTYPE_TEST_LOG"; fi; exit 0 ;;',
+        '--start) echo started >> "$NEXTYPE_TEST_LOG"; exit 0 ;;',
+        '--select) [[ -x "$2/Contents/MacOS/Nextype" ]] || exit 23; echo selected >> "$NEXTYPE_TEST_LOG"; exit 0 ;;',
         "esac",
         `exec ${JSON.stringify(installTool)} "$@"`,
       ].join("\n"),
     );
   }
-  const tool = path.join(work, prefix, "Contents/MacOS/MeltypeInstallSupport");
+  const tool = path.join(work, prefix, "Contents/MacOS/NextypeInstallSupport");
   writeFile(tool, read(path.join(work, "fixture-support")));
   fs.chmodSync(tool, 0o755);
 }
@@ -435,19 +435,19 @@ function distributedInstall(work: Work): void {
   );
   fakeTool(
     work,
-    "Meltype.app/Contents/MacOS/Meltype",
-    'echo "app:$*" >> "$MELTYPE_TEST_LOG"',
+    "Nextype.app/Contents/MacOS/Nextype",
+    'echo "app:$*" >> "$NEXTYPE_TEST_LOG"',
   );
-  installSupportTool(work, "Meltype.app");
+  installSupportTool(work, "Nextype.app");
   fakeTool(
     work,
-    "Meltype.app/Contents/MacOS/MeltypeRegisterInputSource",
+    "Nextype.app/Contents/MacOS/NextypeRegisterInputSource",
     "exit 0",
   );
   fakeTool(
     work,
     "start-input-method.sh",
-    'echo started >> "$MELTYPE_TEST_LOG"',
+    'echo started >> "$NEXTYPE_TEST_LOG"',
   );
   copyInstallScript(work);
   fakeTool(work, "ditto", 'cp -R "$1" "$2"');
@@ -455,22 +455,22 @@ function distributedInstall(work: Work): void {
   fakeTool(
     work,
     "install-settings-app.sh",
-    'echo settings >> "$MELTYPE_TEST_LOG"',
+    'echo settings >> "$NEXTYPE_TEST_LOG"',
   );
   // 配布先に Swift の開発ツールがなくても、初回は自動で入力ソースを選べる。
   fakeTool(
     work,
     "swift",
-    'echo UNEXPECTED_SWIFT >> "$MELTYPE_TEST_LOG"; exit 99',
+    'echo UNEXPECTED_SWIFT >> "$NEXTYPE_TEST_LOG"; exit 99',
   );
   for (const name of ["pkill", "xattr", "lsregister"])
     fakeTool(work, name, "exit 0");
   fakeTool(
     work,
     "killall",
-    'echo UNEXPECTED_MENU_REFRESH >> "$MELTYPE_TEST_LOG"',
+    'echo UNEXPECTED_MENU_REFRESH >> "$NEXTYPE_TEST_LOG"',
   );
-  fakeTool(work, "open", 'echo UNEXPECTED_OPEN >> "$MELTYPE_TEST_LOG"; exit 1');
+  fakeTool(work, "open", 'echo UNEXPECTED_OPEN >> "$NEXTYPE_TEST_LOG"; exit 1');
   runScript(work, "install.sh");
   assert.deepEqual(calls(work), [
     "app:--register-input-source",
@@ -481,7 +481,7 @@ function distributedInstall(work: Work): void {
 }
 
 const removeInstalled = (work: Work): void =>
-  fs.rmSync(path.join(work, "installed/Meltype.app"), { recursive: true });
+  fs.rmSync(path.join(work, "installed/Nextype.app"), { recursive: true });
 
 scenario("起動に失敗したら、入力ソースを選ばない", (work) => {
   distributedInstall(work);
@@ -500,17 +500,17 @@ scenario(
     removeInstalled(work);
     fakeTool(
       work,
-      "Meltype.app/Contents/MacOS/MeltypeInstallSupport",
+      "Nextype.app/Contents/MacOS/NextypeInstallSupport",
       `[[ "$1" == --select ]] && exit 2\nexec ${fixtureSupport(work)} "$@"`,
     );
     const message = runScript(work, "install.sh");
     assert.ok(
-      message.includes("入力メニューから Meltype を選んでください"),
+      message.includes("入力メニューから Nextype を選んでください"),
       message,
     );
     assert.ok(
       fs.existsSync(
-        path.join(work, "installed/Meltype.app/Contents/MacOS/Meltype"),
+        path.join(work, "installed/Nextype.app/Contents/MacOS/Nextype"),
       ),
     );
   },
@@ -522,8 +522,8 @@ scenario(
     distributedInstall(work);
     fakeTool(
       work,
-      "Meltype.app/Contents/MacOS/MeltypeRegisterInputSource",
-      'echo helper:${2:-initial} >> "$MELTYPE_TEST_LOG"',
+      "Nextype.app/Contents/MacOS/NextypeRegisterInputSource",
+      'echo helper:${2:-initial} >> "$NEXTYPE_TEST_LOG"',
     );
     // 同じ入口でも、既存アプリの更新にだけ両コマンドへ指定する。
     for (const isUpdate of [true, false]) {
@@ -552,7 +552,7 @@ scenario(
   "本体の登録コマンドは、入力メニューを起動し直さないときも同じ結果を返す",
   (work) => {
     // 本体の登録コマンドをそのままコンパイルし、登録APIとkillallだけをスタブ化する。
-    const source = read(path.join(root, "mac/Sources/MeltypeIME/main.swift"));
+    const source = read(path.join(root, "mac/Sources/NextypeIME/main.swift"));
     const end = source.indexOf("func runIsolatedChecks(");
     assert.notEqual(end, -1);
     const binary = path.join(work, "main-registrar");
@@ -601,7 +601,7 @@ function installRollback(work: Work): void {
   writeFile(path.join(work, "source.app/Contents/version"), "new");
   writeFile(path.join(work, "installed.app/Contents/version"), "previous");
   installSupportTool(work);
-  fakeTool(work, "pkill", 'echo stopped >> "$MELTYPE_TEST_LOG"');
+  fakeTool(work, "pkill", 'echo stopped >> "$NEXTYPE_TEST_LOG"');
   for (const failure of ["copy", "signature", "replace"]) {
     clearCalls(work);
     fakeTool(work, "ditto", failure === "copy" ? "exit 23" : 'cp -R "$1" "$2"');
@@ -609,7 +609,7 @@ function installRollback(work: Work): void {
     if (failure === "replace")
       fakeTool(
         work,
-        "source.app/Contents/MacOS/MeltypeInstallSupport",
+        "source.app/Contents/MacOS/NextypeInstallSupport",
         `if [[ "$1" == --* ]]; then exec ${fixtureSupport(work)} "$@"; fi; exit 23`,
       );
     else installSupportTool(work);
@@ -633,18 +633,18 @@ scenario("入れ替えた後の失敗で前の版に戻し、戻せなければ�
   fakeTool(
     work,
     "mktemp",
-    'mkdir -p "$MELTYPE_START_LOG_DIR/staging"; echo "$MELTYPE_START_LOG_DIR/staging"',
+    'mkdir -p "$NEXTYPE_START_LOG_DIR/staging"; echo "$NEXTYPE_START_LOG_DIR/staging"',
   );
   for (const restoreFails of [false, true]) {
     fakeTool(
       work,
-      "source.app/Contents/MacOS/MeltypeInstallSupport",
+      "source.app/Contents/MacOS/NextypeInstallSupport",
       [
         `if [[ "$1" == --* ]]; then exec ${fixtureSupport(work)} "$@"; fi`,
         restoreFails
-          ? 'if [[ -f "$MELTYPE_START_LOG_DIR/swapped" ]]; then exit 27; fi'
+          ? 'if [[ -f "$NEXTYPE_START_LOG_DIR/swapped" ]]; then exit 27; fi'
           : "",
-        'touch "$MELTYPE_START_LOG_DIR/swapped"',
+        'touch "$NEXTYPE_START_LOG_DIR/swapped"',
         `exec ${fixtureSupport(work)} "$@"`,
       ].join("\n"),
     );
@@ -653,7 +653,7 @@ scenario("入れ替えた後の失敗で前の版に戻し、戻せなければ�
     assert.equal(status, 23, output);
     if (restoreFails) {
       assert.equal(
-        read(path.join(work, "staging/Meltype.app/Contents/version")),
+        read(path.join(work, "staging/Nextype.app/Contents/version")),
         "previous",
       );
       assert.equal(installedVersion(work), "new");
@@ -670,7 +670,7 @@ scenario("別のボリュームには、入力メソッドを止める前に断�
   fakeTool(
     work,
     "stat",
-    'if [[ "$3" == */.meltype-install.* ]]; then echo 1; else echo 2; fi',
+    'if [[ "$3" == */.nextype-install.* ]]; then echo 1; else echo 2; fi',
   );
   assert.notEqual(attemptInstallApp(work).status, 0);
   assert.equal(installedVersion(work), "previous");
@@ -703,7 +703,7 @@ scenario("初回のインストールが途中で失敗したら、途中のア�
   fakeTool(
     work,
     "mv",
-    'if [[ "$1" == */Meltype.app ]]; then mkdir -p "$2/Contents"; echo incomplete > "$2/Contents/version"; exit 23; fi; exec /bin/mv "$@"',
+    'if [[ "$1" == */Nextype.app ]]; then mkdir -p "$2/Contents"; echo incomplete > "$2/Contents/version"; exit 23; fi; exec /bin/mv "$@"',
   );
   const { status, output } = attemptInstallApp(work);
   assert.equal(status, 23, output);
@@ -779,16 +779,16 @@ scenario("署名されたアプリの入れ替えと、改変された更新の�
   const sourceVersion = path.join(source, "Contents/Resources/version");
   writeFile(
     plist,
-    '<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>local.meltype.SwapTests</string><key>CFBundleExecutable</key><string>Meltype</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleVersion</key><string>1</string></dict></plist>',
+    '<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>local.nextype.SwapTests</string><key>CFBundleExecutable</key><string>Nextype</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleVersion</key><string>1</string></dict></plist>',
   );
   writeFile(sourceVersion, "A");
-  compileEmpty(work, path.join(source, "Contents/MacOS/Meltype"));
+  compileEmpty(work, path.join(source, "Contents/MacOS/Nextype"));
   sign(source);
   runScript(work, "install-app.sh", ...args);
   const firstHash = bundleHash(target);
   const outerInode = inode(target);
   setXattr(target, "com.apple.quarantine", "0083;12345678;Fixture;");
-  setXattr(target, "com.example.meltype-test", "keep");
+  setXattr(target, "com.example.nextype-test", "keep");
   writeFile(path.join(target, ".DS_Store"), "Finder metadata");
   writeFile(path.join(source, ".DS_Store"), "New Finder metadata");
   writeFile(sourceVersion, "B");
@@ -804,7 +804,7 @@ scenario("署名されたアプリの入れ替えと、改変された更新の�
   assert.equal(bundleHash(source), secondHash);
   assert.equal(inode(target), outerInode);
   assert.equal(
-    run("/usr/bin/xattr", "-p", "com.example.meltype-test", target),
+    run("/usr/bin/xattr", "-p", "com.example.nextype-test", target),
     "keep\n",
   );
   assert.ok(!run("/usr/bin/xattr", target).includes("com.apple.quarantine"));
@@ -854,7 +854,7 @@ scenario(
     fakeTool(
       work,
       "codesign",
-      'if [[ "${@: -1}" == */installed.app ]]; then touch "$MELTYPE_START_LOG_DIR/running"; exit 23; fi',
+      'if [[ "${@: -1}" == */installed.app ]]; then touch "$NEXTYPE_START_LOG_DIR/running"; exit 23; fi',
     );
     clearCalls(work);
     const { status, output } = attemptInstallApp(work);
@@ -877,7 +877,7 @@ scenario(
     fakeTool(
       work,
       "codesign",
-      'target="${@: -1}"; if [[ "$target" == */installed.app && $(cat "$target/Contents/version") == A ]]; then touch "$MELTYPE_START_LOG_DIR/ready"; for _ in {1..200}; do [[ -f "$MELTYPE_START_LOG_DIR/release" ]] && exit 23; sleep 0.05; done; exit 24; fi',
+      'target="${@: -1}"; if [[ "$target" == */installed.app && $(cat "$target/Contents/version") == A ]]; then touch "$NEXTYPE_START_LOG_DIR/ready"; for _ in {1..200}; do [[ -f "$NEXTYPE_START_LOG_DIR/release" ]] && exit 23; sleep 0.05; done; exit 24; fi',
     );
     const installed = path.join(work, "installed.app");
     // 初回のインストールと更新の両方。1 つ目は A を置いた後の検証でわざと失敗し、その間に 2 つ目が B を置こうとする。
@@ -898,7 +898,7 @@ scenario(
           env: {
             ...process.env,
             PATH: `${work}/:${process.env.PATH}`,
-            MELTYPE_START_LOG_DIR: `${work}/`,
+            NEXTYPE_START_LOG_DIR: `${work}/`,
           },
         },
       );
@@ -947,30 +947,30 @@ for (const homebrew of [false, true]) {
       (work) => {
         distributedInstall(work);
         writeFile(
-          path.join(work, "installed/Meltype.app/Contents/version"),
+          path.join(work, "installed/Nextype.app/Contents/version"),
           "old",
         );
-        writeFile(path.join(work, "Meltype.app/Contents/version"), "new");
+        writeFile(path.join(work, "Nextype.app/Contents/version"), "new");
         if (homebrew) removeInstalled(work);
         clearCalls(work);
         if (failure === "startup-pending")
           fakeTool(
             work,
-            "Meltype.app/Contents/MacOS/MeltypeRegisterInputSource",
+            "Nextype.app/Contents/MacOS/NextypeRegisterInputSource",
             "exit 2",
           );
         const broken =
           failure === "registration"
-            ? "Meltype.app/Contents/MacOS/Meltype"
+            ? "Nextype.app/Contents/MacOS/Nextype"
             : failure === "helper"
-              ? "Meltype.app/Contents/MacOS/MeltypeRegisterInputSource"
+              ? "Nextype.app/Contents/MacOS/NextypeRegisterInputSource"
               : failure === "launchservices"
                 ? "lsregister"
                 : "start-input-method.sh";
         fakeTool(
           work,
           broken,
-          '[[ "$1" == -u ]] && exit 0; touch "$MELTYPE_START_LOG_DIR/running"; echo failed >> "$MELTYPE_TEST_LOG"; exit 23',
+          '[[ "$1" == -u ]] && exit 0; touch "$NEXTYPE_START_LOG_DIR/running"; echo failed >> "$NEXTYPE_TEST_LOG"; exit 23',
         );
         const { status, output } = attemptScript(
           work,
@@ -981,12 +981,12 @@ for (const homebrew of [false, true]) {
         if (homebrew)
           assert.ok(
             output.includes(
-              "Meltype を入れましたが、登録か起動が終わりませんでした。ログアウトしてログインし直してから、入力メニューで Meltype を選んでください。",
+              "Nextype を入れましたが、登録か起動が終わりませんでした。ログアウトしてログインし直してから、入力メニューで Nextype を選んでください。",
             ),
             output,
           );
         assert.equal(
-          read(path.join(work, "installed/Meltype.app/Contents/version")),
+          read(path.join(work, "installed/Nextype.app/Contents/version")),
           homebrew ? "new" : "old",
         );
         assert.equal(fs.existsSync(path.join(work, "running")), homebrew);
@@ -1009,7 +1009,7 @@ scenario("Homebrew でも、署名の失敗は止める", (work) => {
   fakeTool(work, "codesign", "exit 23");
   const { status, output } = attemptScript(work, "install.sh", "--homebrew");
   assert.equal(status, 23, output);
-  assert.ok(!fs.existsSync(path.join(work, "installed/Meltype.app")));
+  assert.ok(!fs.existsSync(path.join(work, "installed/Nextype.app")));
   assert.deepEqual(calls(work), []);
 });
 
@@ -1017,26 +1017,26 @@ scenario(
   "止まっていた入力メソッドの更新では、起動が終わるまで控えとロックを持つ",
   (work) => {
     distributedInstall(work);
-    writeFile(path.join(work, "installed/Meltype.app/Contents/version"), "old");
-    writeFile(path.join(work, "Meltype.app/Contents/version"), "new");
+    writeFile(path.join(work, "installed/Nextype.app/Contents/version"), "old");
+    writeFile(path.join(work, "Nextype.app/Contents/version"), "new");
     clearCalls(work);
     fakeTool(
       work,
       "start-input-method.sh",
       [
         'stage="${2%/*}"',
-        '[[ $(cat "$stage/Meltype.app/Contents/version") == old ]] || exit 91',
+        '[[ $(cat "$stage/Nextype.app/Contents/version") == old ]] || exit 91',
         '[[ $(cat "$stage/input-state.json") == 0 ]] || exit 92',
         "status=0",
-        `${JSON.stringify(installTool)} --lock "$(dirname "$1")/.Meltype.app.install.lock" /usr/bin/true || status=$?`,
+        `${JSON.stringify(installTool)} --lock "$(dirname "$1")/.Nextype.app.install.lock" /usr/bin/true || status=$?`,
         "[[ $status == 75 ]] || exit 93",
-        'echo "$stage" > "$MELTYPE_START_LOG_DIR/observed-stage"',
-        'echo started >> "$MELTYPE_TEST_LOG"',
+        'echo "$stage" > "$NEXTYPE_START_LOG_DIR/observed-stage"',
+        'echo started >> "$NEXTYPE_TEST_LOG"',
       ].join("\n"),
     );
     runScript(work, "install.sh");
     assert.equal(
-      read(path.join(work, "installed/Meltype.app/Contents/version")),
+      read(path.join(work, "installed/Nextype.app/Contents/version")),
       "new",
     );
     assert.ok(!fs.existsSync(read(path.join(work, "observed-stage")).trim()));
@@ -1056,14 +1056,14 @@ scenario(
     const state = path.join(work, "input-state.json");
     const beforeState = path.join(work, "selected-before.json");
     const ready = path.join(work, "ready");
-    const job = `local.meltype.manual-job.${id}`;
+    const job = `local.nextype.manual-job.${id}`;
     writeFile(
       path.join(work, "fixture.swift"),
       `import AppKit\nNSApplication.shared.setActivationPolicy(.prohibited)\nDispatchQueue.main.async { FileManager.default.createFile(atPath: ${JSON.stringify(ready)}, contents: nil) }\nNSApplication.shared.run()\n`,
     );
     writeFile(
       path.join(app, "Contents/Info.plist"),
-      `<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>local.meltype.Lifecycle.${id}</string><key>CFBundleExecutable</key><string>Fixture</string><key>CFBundlePackageType</key><string>APPL</string><key>LSBackgroundOnly</key><true/></dict></plist>`,
+      `<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>local.nextype.Lifecycle.${id}</string><key>CFBundleExecutable</key><string>Fixture</string><key>CFBundlePackageType</key><string>APPL</string><key>LSBackgroundOnly</key><true/></dict></plist>`,
     );
     fs.mkdirSync(path.dirname(executable), { recursive: true });
     run("xcrun", "swiftc", path.join(work, "fixture.swift"), "-o", executable);
@@ -1128,11 +1128,11 @@ scenario("停止の拒否・起動の失敗で、元の状態に戻す", (work) 
     clearCalls(work);
     fakeTool(
       work,
-      "source.app/Contents/MacOS/MeltypeInstallSupport",
+      "source.app/Contents/MacOS/NextypeInstallSupport",
       [
         failure === "stop"
-          ? 'if [[ "$1" == --stop && "${4##*/}" == input-state.json ]]; then echo 1 > "$4"; echo retreated >> "$MELTYPE_TEST_LOG"; exit 23; fi'
-          : 'if [[ "$1" == --restore && $(cat "$2/Contents/version") == new ]]; then touch "$MELTYPE_START_LOG_DIR/running"; echo startup-failed >> "$MELTYPE_TEST_LOG"; exit 23; fi',
+          ? 'if [[ "$1" == --stop && "${4##*/}" == input-state.json ]]; then echo 1 > "$4"; echo retreated >> "$NEXTYPE_TEST_LOG"; exit 23; fi'
+          : 'if [[ "$1" == --restore && $(cat "$2/Contents/version") == new ]]; then touch "$NEXTYPE_START_LOG_DIR/running"; echo startup-failed >> "$NEXTYPE_TEST_LOG"; exit 23; fi',
         `exec ${fixtureSupport(work)} "$@"`,
       ].join("\n"),
     );
@@ -1150,7 +1150,7 @@ scenario("初回か更新か・Homebrew かは、ロックを取ってから決�
   fakeTool(
     work,
     "ditto",
-    'cp -R "$1" "$2"; mkdir -p "$MELTYPE_START_LOG_DIR/installed/Meltype.app/Contents"; echo other > "$MELTYPE_START_LOG_DIR/installed/Meltype.app/Contents/version"',
+    'cp -R "$1" "$2"; mkdir -p "$NEXTYPE_START_LOG_DIR/installed/Nextype.app/Contents"; echo other > "$NEXTYPE_START_LOG_DIR/installed/Nextype.app/Contents/version"',
   );
   for (const homebrew of [false, true]) {
     removeInstalled(work);
@@ -1166,7 +1166,7 @@ scenario("初回か更新か・Homebrew かは、ロックを取ってから決�
     if (homebrew) {
       assert.deepEqual(lines, []);
       assert.equal(
-        read(path.join(work, "installed/Meltype.app/Contents/version")),
+        read(path.join(work, "installed/Nextype.app/Contents/version")),
         "other\n",
       );
     }
@@ -1182,7 +1182,7 @@ scenario("子プロセスが突然終わっても、控えと状態を残す", (
   fakeTool(
     work,
     "mktemp",
-    'mkdir -p "$MELTYPE_START_LOG_DIR/staging"; echo "$MELTYPE_START_LOG_DIR/staging"',
+    'mkdir -p "$NEXTYPE_START_LOG_DIR/staging"; echo "$NEXTYPE_START_LOG_DIR/staging"',
   );
   fakeTool(
     work,
@@ -1192,7 +1192,7 @@ scenario("子プロセスが突然終わっても、控えと状態を残す", (
   const { status, output } = attemptInstallApp(work);
   assert.equal(status, 137, output);
   assert.equal(
-    read(path.join(work, "staging/Meltype.app/Contents/version")),
+    read(path.join(work, "staging/Nextype.app/Contents/version")),
     "old",
   );
   assert.ok(fs.existsSync(path.join(work, "staging/input-state.json")));
@@ -1210,7 +1210,7 @@ scenario(
     fakeTool(work, "ditto", 'cp -R "$1" "$2"');
     fakeTool(
       work,
-      "source.app/Contents/MacOS/MeltypeInstallSupport",
+      "source.app/Contents/MacOS/NextypeInstallSupport",
       [
         'if [[ "$1" == --validate-bundle ]]; then',
         "if /usr/bin/xattr \"$2\" | /usr/bin/grep -q '^com.apple.quarantine$'; then exit 86; fi",
@@ -1219,7 +1219,7 @@ scenario(
       ].join("\n"),
     );
     setXattr(source, "com.apple.quarantine", "0083;12345678;Fixture;");
-    setXattr(source, "com.example.meltype-test", "keep");
+    setXattr(source, "com.example.nextype-test", "keep");
     // 配布物のファイルは、quarantine の有無によらず読み取り専用のことがある。ヘルパーは整えた後も実行できなければならない。
     for (const name of ["plain", "quarantined"]) {
       const resource = path.join(source, "Contents/Resources", name);
@@ -1229,7 +1229,7 @@ scenario(
       fs.chmodSync(resource, 0o444);
     }
     fs.chmodSync(
-      path.join(source, "Contents/MacOS/MeltypeInstallSupport"),
+      path.join(source, "Contents/MacOS/NextypeInstallSupport"),
       0o555,
     );
     runScript(work, "install-app.sh", ...installAppArgs(work));
@@ -1258,7 +1258,7 @@ scenario(
       run(
         "/usr/bin/xattr",
         "-p",
-        "com.example.meltype-test",
+        "com.example.nextype-test",
         path.join(work, "installed.app"),
       ).trim(),
       "keep",
@@ -1273,7 +1273,7 @@ scenario(
     writeFile(path.join(work, "source.app/Contents/version"), "new");
     fakeTool(
       work,
-      "source.app/Contents/MacOS/MeltypeInstallSupport",
+      "source.app/Contents/MacOS/NextypeInstallSupport",
       "exit 126",
     );
     fakeTool(work, "codesign", "exit 0");
@@ -1281,7 +1281,7 @@ scenario(
     fakeTool(
       work,
       "mktemp",
-      'mkdir -p "$MELTYPE_START_LOG_DIR/staging"; echo "$MELTYPE_START_LOG_DIR/staging"',
+      'mkdir -p "$NEXTYPE_START_LOG_DIR/staging"; echo "$NEXTYPE_START_LOG_DIR/staging"',
     );
     const { status, output } = attemptInstallApp(work);
     assert.equal(status, 126, output);
@@ -1310,7 +1310,7 @@ scenario("Intel の Mac に Apple シリコン用のアプリを入れない", (
   for (const [appleSilicon, architectures, expected] of cases) {
     compileEmpty(
       work,
-      path.join(work, "source.app/Contents/MacOS/MeltypeInstallSupport"),
+      path.join(work, "source.app/Contents/MacOS/NextypeInstallSupport"),
       architectures,
     );
     fakeTool(work, "sysctl", `echo ${appleSilicon}`);
@@ -1318,7 +1318,7 @@ scenario("Intel の Mac に Apple シリコン用のアプリを入れない", (
       work,
       "install-app.sh",
       path.join(work, "source.app"),
-      path.join(work, "installed/Meltype.app"),
+      path.join(work, "installed/Nextype.app"),
     );
     assert.equal(status, expected, output);
     assert.equal(output.includes("Apple シリコン用"), expected === 1, output);
@@ -1327,7 +1327,7 @@ scenario("Intel の Mac に Apple シリコン用のアプリを入れない", (
     assert.deepEqual(
       fs
         .readdirSync(work)
-        .filter((name) => name.startsWith(".meltype-install.")),
+        .filter((name) => name.startsWith(".nextype-install.")),
       [],
     );
   }
@@ -1360,7 +1360,7 @@ scenario(
     );
     writeFile(
       path.join(app, "Contents/Info.plist"),
-      '<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>local.meltype.RegistrarFixture</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>',
+      '<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>local.nextype.RegistrarFixture</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>',
     );
     run("xcrun", "swiftc", path.join(work, "registrar.swift"), "-o", binary);
     for (const code of [0, 1, 23]) {
@@ -1402,11 +1402,11 @@ for (const mode of ["initial", "update", "homebrew", "source"] as const) {
   scenario(`有効化が保留でも、アプリは残す (${mode})`, (work) => {
     distributedInstall(work);
     if (mode !== "update") removeInstalled(work);
-    writeFile(path.join(work, "Meltype.app/Contents/version"), "new");
+    writeFile(path.join(work, "Nextype.app/Contents/version"), "new");
     clearCalls(work);
     fakeTool(
       work,
-      "Meltype.app/Contents/MacOS/MeltypeRegisterInputSource",
+      "Nextype.app/Contents/MacOS/NextypeRegisterInputSource",
       "exit 2",
     );
     const message =
@@ -1414,8 +1414,8 @@ for (const mode of ["initial", "update", "homebrew", "source"] as const) {
         ? runScript(
             work,
             "install-app.sh",
-            path.join(work, "Meltype.app"),
-            path.join(work, "installed/Meltype.app"),
+            path.join(work, "Nextype.app"),
+            path.join(work, "installed/Nextype.app"),
           )
         : runScript(
             work,
@@ -1426,13 +1426,13 @@ for (const mode of ["initial", "update", "homebrew", "source"] as const) {
     assert.ok(message.includes("システム設定"), message);
     // 有効化の保留が、続く起動の失敗を隠してはならない。
     if (mode === "update") {
-      writeFile(path.join(work, "Meltype.app/Contents/version"), "broken");
+      writeFile(path.join(work, "Nextype.app/Contents/version"), "broken");
       fakeTool(work, "start-input-method.sh", "exit 23");
       const { status, output } = attemptScript(work, "install.sh");
       assert.equal(status, 23, output);
     }
     assert.equal(
-      read(path.join(work, "installed/Meltype.app/Contents/version")),
+      read(path.join(work, "installed/Nextype.app/Contents/version")),
       "new",
     );
     const lines = calls(work);
@@ -1451,20 +1451,20 @@ scenario("入力ソースを選べなかっただけなら、更新を残す", a
   fakeTool(work, "codesign", "exit 0");
   fakeTool(
     work,
-    "source.app/Contents/MacOS/MeltypeInstallSupport",
-    `if [[ "$1" == --restore ]]; then touch "$MELTYPE_START_LOG_DIR/running"; exit 2; fi\nexec ${fixtureSupport(work)} "$@"`,
+    "source.app/Contents/MacOS/NextypeInstallSupport",
+    `if [[ "$1" == --restore ]]; then touch "$NEXTYPE_START_LOG_DIR/running"; exit 2; fi\nexec ${fixtureSupport(work)} "$@"`,
   );
   // 外側の install.sh は、選べなかったという警告と矛盾することを言わない。
   await withWork((installer) => {
     distributedInstall(installer);
     fakeTool(
       installer,
-      "Meltype.app/Contents/MacOS/MeltypeInstallSupport",
+      "Nextype.app/Contents/MacOS/NextypeInstallSupport",
       `if [[ "$1" == --restore ]]; then exit 2; fi\nexec ${fixtureSupport(installer)} "$@"`,
     );
     const message = runScript(installer, "install.sh");
     assert.ok(message.includes("入力ソースを戻せませんでした"), message);
-    assert.ok(message.includes("Meltype を更新しました。"), message);
+    assert.ok(message.includes("Nextype を更新しました。"), message);
     assert.ok(!message.includes("選択を維持します"), message);
   });
   const receipt = path.join(work, "receipt");

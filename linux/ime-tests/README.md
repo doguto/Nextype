@@ -1,6 +1,6 @@
 # IME入力テスト
 
-Playwright Testで、製品IME(Meltype)を通したブラウザー入力を検査するためのツールです。
+Playwright Testで、製品IME(Nextype)を通したブラウザー入力を検査するためのツールです。
 
 テストは2種類あります。テストページや記録処理だけを確認する場合は、IMEを起動せずに実行できます。
 
@@ -51,7 +51,7 @@ linux/build.sh
 # 2. テストを実行する
 cd linux/ime-tests
 python3 scripts/test_linux_ime.py
-MELTYPE_PACKAGE_DIR="$PWD/../../linux/build/Meltype-linux" pnpm run test:ime:linux:ci
+NEXTYPE_PACKAGE_DIR="$PWD/../../linux/build/Nextype-linux" pnpm run test:ime:linux:ci
 ```
 
 - `python3 scripts/test_linux_ime.py`: IMEの起動とキー入力の制御を検査します。
@@ -123,11 +123,11 @@ type Target = {
 ```
 
 `context: null`は`password: true`の場合だけ許可します。通常欄ではコンテキストが必要です。
-`title`は`Meltype IME E2E <UUID>`形式で、fixtureが作るブラウザーウィンドウを識別します。
+`title`は`Nextype IME E2E <UUID>`形式で、fixtureが作るブラウザーウィンドウを識別します。
 
 | 操作JSON | 動作 |
 | --- | --- |
-| `{ action: 'select', title }` | fixtureの初期化時にだけMeltypeを選択し、`target`を返す |
+| `{ action: 'select', title }` | fixtureの初期化時にだけNextypeを選択し、`target`を返す |
 | `{ action: 'focus', title, password }` | DOMで欄を移動した後にOSフォーカスと入力コンテキストを確認し、`target`を更新する。IMEを選び直さない |
 | `{ action: 'type', ...target, text }` | ASCIIの印字可能文字(U+0020〜U+007E)を1〜300文字、OSキーで送る |
 | `{ action: 'key', ...target, key }` | 許可されたキーを1回送る |

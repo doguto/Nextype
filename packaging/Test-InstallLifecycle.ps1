@@ -1,7 +1,7 @@
 ﻿# SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Meltype Contributors
 
-# インストーラー (src/Meltype.Setup) を、ダミーの Nextype.exe で作り、インストール → 自動更新 (Inno Setup のインストーラーで入れた 1.8.0 までの版から)
+# インストーラー (src/Nextype.Setup) を、ダミーの Nextype.exe で作り、インストール → 自動更新 (Inno Setup のインストーラーで入れた 1.8.0 までの版から)
 # → 1.6.0 以前の自動更新 (互換の zip の install.ps1) → 途中で失敗するアンインストール → アンインストールの順に通す。場面ごとに前の場面の状態を引き継ぐ。Nextype IME (管理者権限が要る) は入れない。
 # 実際の %LOCALAPPDATA%\Programs\Nextype を入れ替えるので、CI の使い捨ての環境でしか動かさない。
 
@@ -10,7 +10,7 @@ if (-not $env:GITHUB_ACTIONS) { throw 'このテストはインストール先�
 
 $repo = Split-Path -Parent $PSScriptRoot
 $powershell = Join-Path ([Environment]::GetFolderPath('Windows')) 'System32\WindowsPowerShell\v1.0\powershell.exe'
-$testRoot = Join-Path ([IO.Path]::GetTempPath()) ('meltype-install-test-' + [guid]::NewGuid())
+$testRoot = Join-Path ([IO.Path]::GetTempPath()) ('nextype-install-test-' + [guid]::NewGuid())
 $engine = Join-Path $testRoot 'engine\NextypeSetup.exe'
 $target = Join-Path $env:LOCALAPPDATA 'Programs\Nextype'
 $exe = Join-Path $target 'Nextype.exe'
@@ -80,7 +80,7 @@ function Get-InstalledVersion { (Get-Item -LiteralPath $exe).VersionInfo.Product
 
 New-Item -ItemType Directory -Path $testRoot | Out-Null
 try {
-    dotnet publish (Join-Path $repo 'src\Meltype.Setup\Meltype.Setup.csproj') -c Release -r win-x64 -o (Split-Path $engine) -p:DebugType=none
+    dotnet publish (Join-Path $repo 'src\Nextype.Setup\Nextype.Setup.csproj') -c Release -r win-x64 -o (Split-Path $engine) -p:DebugType=none
     if ($LASTEXITCODE -ne 0) { throw "インストーラーのエンジンをビルドできませんでした (exit code $LASTEXITCODE)。" }
 
     $code = Invoke-Setup (New-Setup '1.0.0')

@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- 設定アプリ (src/Meltype.Settings) の Meltype Settings.app。表示名は「Meltype」(Windows・Linux と同じ)。build.sh が版を入れる -->
+<!-- 設定アプリ (src/Nextype.Settings) の Nextype Settings.app。表示名は「Nextype」(Windows・Linux と同じ)。build.sh が版を入れる -->
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>ja</string>
 	<key>CFBundleExecutable</key>
-	<string>MeltypeSettings</string>
-	<!-- 入力メニューの「Meltype の設定…」(InputController.openSettings) が、この ID で探して開く -->
+	<string>NextypeSettings</string>
+	<!-- 入力メニューの「Nextype の設定…」(InputController.openSettings) が、この ID で探して開く -->
 	<key>CFBundleIdentifier</key>
-	<string>io.github.yksr-melt.Meltype.Settings</string>
+	<string>io.github.yksr-melt.Nextype.Settings</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Meltype</string>
+	<string>Nextype</string>
 	<key>CFBundleDisplayName</key>
-	<string>Meltype</string>
+	<string>Nextype</string>
 	<key>LSHasLocalizedDisplayName</key>
 	<true/>
 	<key>CFBundleIconFile</key>

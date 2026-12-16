@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Meltype Contributors
 
-//! Meltype.exe (TipServer) との名前付きパイプ `\\.\pipe\Meltype.Tip.<ユーザーの SID>` (テストは別の名前を渡す)。1 要求 1 応答で、待つのは決まった時間まで。
+//! Nextype.exe (TipServer) との名前付きパイプ `\\.\pipe\Nextype.Tip.<ユーザーの SID>` (テストは別の名前を渡す)。1 要求 1 応答で、待つのは決まった時間まで。
 
 use std::time::{Duration, Instant};
 
@@ -52,7 +52,7 @@ impl Wait {
 }
 
 pub struct Pipe {
-    /// つなぐ先のパイプの名前 (ふつうは meltype_exe())
+    /// つなぐ先のパイプの名前 (ふつうは nextype_exe())
     name: HSTRING,
     link: Link,
     /// 最後に時間切れになった時刻 (Wait::Optional の問い合わせは数えない)
@@ -60,7 +60,7 @@ pub struct Pipe {
 }
 
 enum Link {
-    /// retry_after まではつなぎ直さない (Meltype.exe が動いていないときに、打鍵のたびに待たないように)
+    /// retry_after まではつなぎ直さない (Nextype.exe が動いていないときに、打鍵のたびに待たないように)
     Closed {
         retry_after: Option<Instant>,
     },
@@ -72,7 +72,7 @@ enum Link {
 
 /// 送れなかった理由
 enum Failure {
-    /// 前のつながりが切れていた (Meltype.exe を起動し直した)。まだ何も届いていない
+    /// 前のつながりが切れていた (Nextype.exe を起動し直した)。まだ何も届いていない
     Disconnected,
     TimedOut,
     Broken,
@@ -88,7 +88,7 @@ impl Pipe {
     /// 要求を送って応答を待つ。つながらない・時間切れなら None (次の呼び出しでつなぎ直す)
     pub fn transact(&mut self, request: &str, wait: Wait) -> Option<Vec<u8>> {
         let deadline = Instant::now() + wait.timeout();
-        // 前からのつながりを使う (Meltype.exe を起動し直していたら、書き込みで切れていたと分かる)
+        // 前からのつながりを使う (Nextype.exe を起動し直していたら、書き込みで切れていたと分かる)
         let reused = matches!(self.link, Link::Open { .. });
         match self.exchange(request.as_bytes(), deadline) {
             Ok(response) => Some(response),
@@ -106,16 +106,16 @@ impl Pipe {
         }
     }
 
-    /// Meltype.exe に設定画面を開かせる (開くのは Meltype.exe。この DLL からはプロセスを起動しない)。Meltype.exe が受け付けたら true
+    /// Nextype.exe に設定画面を開かせる (開くのは Nextype.exe。この DLL からはプロセスを起動しない)。Nextype.exe が受け付けたら true
     pub fn open_settings(&mut self, timeout: Duration) -> bool {
-        // 前面のアプリにいるこのプロセスから、Meltype.exe に「Meltype」を前に出す権利を渡す
+        // 前面のアプリにいるこのプロセスから、Nextype.exe に「Nextype」を前に出す権利を渡す
         if let Some(pid) = self.server_process_id() {
             let _ = unsafe { AllowSetForegroundWindow(pid) };
         }
         self.transact(&Request::OpenSettings.to_json(implementation_id()), Wait::Optional(timeout)).is_some_and(|reply| parse_accepted(&reply))
     }
 
-    /// つないだ Meltype.exe のプロセス ID
+    /// つないだ Nextype.exe のプロセス ID
     pub fn server_process_id(&mut self) -> Option<u32> {
         let (pipe, _) = self.connect()?;
         let mut pid = 0u32;
@@ -135,8 +135,8 @@ impl Pipe {
     }
 
     /// 書き込み・読み取りが時間内に終わらなかった。閉じる (閉じないと、遅れて来た応答を次の要求の応答として読んでしまう)。
-    /// 応答しない Meltype.exe を毎回待つと、どのアプリでも打鍵のたびに止まるので、5 秒以内にまた時間切れになったら 3 秒つながない。
-    /// 1 回だけなら閉じるだけにする (Meltype.exe の画面のスレッドが少しふさがっただけで 3 秒つながないと、その間に打ったキーが打った文字のまま入る)。
+    /// 応答しない Nextype.exe を毎回待つと、どのアプリでも打鍵のたびに止まるので、5 秒以内にまた時間切れになったら 3 秒つながない。
+    /// 1 回だけなら閉じるだけにする (Nextype.exe の画面のスレッドが少しふさがっただけで 3 秒つながないと、その間に打ったキーが打った文字のまま入る)。
     fn failed(&mut self, failure: Failure, wait: Wait) {
         let now = Instant::now();
         match failure {
@@ -146,7 +146,7 @@ impl Pipe {
                 self.close_until(repeated.then(|| now + Duration::from_secs(3)));
             }
             Failure::TimedOut | Failure::Disconnected => self.close(),
-            // 切られた (Meltype.exe が終わった・つながりが多すぎて断られた): すぐにはつなぎ直さない
+            // 切られた (Nextype.exe が終わった・つながりが多すぎて断られた): すぐにはつなぎ直さない
             Failure::Broken => self.close_until(Some(now + Duration::from_secs(2))),
             Failure::Unreachable => {}
         }
@@ -257,8 +257,8 @@ fn finish(pipe: HANDLE, event: HANDLE, overlapped: &mut OVERLAPPED, timeout: Dur
     }
 }
 
-/// \\.\pipe\Meltype.Tip.<ユーザーの SID> (TipServer.PipeName と同じ)
-pub fn meltype_exe() -> HSTRING {
+/// \\.\pipe\Nextype.Tip.<ユーザーの SID> (TipServer.PipeName と同じ)
+pub fn nextype_exe() -> HSTRING {
     let sid = own_user().and_then(|user| {
         let mut text = PWSTR::null();
         unsafe { ConvertSidToStringSidW(user.sid(), &mut text) }.ok()?;
@@ -288,7 +288,7 @@ fn open(name: &HSTRING) -> Result<(Owned, Owned), Duration> {
     let pipe = Owned(pipe);
     match trusted(pipe.0) {
         Trust::Trusted => {}
-        // 権限の違いは Meltype.exe を起動し直すまで変わらないので、しばらくつなぎ直さない
+        // 権限の違いは Nextype.exe を起動し直すまで変わらないので、しばらくつなぎ直さない
         Trust::Lower => {
             log!("このアプリは Nextype.exe より高い権限 (管理者など) で動いているので、つなぎません");
             return Err(Duration::from_secs(60));
@@ -312,11 +312,11 @@ enum Trust {
 }
 
 /// つないだパイプのサーバーが、自分と同じユーザーの、整合性レベル Medium 以上で、自分より低くないプロセスか。
-/// (Meltype.exe が動いていない間に、権限の低いプログラムが同じ名前のパイプを作って打鍵を受け取るのを防ぐ。
-///  管理者として動いているアプリの打鍵を、ふつうの権限で動く Meltype.exe に渡さない。UAC を切っていて、
-///  アプリも Meltype.exe も管理者として動いている PC では使える)
+/// (Nextype.exe が動いていない間に、権限の低いプログラムが同じ名前のパイプを作って打鍵を受け取るのを防ぐ。
+///  管理者として動いているアプリの打鍵を、ふつうの権限で動く Nextype.exe に渡さない。UAC を切っていて、
+///  アプリも Nextype.exe も管理者として動いている PC では使える)
 /// 自分が Low (ストアアプリ・サンドボックス) のときは、ほかのプロセスを調べられないので、パイプの所有者が自分と同じユーザーかだけを確かめる。
-/// このときは、Meltype.exe が動いていない間に同じユーザーの Low のプロセスが同じ名前のパイプを作ると見分けられない (SECURITY.md)
+/// このときは、Nextype.exe が動いていない間に同じユーザーの Low のプロセスが同じ名前のパイプを作ると見分けられない (SECURITY.md)
 fn trusted(pipe: HANDLE) -> Trust {
     let mut pid = 0u32;
     if unsafe { GetNamedPipeServerProcessId(pipe, &mut pid) }.is_err() {
@@ -329,7 +329,7 @@ fn trusted(pipe: HANDLE) -> Trust {
     let process = Owned(process);
     let mut token = HANDLE::default();
     // 相手の権限を調べられない (ほかのユーザーのプロセスか、このアプリより権限の高いプロセス。
-    // UAC が有効な PC で Meltype.exe を管理者として動かすと、ふつうのアプリからはこうなる)。確かめられない相手にはつながない
+    // UAC が有効な PC で Nextype.exe を管理者として動かすと、ふつうのアプリからはこうなる)。確かめられない相手にはつながない
     if unsafe { OpenProcessToken(process.0, TOKEN_QUERY, &mut token) }.is_err() {
         return Trust::Unknown;
     }
@@ -349,9 +349,9 @@ fn trusted(pipe: HANDLE) -> Trust {
     }
 }
 
-/// パイプの所有者が自分と同じユーザーか。所有者は Meltype.exe が自分のユーザーにして作り (TipServer.CreateSecurity)、ほかのユーザーは自分の SID を所有者にできない。
-/// 整合性レベルの印は、Meltype.exe もストアアプリのために Low にしているので見ない。
-/// 読むのに要る READ_CONTROL は、つなぐときの GENERIC_READ と、Meltype.exe がストアアプリに渡す権限に含まれる
+/// パイプの所有者が自分と同じユーザーか。所有者は Nextype.exe が自分のユーザーにして作り (TipServer.CreateSecurity)、ほかのユーザーは自分の SID を所有者にできない。
+/// 整合性レベルの印は、Nextype.exe もストアアプリのために Low にしているので見ない。
+/// 読むのに要る READ_CONTROL は、つなぐときの GENERIC_READ と、Nextype.exe がストアアプリに渡す権限に含まれる
 fn pipe_owned_by_self(pipe: HANDLE) -> bool {
     let mut owner = PSID::default();
     let mut descriptor = PSECURITY_DESCRIPTOR::default();

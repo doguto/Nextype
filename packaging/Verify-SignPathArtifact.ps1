@@ -23,7 +23,7 @@ function Test-NextypeSignPathArtifact {
         [Parameter(Mandatory)][string]$SignedDirectory,
         [Parameter(Mandatory)][ValidatePattern('^[0-9A-Fa-f]{64}$')][string]$ExpectedCertificateSha256,
         [Parameter(Mandatory)][string]$ReportPath,
-        [string[]]$Targets = @('Nextype.exe', 'Nextype.dll', 'Meltype.Core.dll'),
+        [string[]]$Targets = @('Nextype.exe', 'Nextype.dll', 'Nextype.Core.dll'),
         [switch]$TrustPinnedTestCertificate
     )
     $report = [ordered]@{ trustPinnedTestCertificate = [bool]$TrustPinnedTestCertificate; verified = $false; files = @(); error = $null }

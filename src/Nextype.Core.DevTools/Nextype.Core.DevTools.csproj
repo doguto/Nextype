@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Nextype.Core の調査・計測の CLI (repro・perf・accuracy など。Program.cs) と、テストと CLI が共有する打鍵の土台 (TypingHarness など)。
+    テスト (Nextype.Core.Tests・Nextype.Windows.Tests) はこのプロジェクトを参照する。
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Nextype.Core\Nextype.Core.csproj" />
+    <PackageReference Include="xunit.v3.assert" Version="4.0.3" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.0.1" />
+    <Using Include="Xunit" />
+    <InternalsVisibleTo Include="Nextype.Core.Tests" />
+    <InternalsVisibleTo Include="Nextype.Windows.DevTools" />
+    <InternalsVisibleTo Include="Nextype.Windows.Tests" />
+  </ItemGroup>
+</Project>

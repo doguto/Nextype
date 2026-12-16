@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Meltype Contributors
 
-//! 1 回の起動 (ActivateEx から Deactivate まで) の Meltype IME。TSF から読んだ事実 (キー・キャレットの前後の文字・入力欄の種類・IME の開閉) を
-//! Meltype.exe (TipServer の ImeHost) に渡し、返ってきた指示 (確定する文字・未確定の文字・候補・IME の開閉) を入力欄に反映する。
-//! 入力モードとモードを切り替えるキーの意味は Meltype.exe が決めるので、ここでは持たない。
+//! 1 回の起動 (ActivateEx から Deactivate まで) の Nextype IME。TSF から読んだ事実 (キー・キャレットの前後の文字・入力欄の種類・IME の開閉) を
+//! Nextype.exe (TipServer の ImeHost) に渡し、返ってきた指示 (確定する文字・未確定の文字・候補・IME の開閉) を入力欄に反映する。
+//! 入力モードとモードを切り替えるキーの意味は Nextype.exe が決めるので、ここでは持たない。
 //!
 //! TSF は、こちらが TSF を呼んでいる間に、同じスレッドでシンクを呼び直す (SetValue の中の OnChange・同期の編集セッションの中の OnEndEdit・
-//! OnCompositionTerminated)。状態の RefCell は短く借りるだけにして、借りたまま TSF・Meltype.exe・ウィンドウの関数を呼ばない
+//! OnCompositionTerminated)。状態の RefCell は短く借りるだけにして、借りたまま TSF・Nextype.exe・ウィンドウの関数を呼ばない
 //! (借りたまま呼び直されると panic する。入口 (guard) が止めるのでアプリは落ちないが、そのシンクの処理は途中で終わる)。
 //! 非同期の編集セッションは、実行されずに捨てられることも、要求した時点と状態が変わってから実行されることもあるので、
 //! Weak<Ime> で持ち、実行するときに対象の変換・入力欄・キャレットを照合し直す。
@@ -73,7 +73,7 @@ const KEY: Wait = Wait::Required(KEY_TIMEOUT);
 /// 状態の照会・キャレットの通知など、応答が遅くても困らない要求 (表示が次の出来事まで古いだけ)
 const QUERY: Wait = Wait::Optional(Duration::from_millis(100));
 
-/// Meltype.exe が最後に返した状態。応答ごとにまるごと置き換える
+/// Nextype.exe が最後に返した状態。応答ごとにまるごと置き換える
 enum Server {
     /// まだ応答が無い・つながらない。日本語入力として文字と入力モードのキーを受け取る
     Unknown,
@@ -164,7 +164,7 @@ enum Read {
     Unreadable,
 }
 
-/// 最後にアプリに通したキー (キャレットが動いたときに Meltype.exe に伝える)。
+/// 最後にアプリに通したキー (キャレットが動いたときに Nextype.exe に伝える)。
 /// 改行の後の自動のインデントなど、キーに続くアプリの編集でも通知が来るので、少しの間覚えておく
 #[derive(Clone, Copy)]
 struct Passed {
@@ -193,7 +193,7 @@ pub struct Sinks {
     pub text_edit: ITfTextEditSink,
 }
 
-/// 背景の変換の結果を、専用のパイプで待つ (Meltype.exe は応答でしか知らせられない)。変換中だけ待つ
+/// 背景の変換の結果を、専用のパイプで待つ (Nextype.exe は応答でしか知らせられない)。変換中だけ待つ
 enum Waiter {
     Idle(Pipe),
     /// 待っているスレッドがパイプを持つ
@@ -206,7 +206,7 @@ pub struct Ime {
     client: u32,
     /// サインインや UAC の画面 (TF_TMAE_SECUREMODE)。何もしない
     secure: bool,
-    /// Meltype.exe の入力の本体は、この ID ごと
+    /// Nextype.exe の入力の本体は、この ID ごと
     instance: String,
     /// stub のウィンドウ (STUB_IMPL_STALE の送り先)
     stub: HWND,
@@ -216,13 +216,13 @@ pub struct Ime {
     lang_bar: RefCell<Option<ComObject<Button>>>,
     candidates: CandidateWindow,
     window: Cell<Option<HWND>>,
-    /// Meltype.exe のパイプの名前
+    /// Nextype.exe のパイプの名前
     endpoint: HSTRING,
     pipe: RefCell<Pipe>,
     /// スムーズカーソルの位置の通知だけに使う (入力用のパイプを塞がない・切らない)
     caret_pipe: RefCell<Pipe>,
     waiter: RefCell<Option<Waiter>>,
-    /// 知っている背景の変換の世代 (Meltype.exe の ConversionSignal)。None は未取得
+    /// 知っている背景の変換の世代 (Nextype.exe の ConversionSignal)。None は未取得
     generation: Cell<Option<i64>>,
     server: RefCell<Server>,
     input: RefCell<Input>,
@@ -230,11 +230,11 @@ pub struct Ime {
     edit_sink: RefCell<Option<(ITfContext, u32)>>,
     /// 自分の編集セッションが終わった通知 (OnEndEdit) を、キャレットが動いたことにしない
     own_edit: Cell<bool>,
-    /// 自分で開閉を変えている (OnChange で Meltype.exe に伝え直さない)
+    /// 自分で開閉を変えている (OnChange で Nextype.exe に伝え直さない)
     setting_open: Cell<bool>,
     /// 応答の開閉を、編集セッションを終えてからコンパートメントに入れる
     pending_open: Cell<Option<bool>>,
-    /// Meltype.exe の設定「スムーズカーソル」
+    /// Nextype.exe の設定「スムーズカーソル」
     smooth_caret: Cell<bool>,
     /// 編集セッションを終えてから送るキャレットの位置
     pending_caret: Cell<Option<Rect>>,
@@ -244,7 +244,7 @@ pub struct Ime {
     /// OnTestKeyDown で素通しにしたキー (アプリによっては、このあと OnKeyDown も呼ぶ)
     pass_through: Cell<Option<(u8, Instant)>>,
     probe: RefCell<Option<Probe>>,
-    /// フォーカスが入った入力欄の状態を、まだ Meltype.exe から受け取っていない (最初の打鍵の前に受け取る)
+    /// フォーカスが入った入力欄の状態を、まだ Nextype.exe から受け取っていない (最初の打鍵の前に受け取る)
     stale_state: Cell<bool>,
     reinjector: RefCell<Reinjector>,
     preserved: RefCell<Vec<(keys::PreservedKey, GUID)>>,
@@ -364,7 +364,7 @@ impl Ime {
                 let _ = keystroke.AdviseKeyEventSink(self.client, &self.sinks.key, true);
             }
         }
-        // 日本語 / 英数 (IME の開閉)。Meltype は日本語から始める (半角/全角 を押さなくてよいのが Meltype なので)。
+        // 日本語 / 英数 (IME の開閉)。Nextype は日本語から始める (半角/全角 を押さなくてよいのが Nextype なので)。
         // 何もしないプロセス (サインインの画面) では、入力モードを変えず、タスクバーの「あ」も出さない (キーはそのまま通るので)
         if !self.secure {
             if let Some(compartment) = self.open_close() {

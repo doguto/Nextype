@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Meltype Contributors
 //
-// stub (MeltypeTip.dll) のエントリーポイント (COM のクラスファクトリー) と、IME としての登録 (regsvr32)。
+// stub (NextypeTip.dll) のエントリーポイント (COM のクラスファクトリー) と、IME としての登録 (regsvr32)。
 
 #include "Globals.h"
 #include "Stub.h"
 
-namespace meltype {
+namespace nextype {
 
 namespace {
 
@@ -90,7 +90,7 @@ HRESULT RegisterProfile() {
                                   reinterpret_cast<void**>(&profiles));
     if (FAILED(hr)) return hr;
     std::wstring icon = ModulePath();
-    // アイコンはこの DLL のリソースの 1 つ目 (MeltypeTip.rc)
+    // アイコンはこの DLL のリソースの 1 つ目 (NextypeTip.rc)
     hr = profiles->RegisterProfile(CLSID_TextService, kLangId, GUID_Profile, kDisplayName, static_cast<ULONG>(wcslen(kDisplayName)), icon.c_str(),
                                    static_cast<ULONG>(icon.size()), 0, nullptr, 0, TRUE, 0);
     profiles->Release();
@@ -123,9 +123,9 @@ HRESULT RegisterCategories(bool add) {
 }
 
 }  // namespace
-}  // namespace meltype
+}  // namespace nextype
 
-using namespace meltype;
+using namespace nextype;
 
 BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID) {
     switch (reason) {

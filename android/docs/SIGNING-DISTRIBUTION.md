@@ -4,9 +4,9 @@
 
 ## 固定する識別子
 
-- 表示名: **Meltype**
-- Application ID: `app.meltype.keyboard`（このアプリとして更新する間、変えない）
-- GitHub Releasesで配るファイル名: **`Meltype.apk`**
+- 表示名: **Nextype**
+- Application ID: `app.nextype.keyboard`（このアプリとして更新する間、変えない）
+- GitHub Releasesで配るファイル名: **`Nextype.apk`**
 - 署名鍵の形式: PKCS12（`.p12`・`.pfx`）。秘密鍵を1つだけ入れる。配布用 Actions は別名を自動で選ぶので、Windows PowerShell で作った鍵も使える
 - タグ: `android-v<版>`（例: `android-v0.1.0-preview.1`）
 - リポジトリの配布ページ: https://github.com/meltype/Meltype/releases
@@ -18,8 +18,8 @@ Androidのコードパッケージや元作者の著作権表示はApplication I
 1. 配布用の `.p12` とパスワードを安全な場所（パスワード管理アプリ等）に保存する。Gitへコミットしない。**バックアップを失うと同じアプリを更新するための署名ができない。**
 2. リポジトリの **Settings > Secrets and variables > Actions > New repository secret** を開く。
 3. 次の2つを、それぞれ **Repository secret** として設定する。
-   - `MELTYPE_SIGNING_KEYSTORE_BASE64` : .p12のBase64文字列
-   - `MELTYPE_SIGNING_PASSWORD` : キーストア・秘密鍵共通パスワード
+   - `NEXTYPE_SIGNING_KEYSTORE_BASE64` : .p12のBase64文字列
+   - `NEXTYPE_SIGNING_PASSWORD` : キーストア・秘密鍵共通パスワード
 4. 秘密鍵やパスワードをIssue、PR、Gitのコード、Actionsのログ、Releaseの添付ファイルへ書かない。
 
 署名情報を登録しなくても、通常のQAやデバッグビルドは動く。ただしそれらは**永続的な配布用署名ではない**。
@@ -36,11 +36,11 @@ Gradle は未署名の release APK を作り、配布用 Actions の `apksigner`
 
 `main` 以外・署名情報の不足・鍵を開けない場合はビルド前に停止する。秘密鍵は確認と署名のときだけ一時ファイルに戻し、各ステップの終了時に削除する。成果物に秘密鍵を含めない。
 
-**注**: 初回の `app.meltype.keyboard` 版は、過去の `.bilingualtest` や `.swipepreview` アプリと別アプリ。設定・辞書が自動移行されるわけではない。
+**注**: 初回の `app.nextype.keyboard` 版は、過去の `.bilingualtest` や `.swipepreview` アプリと別アプリ。設定・辞書が自動移行されるわけではない。
 
 ## なぜAPKをGitに直接コミットしないか
 
-ビルド生成物をGitの履歴に積むと、更新のたびにバイナリが増えて履歴が肥大化する。Releasesなら同じリポジトリ上でファイル名 `Meltype.apk` のまま配布でき、タグ・ソースSHA・チェックサムを対応付けられる。GitHub ActionsのArtifactsは短期QA用、Releasesは配布用という使い分けにする。
+ビルド生成物をGitの履歴に積むと、更新のたびにバイナリが増えて履歴が肥大化する。Releasesなら同じリポジトリ上でファイル名 `Nextype.apk` のまま配布でき、タグ・ソースSHA・チェックサムを対応付けられる。GitHub ActionsのArtifactsは短期QA用、Releasesは配布用という使い分けにする。
 
 ## 鍵を失った場合
 

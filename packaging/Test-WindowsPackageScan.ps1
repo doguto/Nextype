@@ -3,7 +3,7 @@
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Scan-WindowsPackage.ps1')
-$testRoot = Join-Path ([IO.Path]::GetTempPath()) ('meltype-scan-test-' + [guid]::NewGuid())
+$testRoot = Join-Path ([IO.Path]::GetTempPath()) ('nextype-scan-test-' + [guid]::NewGuid())
 New-Item -ItemType Directory -Path $testRoot | Out-Null
 try {
     $sample = Join-Path $testRoot 'package with spaces.zip'

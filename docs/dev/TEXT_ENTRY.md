@@ -1,6 +1,6 @@
 # テキスト入力の開始と終了
 
-アプリがテキスト入力を始めた・終えたことを Meltype がどの事実で知り、入力モードをどうするか。
+アプリがテキスト入力を始めた・終えたことを Nextype がどの事実で知り、入力モードをどうするか。
 目標は、テキスト入力が始まったら利用者が切り替えなくても日本語で打て、終わったらキーをそのままアプリに通すこと。
 対象は、ゲームのチャット欄・vim の挿入モードのように、同じ入力欄 (ウィンドウ) の中でキーが操作になったり文字になったりする場面。
 利用者の説明は [USAGE.md](../USAGE.md)。
@@ -9,34 +9,34 @@
 
 | 場面 | OS・フロントエンド | 開始を知る事実 | 今の動き |
 | --- | --- | --- | --- |
-| ゲーム | Windows・Meltype キーボード (Unity・Godot など入力コンテキストを外すゲーム) | 入力コンテキストが結び付いたこと (下の「Meltype キーボードのチャット欄の判定」) | チャット欄が開くと日本語、閉じると止めて英数 |
-| ゲーム | Windows・Meltype キーボード (GLFW など入力コンテキストを外さないゲーム) | なし | ゲームでは止める。チャット欄が開いたことが分からないので、Meltype キーボードではチャットを打てない (Meltype IME を使う) |
-| ゲーム | Windows・Meltype IME | なし | 英数で始め、利用者が 半角/全角 で日本語にする。Enter・Esc で確定したら英数に戻す |
+| ゲーム | Windows・Nextype キーボード (Unity・Godot など入力コンテキストを外すゲーム) | 入力コンテキストが結び付いたこと (下の「Nextype キーボードのチャット欄の判定」) | チャット欄が開くと日本語、閉じると止めて英数 |
+| ゲーム | Windows・Nextype キーボード (GLFW など入力コンテキストを外さないゲーム) | なし | ゲームでは止める。チャット欄が開いたことが分からないので、Nextype キーボードではチャットを打てない (Nextype IME を使う) |
+| ゲーム | Windows・Nextype IME | なし | 英数で始め、利用者が 半角/全角 で日本語にする。Enter・Esc で確定したら英数に戻す |
 | ゲーム | Linux・IBus・fcitx5 | IBus の `focus_in`・fcitx5 の有効化 (下の「Linux」の L1〜L3)。ゲームとは分からない。Wine で動く Windows のゲームは届かない (L7) | ゲームと判定しないので、前のモードのまま |
 | ゲーム | macOS・InputMethodKit | `activateServer:` (下の「macOS」の M1)。ゲームがテキスト入力を始めたときに届くかは未確認。ゲームとは分からない | ゲームと判定しないので、前のモードのまま |
 | ターミナルの vim | すべて | なし | ターミナルなのでコードの行 ([CODE_INPUT.md](CODE_INPUT.md))。英数で通し、利用者が日本語に切り替える。アプリに通した Esc で英数に戻す |
 | 入力欄にフォーカスが入った | すべて | 入力欄に入ったこと | 入力欄ごとに覚えたモード (アプリと要素のクラス名ごと)。覚えていなければ前のモードのまま |
 
-## 入力欄の開閉が Meltype に届く経路
+## 入力欄の開閉が Nextype に届く経路
 
-OS ごとに 2 つの表に分ける。経路の表は、アプリが呼ぶ API が何を中継して Meltype にどの形で届くか。クライアントの表は、アプリ・フレームワークがどの経路を使うか。
+OS ごとに 2 つの表に分ける。経路の表は、アプリが呼ぶ API が何を中継して Nextype にどの形で届くか。クライアントの表は、アプリ・フレームワークがどの経路を使うか。
 クライアントの表の根拠は、断りがなければソースを読んで確かめたもの (SDL `d59ff4a`・LWJGL 版 GLFW `03f6397`・本家 GLFW `92dcf4c`)。「実測」は実機で計測したもの。「未確認」は文書・ソースで分からず、実機で計測していないもの。
 
 ### Windows
 
-| 経路 | アプリが呼ぶ API | 中継 | Meltype に届く形 | Meltype の対応 |
+| 経路 | アプリが呼ぶ API | 中継 | Nextype に届く形 | Nextype の対応 |
 | --- | --- | --- | --- | --- |
-| W1 入力コンテキストを外す | `ImmAssociateContext(hwnd, NULL)`・`ImmAssociateContextEx(hwnd, NULL, IACE_CHILDREN)` | IMM32 (TIP には TSF の IMM32 互換層) | キーボード: 既定の IME ウィンドウへの `WM_IME_CONTROL` の `IMC_GETCONVERSIONMODE` が 0。TIP: `OnSetFocus` の `pdimFocus` が NULL。Gecko で外れている間は、キーが TIP に来ない (`tip.log` に何も出ない) | キーボード: 100 ms ごとに読む (下の「Meltype キーボードのチャット欄の判定」)。TIP: 読まない |
-| W2 空の document にフォーカスを移す | `ITfThreadMgr::AssociateFocus(hwnd, 空の document manager)` | TSF | TIP: `OnSetFocus` の context の `GUID_COMPARTMENT_EMPTYCONTEXT` が 1。アプリが `GUID_COMPARTMENT_KEYBOARD_DISABLED` も 1 にすることがある (Chromium)。キーボード: 変換モードは変わらない | TIP: 2 つの compartment を読み、キーを通す (`tip.log` に「キーを通します: この入力欄では使わない」)。Meltype.exe には知らせない |
+| W1 入力コンテキストを外す | `ImmAssociateContext(hwnd, NULL)`・`ImmAssociateContextEx(hwnd, NULL, IACE_CHILDREN)` | IMM32 (TIP には TSF の IMM32 互換層) | キーボード: 既定の IME ウィンドウへの `WM_IME_CONTROL` の `IMC_GETCONVERSIONMODE` が 0。TIP: `OnSetFocus` の `pdimFocus` が NULL。Gecko で外れている間は、キーが TIP に来ない (`tip.log` に何も出ない) | キーボード: 100 ms ごとに読む (下の「Nextype キーボードのチャット欄の判定」)。TIP: 読まない |
+| W2 空の document にフォーカスを移す | `ITfThreadMgr::AssociateFocus(hwnd, 空の document manager)` | TSF | TIP: `OnSetFocus` の context の `GUID_COMPARTMENT_EMPTYCONTEXT` が 1。アプリが `GUID_COMPARTMENT_KEYBOARD_DISABLED` も 1 にすることがある (Chromium)。キーボード: 変換モードは変わらない | TIP: 2 つの compartment を読み、キーを通す (`tip.log` に「キーを通します: この入力欄では使わない」)。Nextype.exe には知らせない |
 | W3 開閉を変える | `ImmSetOpenStatus` | IMM32 | キーボード: `IMC_GETOPENSTATUS`。TIP: スレッドの `GUID_COMPARTMENT_KEYBOARD_OPENCLOSE` (実測: WinForms の `TextBox` に `ImmSetOpenStatus` を 3 秒ごとに呼ぶと、同じミリ秒に TIP の `OnChange` が来て `tip.log` に「入力モード: 日本語/英数」が出る) | TIP: 開閉として Core に送る |
 | W4 入力欄の種類 | `SetInputScope`・`ITfInputScope` | TSF | TIP: InputScope のプロパティ | TIP: パスワードの判定だけ |
 | W5 外のプロセスが開閉を変える | 外のプロセスが `WM_IME_CONTROL` の `IMC_SETOPENSTATUS` を送る | IMM32 | W3 と同じ | W3 と同じ |
 | W6 外のプロセスがレイアウトを変える | 外のプロセスが `WM_INPUTLANGCHANGEREQUEST` を送る | Windows | キーボードレイアウト (HKL) の切り替え。IME の開閉は変わらない | |
-| W7 UI Automation のフォーカス | フレームワークの UIA プロバイダーが、フォーカスのある要素の ControlType・`IsPassword`・TextPattern・ValuePattern を出す | UI Automation。フォーカスの移動は WinEvent の `EVENT_OBJECT_FOCUS` | キーボード: フォーカスのある要素 | キーボード: Meltype.exe が `EVENT_OBJECT_FOCUS` のたびに UIA で調べ、入力欄・パスワード欄を判定する。TIP: 使わない |
+| W7 UI Automation のフォーカス | フレームワークの UIA プロバイダーが、フォーカスのある要素の ControlType・`IsPassword`・TextPattern・ValuePattern を出す | UI Automation。フォーカスの移動は WinEvent の `EVENT_OBJECT_FOCUS` | キーボード: フォーカスのある要素 | キーボード: Nextype.exe が `EVENT_OBJECT_FOCUS` のたびに UIA で調べ、入力欄・パスワード欄を判定する。TIP: 使わない |
 | W8 IAccessible2 の編集可能 | アプリが IAccessible2 の `IA2_STATE_EDITABLE` を出す | MSAA・IAccessible2 | キーボード: フォーカスのある要素の状態 | キーボード: UIA で `Group` で ValuePattern・TextPattern が無い要素を、IAccessible2 で編集可能なら入力欄とみなす |
 | W9 Win32 のキャレット | `CreateCaret`・`SetCaretPos`・`DestroyCaret` | user32。`GetGUIThreadInfo` の `hwndCaret`、MSAA の `OBJID_CARET` | キーボード: フォーカスのあるウィンドウのキャレットの有無と位置 | キーボード: UIA で入力欄と分からない要素でも、フォーカスのあるウィンドウにキャレットがあれば入力欄とみなす (一覧・ツリーの行は除く。#1226)。変換ボックスの位置にも使う |
-| W10 変換モードを変える | `ImmSetConversionStatus` | IMM32。TSF の変換モードの compartment `GUID_COMPARTMENT_KEYBOARD_INPUTMODE_CONVERSION` は IME_CMODE と同じ値 (Microsoft Learn「Flags for Conversion Mode」)。Windows 8 以降の Microsoft IME は、フォーカスを得るときの `ImmSetConversionStatus` を失敗させる (`ImmSetConversionStatus` の Remarks) | キーボード: `IMC_GETCONVERSIONMODE`。TIP: スレッドの `GUID_COMPARTMENT_KEYBOARD_INPUTMODE_CONVERSION` が同じ値になる。実測 (2026-12-08、エディット欄のあるウィンドウから呼んだ): compartment は最初は値が無く (IMM は 0x19 を返す)、今と同じ値を設定しても書かれない。Meltype IME では開閉の compartment は変わらない。Microsoft IME では、開いているときに 0 を設定すると 10 ms 以内に開閉の compartment も閉になり、閉じているときに 0 でない値を設定しても開かない | キーボード: W1 の判定に同じ値を使う (開閉が閉で変換モードが 0 なら外れたとみなす)。TIP: 変換モードの compartment を読まない。変換モードを 0 にされても日本語のまま |
-| W11 CoreTextEditContext | `CoreTextServicesManager.CreateEditContext` の `NotifyFocusEnter`・`NotifyFocusLeave`・`InputScope`・`IsReadOnly` | OS の text input server。TSF の IME からも入力を受けられる (Microsoft Learn「Custom text input」)。実測 (2026-12-08): Windows 11 の Win32 のデスクトップアプリからも `GetForCurrentView` で使える | TIP: `NotifyFocusEnter` で、context のある document manager への `OnSetFocus`。`InputScope` を `Password` にすると InputScope 31 (`IS_PASSWORD`)。`NotifyFocusLeave` で別の document manager への `OnSetFocus` が来て、その context に `EMPTYCONTEXT`・`KEYBOARD_DISABLED` は無い。Meltype.exe が受け持ったとき、`NotifyFocusLeave` の後に送ったキーは、`tip.log`・アプリの `WM_KEYDOWN`・`TextUpdating` のどれにも出ない。Meltype.exe が受け持たなかったとき (同じプログラムで続けて計測し、受け持つかが変わった。原因は未確認) は、`NotifyFocusEnter` の後も `NotifyFocusLeave` の後も、キーは TSF を通ってアプリに `WM_KEYDOWN`・`WM_CHAR` として届き、`TextUpdating` は来ない。キーボード: UI Automation ではウィンドウが入力欄でない (W7) | TIP: `NotifyFocusEnter` で受け持ち、`Password` では受け持たない。`NotifyFocusLeave` は判定に使わない |
+| W10 変換モードを変える | `ImmSetConversionStatus` | IMM32。TSF の変換モードの compartment `GUID_COMPARTMENT_KEYBOARD_INPUTMODE_CONVERSION` は IME_CMODE と同じ値 (Microsoft Learn「Flags for Conversion Mode」)。Windows 8 以降の Microsoft IME は、フォーカスを得るときの `ImmSetConversionStatus` を失敗させる (`ImmSetConversionStatus` の Remarks) | キーボード: `IMC_GETCONVERSIONMODE`。TIP: スレッドの `GUID_COMPARTMENT_KEYBOARD_INPUTMODE_CONVERSION` が同じ値になる。実測 (2026-12-08、エディット欄のあるウィンドウから呼んだ): compartment は最初は値が無く (IMM は 0x19 を返す)、今と同じ値を設定しても書かれない。Nextype IME では開閉の compartment は変わらない。Microsoft IME では、開いているときに 0 を設定すると 10 ms 以内に開閉の compartment も閉になり、閉じているときに 0 でない値を設定しても開かない | キーボード: W1 の判定に同じ値を使う (開閉が閉で変換モードが 0 なら外れたとみなす)。TIP: 変換モードの compartment を読まない。変換モードを 0 にされても日本語のまま |
+| W11 CoreTextEditContext | `CoreTextServicesManager.CreateEditContext` の `NotifyFocusEnter`・`NotifyFocusLeave`・`InputScope`・`IsReadOnly` | OS の text input server。TSF の IME からも入力を受けられる (Microsoft Learn「Custom text input」)。実測 (2026-12-08): Windows 11 の Win32 のデスクトップアプリからも `GetForCurrentView` で使える | TIP: `NotifyFocusEnter` で、context のある document manager への `OnSetFocus`。`InputScope` を `Password` にすると InputScope 31 (`IS_PASSWORD`)。`NotifyFocusLeave` で別の document manager への `OnSetFocus` が来て、その context に `EMPTYCONTEXT`・`KEYBOARD_DISABLED` は無い。Nextype.exe が受け持ったとき、`NotifyFocusLeave` の後に送ったキーは、`tip.log`・アプリの `WM_KEYDOWN`・`TextUpdating` のどれにも出ない。Nextype.exe が受け持たなかったとき (同じプログラムで続けて計測し、受け持つかが変わった。原因は未確認) は、`NotifyFocusEnter` の後も `NotifyFocusLeave` の後も、キーは TSF を通ってアプリに `WM_KEYDOWN`・`WM_CHAR` として届き、`TextUpdating` は来ない。キーボード: UI Automation ではウィンドウが入力欄でない (W7) | TIP: `NotifyFocusEnter` で受け持ち、`Password` では受け持たない。`NotifyFocusLeave` は判定に使わない |
 | W12 Steam のゲームパッド用テキスト入力 | `ISteamUtils::ShowGamepadTextInput` (Big Picture のダイアログ。Big Picture のオーバーレイが動いていなければ false を返す)・`ShowFloatingGamepadTextInput` (ゲームの上に画面キーボードを出し、OS のキー入力としてゲームに送る) | Steam。実測 (2026-12-08、Windows 11、Steam のデスクトップの画面): Steam から起動していない GDI のウィンドウのアプリ (appid 480) から呼ぶと、`IsSteamInBigPictureMode`・`IsOverlayEnabled` は false で (`GameOverlayRenderer64.dll` は読み込まれる)、どちらの関数も false を返し、新しいウィンドウは出ない。Steam から起動した Direct3D のゲームでの動きは未確認。実測 (2026-12-08、GNOME Shell 50 の Wayland セッション、Steam のデスクトップの画面): `steam://open/keyboard` で、steamwebhelper の Xwayland のウィンドウ `Steam Input On-screen Keyboard` (2560x720) が作られるが、画面には何も表示されず、Steam を終了するまで画面のどこもクリックできなくなる。i3 (Xorg) では画面キーボードが表示されるが、タップすると X のフォーカスが画面キーボードの窓に移り、入力欄はフォーカスを失う。タップしたキーは XTest で届く (XI2 のイベントの source が `Virtual core XTEST keyboard`。キーコードは物理キーボードの `a` と同じで、カーネルの入力デバイスは増えない) | 呼ばれたことを外のプロセスが知る手段は見つからない。Steam の画面キーボードのウィンドウ名は、フォーラムの報告で `Steam Keyboard` (2016)・`Steam Input On-screen Keyboard` (2023)。SteamOS のゲームモード (gamescope) は、非公開のプロトコル `gamescope-input-method` で受けた文字ごとに keymap を作り、キーイベントとして送る (`src/ime.cpp` の `type_text`)。text-input は通らない。このプロトコルのクライアントが Steam かは未確認 | |
 | W13 Xbox GDK のテキスト入力 | `XGameUiShowTextEntryAsync` | GDK。Windows では、テキストの欄のある別のウィンドウを出し、確定した文字列をゲームに返す。`XGameUiTextEntryOpen` (ゲームが文字を描く画面キーボード) は「Currently unimplemented on desktop」 | 別のウィンドウの入力欄へのフォーカスの移動。どのプロセスのウィンドウかは文書に無く、未確認 | |
 
@@ -52,16 +52,16 @@ Windows のタッチキーボードは、フォーカスのある要素が UIA �
 | winit (`set_ime_allowed`: Bevy・Neovide など) | W1 | `ime.rs`。ゲームが呼ぶかは別 |
 | SDL3 (`SDL_StopTextInput`) | W1 | `SDL_windowskeyboard.c`。呼ばないゲームは外さない |
 | Minecraft 26.4-pre-2 (SDL3・LWJGL 3.4.3) | W1 | 実測 (2026-12)。ゲーム中は開閉が閉・変換モード 0。T でチャット欄を開くと開・25 になり、TIP が `Activate` する。送信・Esc で閉じると 40〜80 ms で閉・0 に戻る。クラス名は `SDL_app` |
-| Counter-Strike 2 (Source 2・SDL3 3.5.0) | W1 | `tier0.dll` が `SDL_StartTextInput`・`SDL_StopTextInput` を、`imemanager.dll` が `ImmAssociateContextEx` を import する。実測 (2026-12-06、Microsoft IME): ゲーム中に Y でチャット欄を開くと変換モード 9、Esc で閉じると 15〜40 ms で 0。メニューの操作中も 0 と 0 以外を行き来する。Meltype キーボード 1.8.0-pre.2 では、チャット欄が開いている間だけ受け持ち、閉じている間は移動のキーをゲームに通した。クラス名は `SDL_app` |
+| Counter-Strike 2 (Source 2・SDL3 3.5.0) | W1 | `tier0.dll` が `SDL_StartTextInput`・`SDL_StopTextInput` を、`imemanager.dll` が `ImmAssociateContextEx` を import する。実測 (2026-12-06、Microsoft IME): ゲーム中に Y でチャット欄を開くと変換モード 9、Esc で閉じると 15〜40 ms で 0。メニューの操作中も 0 と 0 以外を行き来する。Nextype キーボード 1.8.0-pre.2 では、チャット欄が開いている間だけ受け持ち、閉じている間は移動のキーをゲームに通した。クラス名は `SDL_app` |
 | Minecraft 26.3 (SDL3・LWJGL 3.4.3) | なし | 実測。チャット欄の開閉に関係なく、変換モードは常に 25 か 9、開閉は常に開。クラス名は `SDL_app` (ゲームと推測する) |
-| Unreal (UE4) | W1・W2 | ソースのミラー (`WindowsTextInputMethodSystem.cpp`)。入力欄の `ActivateContext` で `ImmAssociateContext(hwnd, IMMContextId)`・`AssociateFocus(hwnd, 入力欄の document manager)`、`DeactivateContext` で変換中の文字を `CPS_COMPLETE` してから全ウィンドウを `AssociateFocus(hwnd, TSFDisabledDocumentManager)`・`ImmAssociateContext(hwnd, nullptr)` にする。EULA のコードなので Meltype に流用しない |
+| Unreal (UE4) | W1・W2 | ソースのミラー (`WindowsTextInputMethodSystem.cpp`)。入力欄の `ActivateContext` で `ImmAssociateContext(hwnd, IMMContextId)`・`AssociateFocus(hwnd, 入力欄の document manager)`、`DeactivateContext` で変換中の文字を `CPS_COMPLETE` してから全ウィンドウを `AssociateFocus(hwnd, TSFDisabledDocumentManager)`・`ImmAssociateContext(hwnd, nullptr)` にする。EULA のコードなので Nextype に流用しない |
 | Unreal (UE5) | 未確認 | |
-| THE FINALS (UE5、Steam の build 26706524) | W1 | 実行ファイルは暗号化されていて、import を静的に読めない。実測 (2026-12-08、Microsoft IME): ゲーム中に Enter でチャット欄を開くと 10〜45 ms で変換モード 25、Esc か Enter (送信) で閉じると 30 ms 以内に 0。開閉はどれも閉、キャレットは無い。ゲームのウィンドウ (`Discovery-d.exe`) は UI Automation で入力欄でない。Meltype キーボード 1.8.0-pre.3 では、チャット欄が開いている間だけ受け持ち (「nihongo」→「日本語」)、閉じている間は移動のキーをゲームに通した。Meltype IME は、起動の画面 (`Discovery.exe`) には読み込まれるが、ゲームのプロセスには読み込まれず (Meltype.exe に要求が来ない)、使えない。クラス名は `DefensiveApe\cd79aa1c`、ウィンドウのタイトルは「THE FINALS」の文字の間にゼロ幅の文字を挟んだもの |
-| Blender 5.3.0 | W1 | `intern/ghost/intern/GHOST_ImeWin32.cc`: テキスト入力を始めると `ImmAssociateContextEx(hwnd, NULL, IACE_DEFAULT)`、終えると `ImmAssociateContextEx(hwnd, NULL, 0)`。ボタンのテキストの編集と、`cursor_ime` を持つ領域 (Text Editor など) が始める。実測 (2026-12-06): 起動後の 3D ビューで変換モード 0。名前の欄の編集を始めると 25、Esc で 40 ms 以内に 0。Text Editor はマウスを乗せただけでは 0 のままで、クリックすると 25 になり、3D ビューにマウスを移しても 25 のまま。クラス名は `GHOST_WindowClass`。Meltype で打った実測 (2026-12-08、1.8.0-pre.3): Meltype IME では、名前の欄 (アウトライナーのダブルクリック) と Text Editor で日本語を打てる。3D ビューのキーは TIP に来ない。どちらも、日本語にするには利用者が切り替える。Meltype キーボードでは、Meltype.exe がウィンドウ全体をキャレットのある入力欄とみなし (W9)、3D ビューの G も受け持つ。名前の欄と Text Editor では、変換ボックスで確定しても Blender に文字が入らない (#1289)。確定した文字は `KEYEVENTF_UNICODE` の `SendInput` (VK_PACKET) で送るが、GHOST はキーを `WM_INPUT` で読んで `WM_CHAR` を捨て、文字を `MapVirtualKeyW(vk, MAPVK_VK_TO_CHAR)` が 0 でないキーだけ `ToUnicodeEx` で作る (`GHOST_SystemWin32.cc` の `processKeyEvent`) |
-| Warframe (2026.10.28.09.54、Evolution Engine) | W1 | 実測 (2026-12-06、Microsoft IME): ログイン画面で EMAIL の欄にフォーカスがあると変換モード 25、空いているところをクリックすると 0、EMAIL の欄をクリックすると 25 に戻る。PASSWORD の欄にフォーカスがあると 0。開閉はどれも閉。船の中 (オービター) では、T でチャット欄を開くと 15 ms 以内に 25、Esc で閉じると 50 ms 以内に 0。チャット欄は最初のチュートリアルを終えるまで開けない。Meltype キーボード 1.8.0-pre.2 では、チャット欄が開いている間だけ受け持ち、閉じている間は移動のキーをゲームに通した (Warframe は全画面なので、設定「全画面アプリでは無効」を OFF にして確認した)。表示言語が英語のときは、チャットの日本語のフォントが無い。ランチャーの右上の言語を「日本語」にすると表示される。クラス名は `WarframePublicEvolutionGfxD3D11` |
-| Chromium の TSF (Electron: Figma など) | W2・W7 | main (2026-12) の `ui/base/ime/win/tsf_bridge.cc`: フォーカスのある要素が `TEXT_INPUT_TYPE_NONE` になると、NONE 用の document manager を `AssociateFocus` する。Windows 11 以降 (`GUID_COMPARTMENT_EMPTYCONTEXT` を取れるとき) は、その context に `GUID_COMPARTMENT_KEYBOARD_DISABLED`・`GUID_COMPARTMENT_EMPTYCONTEXT` を 1 で設定する。それより前の Windows では NULL の text store にして compartment を設定しない。パスワードの欄の context にも同じ 2 つを設定する。`tsf_bridge.cc`・`input_method_win_tsf.cc` に `ImmAssociateContext` はない。実測 (2026-12-06、Figma 126.12.8、Microsoft IME): 変換モードと開閉は、サインイン画面・キャンバス・テキストツールでの編集の間を移っても変わらない (変換モード 25、開閉は閉)。UI Automation のフォーカスのある要素は、キャンバスでは `Group` (AutomationId `hidden-input-activedescendant`、TextPattern なし)、テキストの編集中は `Document` (class `focus-target`、TextPattern あり) で、Esc で編集を終えるとキャンバスの `Group` に戻る。クラス名は `Chrome_WidgetWin_1`。Edge で Meltype IME を使った実測 (2026-12-06): ページの入力欄でないところと `input type=password` でキーを押すと、TIP は「この入力欄では使わない」としてキーを通す。パスワードの欄の種類は「IS_PRIVATE + IME 無効」。`textarea` は通常の入力欄 |
+| THE FINALS (UE5、Steam の build 26706524) | W1 | 実行ファイルは暗号化されていて、import を静的に読めない。実測 (2026-12-08、Microsoft IME): ゲーム中に Enter でチャット欄を開くと 10〜45 ms で変換モード 25、Esc か Enter (送信) で閉じると 30 ms 以内に 0。開閉はどれも閉、キャレットは無い。ゲームのウィンドウ (`Discovery-d.exe`) は UI Automation で入力欄でない。Nextype キーボード 1.8.0-pre.3 では、チャット欄が開いている間だけ受け持ち (「nihongo」→「日本語」)、閉じている間は移動のキーをゲームに通した。Nextype IME は、起動の画面 (`Discovery.exe`) には読み込まれるが、ゲームのプロセスには読み込まれず (Nextype.exe に要求が来ない)、使えない。クラス名は `DefensiveApe\cd79aa1c`、ウィンドウのタイトルは「THE FINALS」の文字の間にゼロ幅の文字を挟んだもの |
+| Blender 5.3.0 | W1 | `intern/ghost/intern/GHOST_ImeWin32.cc`: テキスト入力を始めると `ImmAssociateContextEx(hwnd, NULL, IACE_DEFAULT)`、終えると `ImmAssociateContextEx(hwnd, NULL, 0)`。ボタンのテキストの編集と、`cursor_ime` を持つ領域 (Text Editor など) が始める。実測 (2026-12-06): 起動後の 3D ビューで変換モード 0。名前の欄の編集を始めると 25、Esc で 40 ms 以内に 0。Text Editor はマウスを乗せただけでは 0 のままで、クリックすると 25 になり、3D ビューにマウスを移しても 25 のまま。クラス名は `GHOST_WindowClass`。Nextype で打った実測 (2026-12-08、1.8.0-pre.3): Nextype IME では、名前の欄 (アウトライナーのダブルクリック) と Text Editor で日本語を打てる。3D ビューのキーは TIP に来ない。どちらも、日本語にするには利用者が切り替える。Nextype キーボードでは、Nextype.exe がウィンドウ全体をキャレットのある入力欄とみなし (W9)、3D ビューの G も受け持つ。名前の欄と Text Editor では、変換ボックスで確定しても Blender に文字が入らない (#1289)。確定した文字は `KEYEVENTF_UNICODE` の `SendInput` (VK_PACKET) で送るが、GHOST はキーを `WM_INPUT` で読んで `WM_CHAR` を捨て、文字を `MapVirtualKeyW(vk, MAPVK_VK_TO_CHAR)` が 0 でないキーだけ `ToUnicodeEx` で作る (`GHOST_SystemWin32.cc` の `processKeyEvent`) |
+| Warframe (2026.10.28.09.54、Evolution Engine) | W1 | 実測 (2026-12-06、Microsoft IME): ログイン画面で EMAIL の欄にフォーカスがあると変換モード 25、空いているところをクリックすると 0、EMAIL の欄をクリックすると 25 に戻る。PASSWORD の欄にフォーカスがあると 0。開閉はどれも閉。船の中 (オービター) では、T でチャット欄を開くと 15 ms 以内に 25、Esc で閉じると 50 ms 以内に 0。チャット欄は最初のチュートリアルを終えるまで開けない。Nextype キーボード 1.8.0-pre.2 では、チャット欄が開いている間だけ受け持ち、閉じている間は移動のキーをゲームに通した (Warframe は全画面なので、設定「全画面アプリでは無効」を OFF にして確認した)。表示言語が英語のときは、チャットの日本語のフォントが無い。ランチャーの右上の言語を「日本語」にすると表示される。クラス名は `WarframePublicEvolutionGfxD3D11` |
+| Chromium の TSF (Electron: Figma など) | W2・W7 | main (2026-12) の `ui/base/ime/win/tsf_bridge.cc`: フォーカスのある要素が `TEXT_INPUT_TYPE_NONE` になると、NONE 用の document manager を `AssociateFocus` する。Windows 11 以降 (`GUID_COMPARTMENT_EMPTYCONTEXT` を取れるとき) は、その context に `GUID_COMPARTMENT_KEYBOARD_DISABLED`・`GUID_COMPARTMENT_EMPTYCONTEXT` を 1 で設定する。それより前の Windows では NULL の text store にして compartment を設定しない。パスワードの欄の context にも同じ 2 つを設定する。`tsf_bridge.cc`・`input_method_win_tsf.cc` に `ImmAssociateContext` はない。実測 (2026-12-06、Figma 126.12.8、Microsoft IME): 変換モードと開閉は、サインイン画面・キャンバス・テキストツールでの編集の間を移っても変わらない (変換モード 25、開閉は閉)。UI Automation のフォーカスのある要素は、キャンバスでは `Group` (AutomationId `hidden-input-activedescendant`、TextPattern なし)、テキストの編集中は `Document` (class `focus-target`、TextPattern あり) で、Esc で編集を終えるとキャンバスの `Group` に戻る。クラス名は `Chrome_WidgetWin_1`。Edge で Nextype IME を使った実測 (2026-12-06): ページの入力欄でないところと `input type=password` でキーを押すと、TIP は「この入力欄では使わない」としてキーを通す。パスワードの欄の種類は「IS_PRIVATE + IME 無効」。`textarea` は通常の入力欄 |
 | VS Code 1.147.0 + VSCodeVim 1.33.1 | なし | `editor.editContext` (既定で true) で、エディターの入力に Chromium の EditContext を使う (`editorOptions.ts`)。Blink はフォーカスのある EditContext の要素を `CONTENT_EDITABLE` と報告し、`tsf_bridge.cc` は TEXT の document を使う。実測 (2026-12-06、Microsoft IME): エディターの NORMAL・INSERT のどちらでも、変換モード 25・開閉は閉で変わらない。UI Automation のフォーカスのある要素も、NORMAL・INSERT のどちらでも `Edit` (class `native-edit-context`) で同じ |
-| Gecko (Zen Browser) | W1 | 実測 (2026-12-06、Microsoft IME): ページの入力欄でないところをクリックすると変換モード 0、`textarea` をクリックすると 0 以外 (この計測では 9) になりキャレットが出る。`input type=password` は変換モード 0 のままキャレットが出る。Meltype IME を使った実測: 入力欄でないところでキーを押しても `tip.log` に何も出ない。`input type=password` は InputScope 31 (`IS_PASSWORD`) で、キーを押すと「この入力欄では使わない」としてキーを通す。クラス名は `MozillaWindowClass` |
+| Gecko (Zen Browser) | W1 | 実測 (2026-12-06、Microsoft IME): ページの入力欄でないところをクリックすると変換モード 0、`textarea` をクリックすると 0 以外 (この計測では 9) になりキャレットが出る。`input type=password` は変換モード 0 のままキャレットが出る。Nextype IME を使った実測: 入力欄でないところでキーを押しても `tip.log` に何も出ない。`input type=password` は InputScope 31 (`IS_PASSWORD`) で、キーを押すと「この入力欄では使わない」としてキーを通す。クラス名は `MozillaWindowClass` |
 | サクラエディタなど、独自の編集画面を持つ Win32 のアプリ | W9 | UIA では入力欄と分からない |
 | Zed・LibreOffice | なし | 画面をすべて自分で描き、W7・W9 のどちらでも入力欄と分からない (#75・#228) |
 | 本家 GLFW (raylib など) | なし | `src` に `ImmAssociateContext` がない |
@@ -74,13 +74,13 @@ Windows のタッチキーボードは、フォーカスのある要素が UIA �
 
 ### Linux
 
-| 経路 | アプリが呼ぶ API | 中継 | Meltype に届く形 | Meltype の対応 |
+| 経路 | アプリが呼ぶ API | 中継 | Nextype に届く形 | Nextype の対応 |
 | --- | --- | --- | --- | --- |
 | L1 text-input-v3 | Wayland の `zwp_text_input_v3` の `enable`・`disable`・`set_content_type` | compositor。GNOME Shell は IBus のクライアントになる (fcitx5 には `ibusfrontend` 経由)。sway は text-input-v3 の `enable`・`disable` を input-method-v2 の `activate`・`deactivate` として送る (`sway/input/text_input.c`)。実測 (2026-12-08、sway 1.11・fcitx5 5.1.23、winit 0.30.13 の `set_ime_allowed`): `enable` から 1 ms 以内に input-method-v2 の `activate`・`content_type`・`done` が届き、fcitx5 はキーボードを grab して `activateInputMethod` する。`disable` では `deactivate`・`done` が届き、fcitx5 は grab を release して `deactivateInputMethod` (`event_type=4100`) する。KWin は text-input-v2・v3 のどちらかが有効なら input-method-v1 の `activate`、無効なら `deactivate` を送り、content type も送る (`src/inputmethod.cpp`)。実測 (2026-12-08、KWin 6.8.3・IBus 1.5.34 の `ibus-ui-gtk3 --enable-wayland-im`、winit 0.30.13 の `set_ime_allowed`): `enable` のたびに IBus に新しい入力コンテキスト (クライアント名 `wayland`) が作られて `FocusIn`・`ContentType` が届き、`disable` で `FocusOut`・`Destroy` が届く。fcitx5 の waylandim は、input-method-v1・v2 の `deactivate` で入力コンテキストを focus out し、purpose が password なら `CapabilityFlag::Password` を立てる (`waylandimserver.cpp`・`waylandimserverv2.cpp`) | IBus: `focus_in`・`focus_out`・`set_content_type`。fcitx5: `activate`・`deactivate` (下の実測) | IBus: `focus_in` を入力欄に入ったこと、`focus_out` を離れたこととして送る。content purpose の terminal・password・pin を読む。fcitx5: `activate` を入力欄に入ったこと、`deactivate` を離れたこととして送る |
 | L2 XIM | `XSetICFocus`・`XUnsetICFocus` | XIM サーバー (`ibus-x11`・fcitx5 の xim frontend) | IC のフォーカス。入力欄かどうかを表す属性はない (fcitx5 `src/frontend/xim/xim.cpp`) | L1 と同じ |
 | L3 IM モジュール | GTK の `GtkIMContext`・Qt の IM のフォーカス | IBus・fcitx5 の D-Bus | L1 と同じ | L1 と同じ |
 | L4 キーを IM に渡さない | | | 何も届かない | |
-| L5 外のプロセスが入力メソッドを切り替える | fcitx5 の D-Bus `org.fcitx.Fcitx.Controller1` の `Activate`・`Deactivate` (`fcitx5-remote -o`・`-c`)、`ibus engine <name>` | fcitx5・IBus | 入力メソッドの切り替え (Meltype ↔ `keyboard-us` など) | Meltype のモードは前のまま (下の実測) |
+| L5 外のプロセスが入力メソッドを切り替える | fcitx5 の D-Bus `org.fcitx.Fcitx.Controller1` の `Activate`・`Deactivate` (`fcitx5-remote -o`・`-c`)、`ibus engine <name>` | fcitx5・IBus | 入力メソッドの切り替え (Nextype ↔ `keyboard-us` など) | Nextype のモードは前のまま (下の実測) |
 | L6 AT-SPI のフォーカス | ツールキットが AT-SPI の `object:state-changed:focused`・`ATSPI_STATE_EDITABLE`・role (`ENTRY`・`TEXT`・`PASSWORD_TEXT`・`TERMINAL`) を出す | AT-SPI (D-Bus)。GTK3・GTK4 は既定で出す (`NO_AT_BRIDGE=1`・`GTK_A11Y=none` で止まる)。Qt は `QT_LINUX_ACCESSIBILITY_ALWAYS_ON` かスクリーンリーダーなどで有効なときだけ。Chromium・Firefox は `GNOME_ACCESSIBILITY` などの環境変数・`org.a11y.Status` の `IsEnabled`・gsettings `toolkit-accessibility` で有効なときだけ (`atk_util_auralinux.cc`・`accessible/atk/Platform.cpp`)。実測 (2026-12-08、GNOME Shell 50・Brave 157 (Chromium) を Wayland で起動、支援技術なし): 既定ではアプリが AT-SPI に登録されない。`ACCESSIBILITY_ENABLED=1` だけではアプリとウィンドウは出るが、ページの要素は出ず、フォーカスのイベントも来ない。`--force-renderer-accessibility` だけでも登録されない。両方を付けるとページの要素が出て、フォーカスが移るたびに `object:state-changed:focused` が来る (テキストの欄は `entry`、パスワードの欄は `password text`、contenteditable は `section`。どれも `EDITABLE`。ボタンは `button`) | 届かない (IBus・fcitx5 は AT-SPI を読まない。GNOME Shell の `focusCaretTracker.js` は拡大鏡にだけ使う) | 使わない |
 | L7 Wine の IMM | Windows のアプリが W1・W3 を呼ぶ | Wine の `winex11.drv`・`winewayland.drv` | W1 (`ImmAssociateContext(hwnd, NULL)`) は X11・Wayland に何も送らない。`XSetICFocus`・`XUnsetICFocus` は X11 の FocusIn・FocusOut のときだけ (`xim.c` の `xim_set_focus`)。W3 (`ImmSetOpenStatus`) は winex11 で XIC の `XNPreeditState` (閉では `XmbResetIC` も)。ibus-x11 は `XNPreeditState` を読まず (`client/x11/main.c`)、fcitx5 の xim frontend にも処理が見つからない。winewayland は `NotifyIMEStatus` を実装しない。実測 (2026-12-08、GNOME Shell 50・IBus。W1 と W3 を 4 秒ごとに呼ぶテストアプリで、IBus の `InputContext` への呼び出しを `dbus-monitor` で記録した): Wine 11.21 (Staging) の winex11 と Proton Experimental (11.0-20261123b) では、W1 の外す・結び付けるのどちらでも何も届かない。W3 の開は ibus-x11 から `SetCursorLocation`、閉は `SetCursorLocation`・`Reset` として届き、`FocusIn`・`FocusOut` はウィンドウを開いたときと閉じたときだけ。Wine の winewayland (`DISPLAY` なし) では、W1・W3 のどちらでも何も届かない。Proton で `PROTON_ENABLE_WAYLAND=1` にしても、ibus-x11 の入力コンテキストが作られ、届くものは winex11 と同じだった。XIM を使うには、Wine を起動する環境に `XMODIFIERS=@im=ibus` が要る | |
 
@@ -110,7 +110,7 @@ text-input-v3 の `enable` はフォーカスのある入力欄が変わるた�
 
 ### macOS
 
-| 経路 | アプリが呼ぶ API | 中継 | Meltype に届く形 | Meltype の対応 |
+| 経路 | アプリが呼ぶ API | 中継 | Nextype に届く形 | Nextype の対応 |
 | --- | --- | --- | --- | --- |
 | M1 キーを IME に渡さない | first responder を `NSTextInputClient` でないビューにする・`inputContext` で nil を返す・`interpretKeyEvents:` を呼ばない | AppKit・IMK | 未確認 (`deactivateServer:` が来るのか、キーが `handle` に来なくなるだけか)。`activateServer:` はアプリが前面に来たときに呼ばれ、入力欄の選択とは対応しない。フォーカスのある入力欄に `activateServer:` が呼ばれる保証は無く、`handle` は `activateServer:` によらず呼ばれる (fcitx5-macos `src/controller.swift` のコメント)。`deactivateServer:`・`activateServer:` は、`handle` の中でアプリを同期で呼んだときに入れ子で届く (Chromium・Electron でも。ghostface2232/PriType-Swift#15) | `InputController` が `activateServer:` を `focusEntered`、`deactivateServer:` を `focusLeft` として送る |
 | M2 入力ソースを切り替える | `TISSelectInputSource` | TIS | 入力ソースの切り替え | |
@@ -123,7 +123,7 @@ text-input-v3 の `enable` はフォーカスのある入力欄が変わるた�
 | SDL3 (`SDL_StopTextInput`) | M1 | `SDL_cocoakeyboard.m`: `fieldEdit` を外す |
 | Chromium | M1・M4・M5 | `render_widget_host_view_cocoa.mm` の `-inputContext`: `TEXT_INPUT_TYPE_NONE`・`TEXT_INPUT_TYPE_PASSWORD`・一度パスワードだった欄 (`TEXT_INPUT_FLAG_HAS_BEEN_PASSWORD`) で nil を返す。パスワードの欄では `secure_password_input.mm` の `SetPasswordInputEnabled` で M4 (WebKit の `WebHTMLView.mm` から移したもの)。AX は、VoiceOver などが `AXEnhancedUserInterface` を設定するか `accessibilityRole` を読むまで有効にしない (`chrome_browser_application_mac.mm`)。Electron は `AXManualAccessibility` でも有効になる (`electron_application.mm`) |
 | Firefox | M1・M4 | `nsCocoaWindow.mm` の `SetInputContext`: IME が無効の欄では `EnableIME(false)` で `interpretKeyEvents:` を呼ばない (`TextInputHandler.mm` の `HandleKeyDownEvent`)。パスワードの欄では `SetASCIICapableOnly(true)` で M4 と Secure Event Input。`NotifyIMEOfFocusChangeInGecko` は、ページの中でフォーカスが移ると `[inputContext deactivate]`・`[inputContext activate]` を呼ぶ |
-| LWJGL 版 GLFW (`GLFW_IME`) | M2 | `cocoa_window.m`: 止めると ASCII の入力ソースに、始めると `TISCopyInputSourceForLanguage` (優先言語の入力ソース) に切り替える。Meltype が選ばれるとは限らない |
+| LWJGL 版 GLFW (`GLFW_IME`) | M2 | `cocoa_window.m`: 止めると ASCII の入力ソースに、始めると `TISCopyInputSourceForLanguage` (優先言語の入力ソース) に切り替える。Nextype が選ばれるとは限らない |
 | Godot (`window_set_ime_active`) | なし | `display_server_macos.mm`: フラグを立てて `cancelComposition` するだけ |
 | winit (`set_ime_allowed`) | M1 | `winit-appkit/src/view.rs`: `inputContext` は変えず、IME を止めている間は `keyDown` で `interpretKeyEvents:` を呼ばない。止めるときに `discardMarkedText` を呼ぶ |
 | Unity | 未確認 | `Input.imeCompositionMode` の既定 (Auto) は「テキストの欄を選んだときだけ IME の入力を有効にする」。macOS のプレイヤーの実装は非公開 |
@@ -133,7 +133,7 @@ text-input-v3 の `enable` はフォーカスのある入力欄が変わるた�
 
 ### 端末
 
-端末の中のアプリ (vim・Helix) は OS の API を呼べないので、端末のアプリ (foot・Ghostty など) が上の OS の経路に中継する。Meltype の TUI 版 (`tui/meltype-tty`) はこの文書の対象外。
+端末の中のアプリ (vim・Helix) は OS の API を呼べないので、端末のアプリ (foot・Ghostty など) が上の OS の経路に中継する。Nextype の TUI 版 (`tui/nextype-tty`) はこの文書の対象外。
 
 | 経路 | アプリが出すもの | 端末が OS に送るもの |
 | --- | --- | --- |
@@ -170,7 +170,7 @@ Godot では、ちらつき (`あり` → `null` → `あり` が 80 ms 以内) 
 VRChat は #539 (署名) のため TIP が読み込まれず、実機で確かめられない。
 
 `ITfThreadMgrEventSink::OnSetFocus` はスレッドごとの通知なので、テスト用のウィンドウが自分のスレッドで受けた通知は、そのスレッドに読み込まれた TIP が受ける通知と同じ。
-Windows 11 (10.0.26300) で実測した。管理者として動くプロセスでは、Meltype IME は `tip.log` を書かず、Meltype.exe にもつながらない (`native/tip/Common.cpp`・`Pipe.cpp`) ので、テスト用のウィンドウはふつうの権限で動かす。
+Windows 11 (10.0.26300) で実測した。管理者として動くプロセスでは、Nextype IME は `tip.log` を書かず、Nextype.exe にもつながらない (`native/tip/Common.cpp`・`Pipe.cpp`) ので、テスト用のウィンドウはふつうの権限で動かす。
 
 TSF の document manager を使うウィンドウの手順 (2026-12-04)。`textDm` は context を 1 つ `Push` した document manager、`emptyDm` は何も `Push` していない document manager:
 
@@ -211,44 +211,44 @@ Minecraft 26.4-pre-2 (SDL3 の Wayland) を GNOME Shell 50.6・IBus 1.5.34 で�
 | 操作 | エンジンが受け取ったもの |
 | --- | --- |
 | ゲーム中 (メニュー・移動) | 何も届かない。キーもエンジンを通らない |
-| T でチャット欄を開く | `focus_out` → `focus_in`・`set_capabilities(9)`・`set_content_type(0, 69)`。以降のキーが届き、Meltype で日本語を打てる |
+| T でチャット欄を開く | `focus_out` → `focus_in`・`set_capabilities(9)`・`set_content_type(0, 69)`。以降のキーが届き、Nextype で日本語を打てる |
 | 送信・Esc で閉じる | `reset`・`set_content_type(0, 0)`・`focus_out` → `focus_in`・`set_capabilities(41)` |
 
 閉じたときも `focus_in` が来るので、`focus_out` だけでは閉じたと分からない。閉じた後の入力コンテキスト (capabilities 41 = SURROUNDING_TEXT あり) が何のものかは未確認。`focus_in_id` は呼ばれず、クライアント名は分からない。
 
-同じ環境で、IBus の代わりに fcitx5 5.1.23 を `ibusfrontend` 経由で GNOME Shell につないで実測した。ゲーム中はキーが fcitx5 に届かない。チャット欄を開くと `activateInputMethod` で Meltype が有効になり、キーを Meltype が処理する。送信・Esc で閉じると `deactivateInputMethod event_type=4100` が来て、IBus と違い、続く有効化は来ない。チャット欄の入力コンテキストのプログラム名は `gnome-shell` で、ゲームとは分からない。
+同じ環境で、IBus の代わりに fcitx5 5.1.23 を `ibusfrontend` 経由で GNOME Shell につないで実測した。ゲーム中はキーが fcitx5 に届かない。チャット欄を開くと `activateInputMethod` で Nextype が有効になり、キーを Nextype が処理する。送信・Esc で閉じると `deactivateInputMethod event_type=4100` が来て、IBus と違い、続く有効化は来ない。チャット欄の入力コンテキストのプログラム名は `gnome-shell` で、ゲームとは分からない。
 
 L5 は、fcitx5 5.1.23 の dbusfrontend で入力コンテキストを作って実測した (2026-12-04)。`Controller1.Activate` は、直近にフォーカスがあった入力コンテキスト (端末の vim なら端末の入力コンテキスト) を有効にする (`Instance::activate`)。
 
 | 操作 | 結果 |
 | --- | --- |
-| `Activate` | 入力メソッドが Meltype になり、`ka` が「か」になる |
-| 無変換で英数にしてから `Deactivate` → `Activate` | Meltype に戻り、英数のまま (`ka` はアプリに通る) |
-| 英数のまま `FocusOut` → `FocusIn`・`Reset`・Meltype のときの `Activate` | 英数のまま |
+| `Activate` | 入力メソッドが Nextype になり、`ka` が「か」になる |
+| 無変換で英数にしてから `Deactivate` → `Activate` | Nextype に戻り、英数のまま (`ka` はアプリに通る) |
+| 英数のまま `FocusOut` → `FocusIn`・`Reset`・Nextype のときの `Activate` | 英数のまま |
 
-fcitx.vim を使えば、ノーマルモードでは `keyboard-us` がキーを通し、挿入モードでは Meltype が前のモードで受け持つ。
-<kbd>半角/全角</kbd> (`Zenkaku_Hankaku`) は fcitx5 の既定のトリガーキーなので、Meltype の英数・日本語の切り替えでなく fcitx5 の入力メソッドの切り替えになる。
+fcitx.vim を使えば、ノーマルモードでは `keyboard-us` がキーを通し、挿入モードでは Nextype が前のモードで受け持つ。
+<kbd>半角/全角</kbd> (`Zenkaku_Hankaku`) は fcitx5 の既定のトリガーキーなので、Nextype の英数・日本語の切り替えでなく fcitx5 の入力メソッドの切り替えになる。
 
 ### macOS
 
 まだ実測していない。
 
-## Meltype キーボードのチャット欄の判定
+## Nextype キーボードのチャット欄の判定
 
-Meltype キーボードが、ゲームでチャット欄が開いている間だけキーを受け持ち、閉じている間は移動のキー (WASD) をそのままゲームに通す仕組み。Unity・GLFW のチャット欄は UI Automation・キャレットに出てこない (#2248) ので、W1 を手がかりにする。
+Nextype キーボードが、ゲームでチャット欄が開いている間だけキーを受け持ち、閉じている間は移動のキー (WASD) をそのままゲームに通す仕組み。Unity・GLFW のチャット欄は UI Automation・キャレットに出てこない (#2248) ので、W1 を手がかりにする。
 
 1. 100 ms ごとに前面のウィンドウの変換モードと開閉を読む。読めたとき、変換モードが 0 でなければ入力コンテキストが結び付いている
 2. 外れているのを一度見たウィンドウだけ、結び付いたことを Core に送る。読めなかったときは何も判断しない
 3. Core は、ゲーム (`ImeTrait.Game`) で結び付いていればチャット欄が開いていると判断し、受け持って日本語にする。閉じたら止めて英数に戻す
 
-ゲームかは、Windows のフロントが、実行ファイルの場所 (Steam などのゲームのフォルダー) とウィンドウのクラス (ゲームエンジン) から推測する (`ForegroundTracker.LooksLikeGame`・`IsGameWindowClass`)。設定では変えない。1.8.0-pre.3 までは、設定「全画面アプリでは無効」(既定 ON) が全画面のゲーム (Warframe など) で Meltype を止める。この設定は main で削除された (#1032)。
+ゲームかは、Windows のフロントが、実行ファイルの場所 (Steam などのゲームのフォルダー) とウィンドウのクラス (ゲームエンジン) から推測する (`ForegroundTracker.LooksLikeGame`・`IsGameWindowClass`)。設定では変えない。1.8.0-pre.3 までは、設定「全画面アプリでは無効」(既定 ON) が全画面のゲーム (Warframe など) で Nextype を止める。この設定は main で削除された (#1032)。
 
-結び付いたことを送るのは Windows の Meltype キーボードだけで、Windows の Meltype IME・Linux・macOS のフロントエンドは送らない。
+結び付いたことを送るのは Windows の Nextype キーボードだけで、Windows の Nextype IME・Linux・macOS のフロントエンドは送らない。
 
 ゲームと判定した入力欄は、ターミナルの性質が付いていても、コードの入力欄 ([CODE_INPUT.md](CODE_INPUT.md)) にしない (`CodeLines.CodeFocusOf`)。
 
 W1 を使わないゲームは変換モードが常に 0 でないので、ゲートがないと、ゲームでは常にチャット欄が開いている扱いになり、移動のキーまで取ってしまう。
-その場合は止まったままで、Meltype キーボードではチャットを打てない (Meltype IME を使う)。
+その場合は止まったままで、Nextype キーボードではチャットを打てない (Nextype IME を使う)。
 
 ## Helix
 

@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Meltype Contributors
 //
-// Meltype.app を macOS に登録し直し、入力メニューの再起動を要求する小さな道具 (#134)。
-// install-app.sh が Meltype.app を入れ替えたあとに呼ぶ。
+// Nextype.app を macOS に登録し直し、入力メニューの再起動を要求する小さな道具 (#134)。
+// install-app.sh が Nextype.app を入れ替えたあとに呼ぶ。
 // 終了コード: 0 = 登録済み、1 = 登録失敗、2 = 登録済みだが有効化は保留。
-//   RegisterInputSource [Meltype.app のパス] [--keep-input-menu]   (省略したときは、この道具が入っている Meltype.app)
+//   RegisterInputSource [Nextype.app のパス] [--keep-input-menu]   (省略したときは、この道具が入っている Nextype.app)
 //
-// 更新のたびに入力ソースから消える問題の対策。~/Library/Input Methods/Meltype.app を入れ替えるとき、
+// 更新のたびに入力ソースから消える問題の対策。~/Library/Input Methods/Nextype.app を入れ替えるとき、
 // バンドルが無い一瞬に入力ソースの走査が走ると、macOS は登録を消す。消えたあとは、バンドルを戻して
 // 走査し直しても戻らないことがあり、これまではログアウトするしかなかった。
 // TISRegisterInputSource で登録は戻せるが、入力メニューに表示されるとは限らない (#1433)。
 //
 // 登録後に TextInputMenuAgent の再起動を要求する (#134)。#1433 では登録・有効化・選択が
 // 成功し、再起動を要求してもメニューに表示されなかった。実行した操作だけを報告し、
-// 表示されたかは利用者が確認する。必要ならシステム設定から Meltype を削除・再追加する。
+// 表示されたかは利用者が確認する。必要ならシステム設定から Nextype を削除・再追加する。
 //
 // IME の本体とは別の実行ファイルにしてある。本体を引数で呼び分ける形にすると、引数を知らない古い
 // 本体に当てたときに IME として起動したままになり、install.sh がそこで止まってしまう。
@@ -23,7 +23,7 @@ import Foundation
 let appPath = CommandLine.arguments.count >= 2 ? CommandLine.arguments[1] : Bundle.main.bundlePath
 
 guard FileManager.default.fileExists(atPath: appPath) else {
-    FileHandle.standardError.write(Data("Meltype.app が見つかりません: \(appPath)\n".utf8))
+    FileHandle.standardError.write(Data("Nextype.app が見つかりません: \(appPath)\n".utf8))
     exit(1)
 }
 guard let bundleID = Bundle(path: appPath)?.bundleIdentifier, !bundleID.isEmpty else {
@@ -37,7 +37,7 @@ guard status == noErr else {
     FileHandle.standardError.write(Data("入力ソースに登録できませんでした (OSStatus \(status)): \(appPath)\n".utf8))
     exit(1)
 }
-print("入力ソースに Meltype を登録しました: \(appPath)")
+print("入力ソースに Nextype を登録しました: \(appPath)")
 
 // このアプリが有効な入力ソースとして見えているか。
 // TISCreateInputSourceList(nil, false) は、有効な入力ソースだけを返す。
@@ -75,8 +75,8 @@ for _ in 0..<30 {
 guard available else {
     FileHandle.standardError.write(Data("""
         登録処理は実行しましたが、有効な入力ソースとして確認できませんでした。
-        有効化の確認が表示されたら「許可」を押し、入力メニューから Meltype を選んでください。
-        入力メニューに無い場合は、システム設定 → キーボード →（テキスト入力の）入力ソース →「編集…」→「+」→ 日本語 → Meltype から追加してください。
+        有効化の確認が表示されたら「許可」を押し、入力メニューから Nextype を選んでください。
+        入力メニューに無い場合は、システム設定 → キーボード →（テキスト入力の）入力ソース →「編集…」→「+」→ 日本語 → Nextype から追加してください。
 
         """.utf8))
     exit(2)

@@ -1,7 +1,7 @@
 ﻿# SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Meltype Contributors
 #
-# Nextype IME を登録する / 登録を外す。元のユーザーの権限で実行する (PC 全体への登録だけ meltype-ime.ps1 が昇格する)。
+# Nextype IME を登録する / 登録を外す。元のユーザーの権限で実行する (PC 全体への登録だけ nextype-ime.ps1 が昇格する)。
 #   setup-ime.ps1 -Source <tip フォルダー> [-Explain]   setup.exe (本体を入れ替える前)・Nextype.exe (設定アプリで動作モードを Nextype IME にしたとき)
 #   setup-ime.ps1 -Uninstall [-Explain]                アンインストーラー (インストール先を消す前)
 # -Explain: UAC の前に、Nextype からの確認だと分かる説明を出す (ウィザードを出さない自動更新・winget で、説明なしに UAC が出ないように: #970)。
@@ -14,7 +14,7 @@ $log = Join-Path $env:TEMP 'Nextype-setup-ime.log'
 
 try {
     & {
-        . (Join-Path $PSScriptRoot 'meltype-ime.ps1')
+        . (Join-Path $PSScriptRoot 'nextype-ime.ps1')
         $ok = if ($Uninstall) { Uninstall-NextypeIme -Explain:$Explain } else { Install-NextypeIme -Source $Source -Explain:$Explain }
         if (-not $ok) { exit 1 }
     } *> $log

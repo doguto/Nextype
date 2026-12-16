@@ -22,8 +22,8 @@ def main():
     args = parser.parse_args()
     library = args.library.resolve(strict=True)
     repo = Path(__file__).resolve().parents[2]
-    sources = repo / 'mac/Sources/MeltypeIME'
-    with tempfile.TemporaryDirectory(prefix='meltype-events-') as temporary:
+    sources = repo / 'mac/Sources/NextypeIME'
+    with tempfile.TemporaryDirectory(prefix='nextype-events-') as temporary:
         root = Path(temporary)
         contents = root / 'EventTests.app/Contents'
         frameworks = contents / 'Frameworks'
@@ -32,9 +32,9 @@ def main():
         executable.parent.mkdir()
         resources = contents / 'Resources'
         resources.mkdir()
-        shutil.copy2(library, frameworks / 'libMeltypeNative.dylib')
+        shutil.copy2(library, frameworks / 'libNextypeNative.dylib')
         (contents / 'Info.plist').write_bytes(plistlib.dumps({
-            'CFBundleExecutable': executable.name, 'CFBundleIdentifier': 'local.meltype.EventTests',
+            'CFBundleExecutable': executable.name, 'CFBundleIdentifier': 'local.nextype.EventTests',
             'CFBundlePackageType': 'APPL'}))
         filenames = [
             'NativeCore.swift', 'InputController.swift', 'KeyMapping.swift', 'MacUserDictionary.swift',
@@ -58,7 +58,7 @@ def main():
         paged = ''.join(f'ぺえじてすと\t候補{i:02}\n' for i in range(1, 21))
         (data / 'userdict.txt').write_text('こうほ\t候補\n' + paged, encoding='utf-8')
         env = os.environ.copy()
-        env['MELTYPE_DATA_DIR'] = str(data)
+        env['NEXTYPE_DATA_DIR'] = str(data)
         subprocess.run([str(executable)], env=env, check=True)
 
 

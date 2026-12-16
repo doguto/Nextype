@@ -21,7 +21,7 @@ $ProgressPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 
 # 版 (1.3.1・1.3.1-pre.3) を比べる (Semantic Versioning の順。プレリリースは同じ数字の正式版より前)。
-# Left が新しければ 1、同じなら 0、古ければ -1。Meltype.Core の ProjectInfo.CompareVersions と同じ順。
+# Left が新しければ 1、同じなら 0、古ければ -1。Nextype.Core の ProjectInfo.CompareVersions と同じ順。
 function Compare-NextypeVersion([string]$Left, [string]$Right) {
     $l = ($Left -split '\+')[0] -split '-', 2
     $r = ($Right -split '\+')[0] -split '-', 2

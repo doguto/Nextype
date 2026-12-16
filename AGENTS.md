@@ -11,7 +11,7 @@
 - Parse, don't validate
 - Structure-insensitive (Test Desiderata)
 - YAGNI
-- Stay in scope: プラットフォームに任せられるものは、Meltype で管理しない
+- Stay in scope: プラットフォームに任せられるものは、Nextype で管理しない
 
 ## アンチパターン
 
@@ -22,21 +22,21 @@
 
 ## 構成
 
-入力の判定は `src/Meltype.Core` の `ImeHost` が行う。フロントエンドは OS の事実を `ImeEvent` で送り、返ってきた `ImeOutput` を適用する (`src/Meltype.Core/Ime/ImeProtocol.cs`)。
+入力の判定は `src/Nextype.Core` の `ImeHost` が行う。フロントエンドは OS の事実を `ImeEvent` で送り、返ってきた `ImeOutput` を適用する (`src/Nextype.Core/Ime/ImeProtocol.cs`)。
 
 | フロントエンド | 場所 | Core との接続 |
 | --- | --- | --- |
-| Windows: Meltype IME (TSF) | `native/tip/` | アプリのプロセスに読み込まれる DLL。名前付きパイプで Meltype.exe (`src/Meltype.Windows/Tip/TipServer.cs`) に JSON を送る |
-| Windows: Meltype キーボード | `src/Meltype.Windows/Keyboard/KeyboardFront.cs` | Meltype.exe の中で `ImeHost` を呼ぶ |
-| macOS | `mac/Sources/MeltypeIME/InputController.swift` | `src/Meltype.Core.CApi` を NativeAOT でビルドした `libMeltypeNative.dylib` を dlopen する |
-| Linux: IBus | `linux/ibus-engine-meltype` | `src/Meltype.Core.CApi` を Linux 向けにビルドした `libMeltypeNative.so` を dlopen する |
-| Linux: fcitx5 | `linux/fcitx5/meltype.cpp` | `libMeltypeNative.so` を dlopen する |
-| 端末 (pty) | `tui/meltype-tty` | 同じフォルダーの `libMeltypeNative.so` を dlopen する。`tui/build.sh` が同梱する |
-| Android | `android/app/src/main/kotlin/app/meltype/keyboard/KeyboardService.kt`・`core/ImeJson.kt` (イベントと応答の JSON) | `src/Meltype.Core.CApi` を Android 向けにビルドした `libMeltypeNative.so` を JNI (`android/app/src/main/cpp/meltype_jni.cpp`) から呼ぶ |
+| Windows: Nextype IME (TSF) | `native/tip/` | アプリのプロセスに読み込まれる DLL。名前付きパイプで Nextype.exe (`src/Nextype.Windows/Tip/TipServer.cs`) に JSON を送る |
+| Windows: Nextype キーボード | `src/Nextype.Windows/Keyboard/KeyboardFront.cs` | Nextype.exe の中で `ImeHost` を呼ぶ |
+| macOS | `mac/Sources/NextypeIME/InputController.swift` | `src/Nextype.Core.CApi` を NativeAOT でビルドした `libNextypeNative.dylib` を dlopen する |
+| Linux: IBus | `linux/ibus-engine-nextype` | `src/Nextype.Core.CApi` を Linux 向けにビルドした `libNextypeNative.so` を dlopen する |
+| Linux: fcitx5 | `linux/fcitx5/nextype.cpp` | `libNextypeNative.so` を dlopen する |
+| 端末 (pty) | `tui/nextype-tty` | 同じフォルダーの `libNextypeNative.so` を dlopen する。`tui/build.sh` が同梱する |
+| Android | `android/app/src/main/kotlin/app/nextype/keyboard/KeyboardService.kt`・`core/ImeJson.kt` (イベントと応答の JSON) | `src/Nextype.Core.CApi` を Android 向けにビルドした `libNextypeNative.so` を JNI (`android/app/src/main/cpp/nextype_jni.cpp`) から呼ぶ |
 
-変換エンジンは Core が別プロセスで実行する。Mozc は `mozc_server` (Mozc に `native/mozc/mozc.patch` を当ててビルドしたもの。Core の `src/Meltype.Core/Conversion/Engines/MozcServer.cs` が Mozc の IPC で Mozc の命令を送る)、Zenzai は llama.cpp の `llama-server`。Android だけは Mozc をアプリのプロセスで実行し、1 行の要求 (`src/Meltype.Core/Conversion/Engines/LineMozcEngine.cs`) に JNI のコールバック (`core/CoreMozcCallbacks.kt`) で応答する。
+変換エンジンは Core が別プロセスで実行する。Mozc は `mozc_server` (Mozc に `native/mozc/mozc.patch` を当ててビルドしたもの。Core の `src/Nextype.Core/Conversion/Engines/MozcServer.cs` が Mozc の IPC で Mozc の命令を送る)、Zenzai は llama.cpp の `llama-server`。Android だけは Mozc をアプリのプロセスで実行し、1 行の要求 (`src/Nextype.Core/Conversion/Engines/LineMozcEngine.cs`) に JNI のコールバック (`core/CoreMozcCallbacks.kt`) で応答する。
 
-`src/Meltype.Core` の namespace は `Ime` → `Composition` → `Conversion` (と `Conversion.Utility`・`Conversion.Engines`) → `Detection`・`Learning`・`Dictionary`・`Notation`・`Rewriting` → `Libraries.Chars`・`Libraries.Lexicon`・`Libraries.CodeText` の向きにだけ参照する。`Detection`・`Learning`・`Dictionary`・`Notation`・`Rewriting` どうしと、`Libraries` の中どうしは参照しない。どこからでも使えるのは `Config`・`Input`・`Diagnostics`。
+`src/Nextype.Core` の namespace は `Ime` → `Composition` → `Conversion` (と `Conversion.Utility`・`Conversion.Engines`) → `Detection`・`Learning`・`Dictionary`・`Notation`・`Rewriting` → `Libraries.Chars`・`Libraries.Lexicon`・`Libraries.CodeText` の向きにだけ参照する。`Detection`・`Learning`・`Dictionary`・`Notation`・`Rewriting` どうしと、`Libraries` の中どうしは参照しない。どこからでも使えるのは `Config`・`Input`・`Diagnostics`。
 
 `CompositionController` はイベントの入口だけを担当し、キー・変換・確定・表示を別の class に分離する。
 
@@ -44,9 +44,9 @@
 
 - Mac・Linux 版の Core は NativeAOT で動作し、テストは JIT で動作する。reflection に依存するコードはテストが通っても配布版で動作しないので、JSON はソース生成の `JsonSerializerContext` (`CoreJsonContext` など) で読み書きする。
 - キーを処理するスレッドでは待機せず、I/O もしない。時間のかかる処理はバックグラウンドのスレッドで実行し、キーの処理では結果を即座に返す。`ImeHost` は 1 つのスレッドから呼ぶ前提で排他制御しない。
-- Meltype IME の DLL (`native/tip/`) は、読み込んだアプリのプロセスで、そのアプリと同じ権限で動く。管理者として動くアプリに読み込まれた場合も同じ。DLL からはプロセス・シェル・ファイルダイアログ・URL を開かず、言語バーと候補ウィンドウには、その権限で動いても外へ抜けられない操作 (入力モードの切り替え・候補の選択など) だけを置く。設定画面などを開く操作は Meltype.exe 側で行う。
+- Nextype IME の DLL (`native/tip/`) は、読み込んだアプリのプロセスで、そのアプリと同じ権限で動く。管理者として動くアプリに読み込まれた場合も同じ。DLL からはプロセス・シェル・ファイルダイアログ・URL を開かず、言語バーと候補ウィンドウには、その権限で動いても外へ抜けられない操作 (入力モードの切り替え・候補の選択など) だけを置く。設定画面などを開く操作は Nextype.exe 側で行う。
 - 設定と学習データは、前の版が書いたファイルも読む。前の版にあった設定の値は今の値に変換し、前の版が誤って学習したものは読み込むときに破棄する。
-- Windows の 2 つのフロントエンドは、Meltype.exe の `CompositionService` を共有する。Meltype IME でも、入力モードの表示 (`ModeIndicatorWindow`) は Meltype.exe が出し、DLL が読めない入力欄の情報 (UI Automation の要素) は Meltype.exe の `FocusInspector` が読む。変換中の表示と候補の一覧は別実装で、Meltype キーボードは `CompositionWindow`、Meltype IME は DLL の `native/tip/impl/src/tip/candidates/` が描画するので、見た目を変更するときは両方を修正する。
+- Windows の 2 つのフロントエンドは、Nextype.exe の `CompositionService` を共有する。Nextype IME でも、入力モードの表示 (`ModeIndicatorWindow`) は Nextype.exe が出し、DLL が読めない入力欄の情報 (UI Automation の要素) は Nextype.exe の `FocusInspector` が読む。変換中の表示と候補の一覧は別実装で、Nextype キーボードは `CompositionWindow`、Nextype IME は DLL の `native/tip/impl/src/tip/candidates/` が描画するので、見た目を変更するときは両方を修正する。
 - ほかの PR に依存する変更は、依存先の PR のブランチに向けた PR にする。依存先をマージすると、GitHub がそのブランチを削除し、base を main に付け替える。
 - 変換・判定のエッジケース
   - 日英の区切りが 2 通り以上ある: `bottoshuuseisita` → botと修正した / ボット修正した
@@ -91,48 +91,48 @@
 
 OS 間の差分はできるだけ作らない。
 
-`src/Meltype.Windows`・`src/Meltype.Core.CApi` (Core を C の関数で公開する層)・`native/tip/`・`mac/`・`linux/`・`android/` はプラットフォーム層で、OS の事実を読む・結果を書く・画面を描画するだけにする。
+`src/Nextype.Windows`・`src/Nextype.Core.CApi` (Core を C の関数で公開する層)・`native/tip/`・`mac/`・`linux/`・`android/` はプラットフォーム層で、OS の事実を読む・結果を書く・画面を描画するだけにする。
 
-- 機能の判定と処理は、1 つの OS でしか使わない機能も `src/Meltype.Core` に書く。プラットフォーム層からは呼ぶだけにする
+- 機能の判定と処理は、1 つの OS でしか使わない機能も `src/Nextype.Core` に書く。プラットフォーム層からは呼ぶだけにする
 - OS の API を呼ぶ機能は、Core でビルドできれば (P/Invoke・COM の関数表を直接呼ぶ。NativeAOT で動作する) Core に置く。機能のフォルダーに OS の名前を付けて並べ (`NowPlaying/WindowsMediaSession.cs`)、`OperatingSystem.IsWindows()` などで選択する。Windows の API には `[SupportedOSPlatform("windows")]` を付ける
 - WinForms・組み込みの COM (`[ComImport]`) を使うものは、プラットフォーム層に置く
 - 英単語の判定は全 OS で同梱の一覧 (`english-words.txt`) だけ (#1508)
-- 設定・辞書・学習データと変換エンジンは、どの OS も `MeltypeRuntime` で生成する
+- 設定・辞書・学習データと変換エンジンは、どの OS も `NextypeRuntime` で生成する
 - 変換エンジンは全 OS で Mozc と Zenzai だけ (#1740)
 
 ## ビルドとテスト
 
 ```bash
-dotnet build Meltype.sln
+dotnet build Nextype.sln
 
 # コアのテスト（Linux / macOS / Windows どれでも。xUnit）
-dotnet test --project src/Meltype.Core.Tests
-dotnet test --project src/Meltype.Core.Tests --filter-class '*TypingKeysTests' # クラスの名前で絞る (--filter-method でメソッドの名前)
+dotnet test --project src/Nextype.Core.Tests
+dotnet test --project src/Nextype.Core.Tests --filter-class '*TypingKeysTests' # クラスの名前で絞る (--filter-method でメソッドの名前)
 
 # Windows 専用のテストも含めたすべてのテスト（Windows）
-dotnet test --solution Meltype.sln
+dotnet test --solution Nextype.sln
 
-# 調査・計測の CLI（src/Meltype.Core.DevTools。Windows 専用のものは src/Meltype.Windows.DevTools）
-dotnet run --project src/Meltype.Core.DevTools -- --eval # 品質テスト（正解率と外れた例）
-dotnet run --project src/Meltype.Core.DevTools -- --repro kyouhagoogle enter # 打ったときの表示と確定結果
-dotnet run --project src/Meltype.Core.DevTools -- --repro 26niti space --learn "niti → （日）" # 先に学習させてから打つ
-dotnet run --project src/Meltype.Core.DevTools -- --explain konnichiwa hello # 1文字ずつの判定理由
-dotnet run --project src/Meltype.Core.DevTools -- --segments kyouhagoogle # 単位と英日区間分け
-dotnet run --project src/Meltype.Core.DevTools -- --expect src/Meltype.Core.DevTools/data/issue-cases.tsv out.json # 報告された誤変換
-dotnet run --project src/Meltype.Core.DevTools -- --version
+# 調査・計測の CLI（src/Nextype.Core.DevTools。Windows 専用のものは src/Nextype.Windows.DevTools）
+dotnet run --project src/Nextype.Core.DevTools -- --eval # 品質テスト（正解率と外れた例）
+dotnet run --project src/Nextype.Core.DevTools -- --repro kyouhagoogle enter # 打ったときの表示と確定結果
+dotnet run --project src/Nextype.Core.DevTools -- --repro 26niti space --learn "niti → （日）" # 先に学習させてから打つ
+dotnet run --project src/Nextype.Core.DevTools -- --explain konnichiwa hello # 1文字ずつの判定理由
+dotnet run --project src/Nextype.Core.DevTools -- --segments kyouhagoogle # 単位と英日区間分け
+dotnet run --project src/Nextype.Core.DevTools -- --expect src/Nextype.Core.DevTools/data/issue-cases.tsv out.json # 報告された誤変換
+dotnet run --project src/Nextype.Core.DevTools -- --version
 
 # 辞書を変更したとき (dictionaries/tables/ は check-dictionaries.ts、dictionaries/words/ は WordDictionaryTests が検査する)
 node tools/check-dictionaries.ts
-dotnet test --project src/Meltype.Core.Tests --filter-class '*WordDictionaryTests'
+dotnet test --project src/Nextype.Core.Tests --filter-class '*WordDictionaryTests'
 ```
 
-`--repro`・`--perf`・`--accuracy` など打って変換するコマンドは `mozc_server` を使う。`node tools/fetch-mozc.ts` で取得するか、環境変数 `MELTYPE_MOZC` で指定する。`mozc.patch`・`MOZC_COMMIT` を変えたときと、`dictionaries/words/` の変更を手元の Mozc の変換で確かめるとき (`dictionaries/words/` の変更は公開版の `mozc_server` (`mozc.data`) には入っていない) は、`native/mozc/build-mozc.sh` でビルドしたものを指定する。判定だけで打つならコマンドの前に `--judge-only` を付ける。`--repro` は、`MELTYPE_ZENZAI_SERVER` (llama-server) と `MELTYPE_ZENZAI_MODEL` (zenz の .gguf) も指定すると、Zenzai も使って打った結果を `zenzai` に出力する。どちらもリリースに同梱の `zenzai/` にある。
+`--repro`・`--perf`・`--accuracy` など打って変換するコマンドは `mozc_server` を使う。`node tools/fetch-mozc.ts` で取得するか、環境変数 `MELTYPE_MOZC` で指定する。`mozc.patch`・`MOZC_COMMIT` を変えたときと、`dictionaries/words/` の変更を手元の Mozc の変換で確かめるとき (`dictionaries/words/` の変更は公開版の `mozc_server` (`mozc.data`) には入っていない) は、`native/mozc/build-mozc.sh` でビルドしたものを指定する。判定だけで打つならコマンドの前に `--judge-only` を付ける。`--repro` は、`NEXTYPE_ZENZAI_SERVER` (llama-server) と `NEXTYPE_ZENZAI_MODEL` (zenz の .gguf) も指定すると、Zenzai も使って打った結果を `zenzai` に出力する。どちらもリリースに同梱の `zenzai/` にある。
 
-その他のフラグ（`--perf`・`--accuracy`・`--henkan` など）は `src/Meltype.Core.DevTools/Program.cs` のコメントを参照する。
+その他のフラグ（`--perf`・`--accuracy`・`--henkan` など）は `src/Nextype.Core.DevTools/Program.cs` のコメントを参照する。
 
 変更の前と後の比較:
 
-- 性能: main とブランチで `--perf` を交互に 2 回ずつ動かし、`--perf-compare` の表を PR に貼る ([src/Meltype.Core.DevTools/PERFORMANCE.md](src/Meltype.Core.DevTools/PERFORMANCE.md))
+- 性能: main とブランチで `--perf` を交互に 2 回ずつ動かし、`--perf-compare` の表を PR に貼る ([src/Nextype.Core.DevTools/PERFORMANCE.md](src/Nextype.Core.DevTools/PERFORMANCE.md))
 - 精度: チェック「精度の比較」が、品質テスト・`issue-cases.tsv` の例 (Mozc で変換)・よく使う語の判定を `--accuracy` で main と比べる。手元での比べ方は [docs/dev/DEVELOPMENT.md](docs/dev/DEVELOPMENT.md#精度の比較)
 
 ## 作業前の準備
@@ -157,12 +157,12 @@ pnpm run format
 pnpm run typecheck
 
 # 静的解析（CI は警告が 1 件でもあれば失敗する。EnableWindowsTargeting で Linux / macOS でも Windows 版を検査できる）
-dotnet build Meltype.sln -c Release -p:AnalysisLevel=latest-recommended -p:TreatWarningsAsErrors=true -p:EnableWindowsTargeting=true
+dotnet build Nextype.sln -c Release -p:AnalysisLevel=latest-recommended -p:TreatWarningsAsErrors=true -p:EnableWindowsTargeting=true
 
 # ソースファイルの先頭のライセンス・著作権の表記
 node tools/check-license-headers.ts
 
-# Meltype IME の impl (native/tip/impl・Rust) を変更したとき。Linux でも Windows のターゲットを検査できる (CI は lint.yml の rust)
+# Nextype IME の impl (native/tip/impl・Rust) を変更したとき。Linux でも Windows のターゲットを検査できる (CI は lint.yml の rust)
 # Rust の版 (rust-toolchain.toml) とビルドの設定 (.cargo/config.toml) は作業ディレクトリから探すので、そのフォルダーで実行する
 cd native/tip/impl && cargo fmt && cargo clippy --all-targets --target x86_64-pc-windows-msvc -- -D warnings && cargo test
 ```
@@ -179,7 +179,7 @@ cd native/tip/impl && cargo fmt && cargo clippy --all-targets --target x86_64-pc
 
 CI は、前提 (署名の鍵などのシークレット) が無くて手順を実行できないときも、手順をスキップせずに失敗にする。
 
-PR では、CI が `src/Meltype.Core.Tests`・`src/Meltype.Windows.Tests` のテスト、チェック「報告の再現」、チェック「精度の比較」を実行する。「精度の比較」は Core 等を変更した PR とマージキューで、精度の例 (`--accuracy`) を統合結果のベースと比較し、期待のある例が新しく外れたら失敗にする。変更調査や必要な辞書検査の失敗も必須チェックを失敗にする。結果が変わった例は Summary に出力し、全件は Artifacts の `accuracy` の `changes.tsv` にある。
+PR では、CI が `src/Nextype.Core.Tests`・`src/Nextype.Windows.Tests` のテスト、チェック「報告の再現」、チェック「精度の比較」を実行する。「精度の比較」は Core 等を変更した PR とマージキューで、精度の例 (`--accuracy`) を統合結果のベースと比較し、期待のある例が新しく外れたら失敗にする。変更調査や必要な辞書検査の失敗も必須チェックを失敗にする。結果が変わった例は Summary に出力し、全件は Artifacts の `accuracy` の `changes.tsv` にある。
 
 Windows の必須チェック `test` はダミー配布物でのインストール・更新・アンインストールと登録用スクリプトも、PR・マージキューで確かめる。
 
@@ -197,7 +197,7 @@ Windows の必須チェック `test` はダミー配布物でのインストー�
 - 報告された例
 - 偽陽性になりそうな似た入力（`midi` を英語にする修正 (#1122) に対して `midika` → `身近` (#1179) など）
 
-報告された例は `src/Meltype.Core.DevTools/data/issue-cases.tsv` にも `打ったもの<Tab>期待する結果` の形で追加する。
+報告された例は `src/Nextype.Core.DevTools/data/issue-cases.tsv` にも `打ったもの<Tab>期待する結果` の形で追加する。
 
 今の実装で満たせない期待はテストにしない。残すならコメントに書く。
 
@@ -241,8 +241,8 @@ Windows の必須チェック `test` はダミー配布物でのインストー�
 配布用のパッケージを作成する・Windows にインストールして検証するときは [docs/dev/DEVELOPMENT.md](docs/dev/DEVELOPMENT.md) を読む。
 機能を追加するか判断するときは [CONTRIBUTING.md](CONTRIBUTING.md) の「運営の方針」、PR を出すときは「Pull Request を送る場合」を読む。
 画面・Web サイト・画像の色を変更するときは、先に [docs/dev/VISUAL_DESIGN.md](docs/dev/VISUAL_DESIGN.md) を読み、変更した色を同じ PR で更新する。
-`native/tip/`・`src/Meltype.Windows/Tip/` を変更するときは、先に [docs/dev/TSF_DESIGN.md](docs/dev/TSF_DESIGN.md) を読む。
-コード入力 (`src/Meltype.Core/Ime/LineContext.cs`・`src/Meltype.Core/Libraries/CodeText/`・`CodeLines` のコードの行の判定) を変更するときは、先に [docs/dev/CODE_INPUT.md](docs/dev/CODE_INPUT.md) を読み、変更した仕様を同じ PR で更新する。
+`native/tip/`・`src/Nextype.Windows/Tip/` を変更するときは、先に [docs/dev/TSF_DESIGN.md](docs/dev/TSF_DESIGN.md) を読む。
+コード入力 (`src/Nextype.Core/Ime/LineContext.cs`・`src/Nextype.Core/Libraries/CodeText/`・`CodeLines` のコードの行の判定) を変更するときは、先に [docs/dev/CODE_INPUT.md](docs/dev/CODE_INPUT.md) を読み、変更した仕様を同じ PR で更新する。
 テキスト入力の開始・終了で入力モードを変える処理 (ゲームのチャット欄の判定・入力欄ごとのモード・アプリに通した Esc で英数に戻す処理) を変更するときは、先に [docs/dev/TEXT_ENTRY.md](docs/dev/TEXT_ENTRY.md) を読み、変更した仕様を同じ PR で更新する。
 
 ## AGENTS.md の書き方

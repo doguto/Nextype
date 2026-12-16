@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Meltype Contributors
 
-//! Meltype.exe の応答 (ImeOutput・SessionResult.ToJson)。
+//! Nextype.exe の応答 (ImeOutput・SessionResult.ToJson)。
 //! FrontProtocolTests が、本体の出す項目とこのファイルの pub のフィールド名を突き合わせる。
 
 use serde::{Deserialize, Deserializer};
@@ -9,15 +9,15 @@ use serde::{Deserialize, Deserializer};
 use crate::keys::Modifiers;
 use crate::text::Wide;
 
-/// Meltype.exe の応答。
+/// Nextype.exe の応答。
 pub enum Response {
     Output(Box<Output>),
-    /// この impl は Meltype.exe と別ビルド (stub に差し替えを求める)
+    /// この impl は Nextype.exe と別ビルド (stub に差し替えを求める)
     Stale,
 }
 
 impl Response {
-    /// 読めなければ None (版の違う Meltype.exe・パースできない要求への `{"active":false}`)
+    /// 読めなければ None (版の違う Nextype.exe・パースできない要求への `{"active":false}`)
     pub fn parse(json: &[u8]) -> Option<Self> {
         #[derive(Deserialize)]
         struct Stale {
@@ -49,13 +49,13 @@ pub fn parse_generation(json: &[u8]) -> Option<i64> {
 pub struct Output {
     pub state: State,
     pub result: Outcome,
-    /// Meltype.exe の設定「スムーズカーソル」。TipServer が足す
+    /// Nextype.exe の設定「スムーズカーソル」。TipServer が足す
     #[serde(default)]
     pub smooth_caret: bool,
 }
 
 /// ImeState。revision は読まない (要求と応答は 1 本のパイプで同期に 1 往復するので、古い状態が後から届かない)。
-/// modeIndicatorMs は Meltype.exe (TipServer) が使う
+/// modeIndicatorMs は Nextype.exe (TipServer) が使う
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct State {
@@ -71,7 +71,7 @@ pub enum LanguageMode {
     Alphanumeric,
 }
 
-/// ImeCapture。altKeys・keyReleases は Meltype.exe (TipServer) が使う
+/// ImeCapture。altKeys・keyReleases は Nextype.exe (TipServer) が使う
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Capture {
@@ -98,7 +98,7 @@ pub struct Outcome {
     pub view: Option<View>,
 }
 
-/// TextEdit。insertByPaste はキーを送って入れるフロント (Meltype キーボード) だけが使う
+/// TextEdit。insertByPaste はキーを送って入れるフロント (Nextype キーボード) だけが使う
 #[derive(Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct Commit {
@@ -121,7 +121,7 @@ pub struct View {
     pub hint: Wide,
     pub spelling_suggestion: Option<Wide>,
     pub typed_keys: Option<Wide>,
-    /// Meltype.exe の設定「候補の文字の大きさ」「候補のフォント」。TipServer が Meltype IME への応答にだけ足す
+    /// Nextype.exe の設定「候補の文字の大きさ」「候補のフォント」。TipServer が Nextype IME への応答にだけ足す
     #[serde(default)]
     pub candidate_scale_percent: Option<u32>,
     #[serde(default)]

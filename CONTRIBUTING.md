@@ -243,7 +243,7 @@ Pull Request を作ると、変わったものに合わせて次のチェック�
 |---|---|---|
 | test | いつも | Windows 版のテスト、ダミー配布物のインストール・更新・アンインストール |
 | core | いつも | 判定・変換のコアのテスト |
-| mac / linux / tui | その OS 向けのコード (`mac/`・`linux/`・`tui/`・`src/Meltype.Core.CApi/` など) が変わったとき | その OS 向けのビルドとテスト |
+| mac / linux / tui | その OS 向けのコード (`mac/`・`linux/`・`tui/`・`src/Nextype.Core.CApi/` など) が変わったとき | その OS 向けのビルドとテスト |
 | web | `web/`・`docs/` が変わったとき | Web のテスト |
 | 辞書の形式 | `dictionaries/` または `tools/` が変わったとき | 辞書の形式 |
 | 精度の比較 | いつも (関連する変更があるとき精度を計測) | PR・マージキューの統合結果とそのベースの判定・変換精度 |

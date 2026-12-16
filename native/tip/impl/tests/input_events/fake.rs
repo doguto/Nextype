@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Meltype Contributors
 
-//! Meltype.exe の代わり。
+//! Nextype.exe の代わり。
 
 use super::*;
 
-/// 偽の Meltype.exe が受け取った出来事と、返す応答の決め方
+/// 偽の Nextype.exe が受け取った出来事と、返す応答の決め方
 #[derive(Default)]
 pub(crate) struct Fake {
     pub(crate) toggle_requests: usize,
-    /// Meltype.exe が受け持つか (一時停止していないか)
+    /// Nextype.exe が受け持つか (一時停止していないか)
     pub(crate) handles_input: bool,
     pub(crate) revision: i64,
     pub(crate) caret_events: Vec<Value>,
@@ -90,7 +90,7 @@ pub(crate) fn respond(fake: &Shared, request: &str) -> String {
     .to_string()
 }
 
-/// Meltype.exe のパイプ (\\.\pipe\Meltype.Tip.<SID>) とは別の名前にして、Meltype.exe が動いていても流せるようにする
+/// Nextype.exe のパイプ (\\.\pipe\Nextype.Tip.<SID>) とは別の名前にして、Nextype.exe が動いていても流せるようにする
 pub(crate) fn pipe_name() -> String {
     format!(r"\\.\pipe\Nextype.Tip.test.{}", std::process::id())
 }

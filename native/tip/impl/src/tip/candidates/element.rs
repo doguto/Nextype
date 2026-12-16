@@ -45,7 +45,7 @@ impl ITfUIElement_Impl for Element_Impl {
     }
 
     fn IsShown(&self) -> Result<BOOL> {
-        guard::com(|| Ok(self.with(|_, s| s.drawer == Drawer::Meltype).unwrap_or(false).into()))
+        guard::com(|| Ok(self.with(|_, s| s.drawer == Drawer::Nextype).unwrap_or(false).into()))
     }
 }
 
@@ -96,7 +96,7 @@ impl ITfCandidateListUIElement_Impl for Element_Impl {
         })
     }
 
-    /// ページの区切りは Meltype が決める
+    /// ページの区切りは Nextype が決める
     fn SetPageIndex(&self, _: *const u32, _: u32) -> Result<()> {
         guard::com(|| Err(E_NOTIMPL.into()))
     }

@@ -5,13 +5,13 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>ja</string>
     <key>CFBundleExecutable</key>
-    <string>MeltypeInstaller</string>
+    <string>NextypeInstaller</string>
     <key>CFBundleIconFile</key>
     <string>Installer.icns</string>
     <key>CFBundleIdentifier</key>
-    <string>io.github.yksr-melt.Meltype.Installer</string>
+    <string>io.github.yksr-melt.Nextype.Installer</string>
     <key>CFBundleName</key>
-    <string>Install Meltype</string>
+    <string>Install Nextype</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>

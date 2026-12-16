@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Meltype Contributors
 
 //! TSF に渡すテキストサービスの COM オブジェクト。起動している間の Ime に渡すだけで、自分では状態を持たない。
-//! stub (MeltypeTip.dll) が ITfTextInputProcessorEx・ITfDisplayAttributeProvider を委譲し、それ以外のインターフェース (ITfFnConfigure など) は
+//! stub (NextypeTip.dll) が ITfTextInputProcessorEx・ITfDisplayAttributeProvider を委譲し、それ以外のインターフェース (ITfFnConfigure など) は
 //! stub の QueryInterface がこのオブジェクトのものを返す。シンクはこのオブジェクトを TSF に直接渡す。
 
 use std::cell::RefCell;
@@ -45,7 +45,7 @@ pub struct TextService(Affine<Inner>);
 
 struct Inner {
     stub: HWND,
-    /// Meltype.exe のパイプの名前
+    /// Nextype.exe のパイプの名前
     endpoint: HSTRING,
     /// ActivateEx から Deactivate まで。Windows は、一度終えた IME を同じオブジェクトのまま起動し直すことがあり、起動ごとに作り直す
     ime: RefCell<Option<Rc<Ime>>>,
@@ -245,7 +245,7 @@ impl ITfTextEditSink_Impl for TextService_Impl {
 }
 
 /// 設定画面。IME を一覧するアプリなどが、IME を起動せずにこのオブジェクトを CoCreateInstance で作って呼ぶ。
-/// 言語バーの右クリックと同じく Meltype.exe に開かせる。Meltype.exe が受け付けなければ失敗を返す (呼んだ側が代わりの画面を出せる)
+/// 言語バーの右クリックと同じく Nextype.exe に開かせる。Nextype.exe が受け付けなければ失敗を返す (呼んだ側が代わりの画面を出せる)
 impl ITfFnConfigure_Impl for TextService_Impl {
     fn Show(&self, _: HWND, _: u16, _: *const GUID) -> Result<()> {
         guard::com(|| {
@@ -261,5 +261,5 @@ impl ITfFunction_Impl for TextService_Impl {
     }
 }
 
-/// 設定画面を開く要求の応答を待つ時間。Meltype.exe は開くのを待たずに応答する
+/// 設定画面を開く要求の応答を待つ時間。Nextype.exe は開くのを待たずに応答する
 const SETTINGS_TIMEOUT: std::time::Duration = std::time::Duration::from_millis(800);

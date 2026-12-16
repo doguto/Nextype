@@ -3,7 +3,7 @@
 # Copyright (C) 2026 Meltype Contributors
 """Test the packaged IBus engine with real GI, NativeAOT and Mozc.
 
-python3 linux/tests/test_integration.py linux/build/Meltype-linux
+python3 linux/tests/test_integration.py linux/build/Nextype-linux
 Requires python3-gi and gir1.2-ibus-1.0. Outputs go to a synthetic client;
 daemon event delivery and desktop IME registration are outside this test.
 All settings and learning data are temporary.
@@ -31,22 +31,22 @@ class IntegrationTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.data = tempfile.TemporaryDirectory(prefix="meltype-ibus-integration-")
+        cls.data = tempfile.TemporaryDirectory(prefix="nextype-ibus-integration-")
         cls.addClassCleanup(cls.data.cleanup)
-        os.environ["MELTYPE_DATA_DIR"] = cls.data.name
+        os.environ["NEXTYPE_DATA_DIR"] = cls.data.name
         (Path(cls.data.name) / "config.json").write_text(json.dumps({
             "SpaceAroundEnglish": True, "LiveConversion": False, "SigilWordsDirect": False,
             "ModeIndicator": "OnSwitchAndFocus", "AltKeysSwitchKeyboard": True, "SettingsVersion": 10}),
             encoding="utf-8")
         loader = importlib.machinery.SourceFileLoader(
-            "meltype_integration_product", str(cls.package / "ibus-engine-meltype"))
+            "nextype_integration_product", str(cls.package / "ibus-engine-nextype"))
         spec = importlib.util.spec_from_loader(loader.name, loader)
         cls.product = importlib.util.module_from_spec(spec)
         loader.exec_module(cls.product)
         IBus.init()
 
-        class ClientEngine(cls.product.MeltypeEngine):
-            __gtype_name__ = "MeltypeIntegrationClientEngine"
+        class ClientEngine(cls.product.NextypeEngine):
+            __gtype_name__ = "NextypeIntegrationClientEngine"
 
             def __init__(self):
                 self.document = ""
@@ -139,7 +139,7 @@ class IntegrationTests(unittest.TestCase):
         self.addCleanup(self.engine.destroy)
 
     def reset_host(self):
-        self.product._lib.meltype_ime_destroy(self.product._host)
+        self.product._lib.nextype_ime_destroy(self.product._host)
         self.product._host = None
 
     def scalar(self, text, state=0):

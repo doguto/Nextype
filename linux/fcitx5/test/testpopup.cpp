@@ -23,7 +23,7 @@ namespace {
 class SettingsFixture {
 public:
     bool create(bool manual, const std::string &guideSetting) {
-        char path[] = "/tmp/meltype-popup-XXXXXX";
+        char path[] = "/tmp/nextype-popup-XXXXXX";
         const auto *created = mkdtemp(path);
         if (!created) return false;
         directory_ = created;
@@ -31,7 +31,7 @@ public:
         config << R"({"SettingsVersion":5,"DetectionLevel":")"
                << (manual ? "Manual" : "Balanced")
                << R"(","InputStyle":"Romaji","LiveConversion":false,"LearningEnabled":false,"PredictiveCandidates":false,"TabConversion":true,"SpaceAroundEnglish":false)" << guideSetting << '}';
-        return config.good() && setenv("MELTYPE_DATA_DIR", directory_.c_str(), 1) == 0;
+        return config.good() && setenv("NEXTYPE_DATA_DIR", directory_.c_str(), 1) == 0;
     }
 
     ~SettingsFixture() {
@@ -68,7 +68,7 @@ bool manualProposal(Instance *instance, AddonInstance *frontend) {
     auto flags = ic->capabilityFlags();
     flags |= CapabilityFlag::Preedit;
     ic->setCapabilityFlags(flags);
-    instance->setCurrentInputMethod(ic, "meltype", true);
+    instance->setCurrentInputMethod(ic, "nextype", true);
     type(frontend, uuid, "google");
     if (!expect(ic->inputPanel().clientPreedit().toString() == "ごおgぇ", "手動判定では勝手に英字へ変えない")) return false;
     const auto hint = ic->inputPanel().auxDown().toString();
@@ -91,7 +91,7 @@ bool compositionGuides(Instance *instance, AddonInstance *frontend, bool showGui
     const auto uuid = frontend->call<ITestFrontend::createInputContext>("testapp");
     auto *ic = instance->inputContextManager().findByUUID(uuid);
     if (!expect(ic != nullptr, "通常入力の入力欄を作れる")) return false;
-    instance->setCurrentInputMethod(ic, "meltype", true);
+    instance->setCurrentInputMethod(ic, "nextype", true);
     type(frontend, uuid, "nihongo");
     if (!expect(ic->inputPanel().preedit().toString() == "にほんご", "ガイド設定によらず入力文字を表示する")) return false;
     const auto typingHint = ic->inputPanel().auxDown().toString();
@@ -122,12 +122,12 @@ bool verticalCandidates(Instance *instance, AddonInstance *frontend) {
     auto flags = ic->capabilityFlags();
     flags |= CapabilityFlag::Preedit;
     ic->setCapabilityFlags(flags);
-    instance->setCurrentInputMethod(ic, "meltype", true);
+    instance->setCurrentInputMethod(ic, "nextype", true);
     type(frontend, uuid, "kawa");
     press(frontend, uuid, "space");
     const auto list = ic->inputPanel().candidateList();
     if (!expect(list && list->size() > 1, "変換候補を表示する")) return false;
-    if (!expect(list->layoutHint() == CandidateLayoutHint::Vertical, "全体設定と独立にMeltypeの候補を縦表示にする")) return false;
+    if (!expect(list->layoutHint() == CandidateLayoutHint::Vertical, "全体設定と独立にNextypeの候補を縦表示にする")) return false;
     const auto selected = ic->inputPanel().clientPreedit().toString();
     if (!expect(!selected.empty(), "入力欄内の未確定文字を表示する")) return false;
     frontend->call<ITestFrontend::pushCommitExpectation>(selected);
@@ -142,7 +142,7 @@ bool spellingProposal(Instance *instance, AddonInstance *frontend) {
     const auto uuid = frontend->call<ITestFrontend::createInputContext>("testapp");
     auto *ic = instance->inputContextManager().findByUUID(uuid);
     if (!expect(ic != nullptr, "訂正提案の入力欄を作れる")) return false;
-    instance->setCurrentInputMethod(ic, "meltype", true);
+    instance->setCurrentInputMethod(ic, "nextype", true);
     type(frontend, uuid, "buresureddo");
     if (!expect(ic->inputPanel().preedit().toString() == "ぶれすれっど", "訂正前の文字を表示する")) return false;
     if (!expect(ic->inputPanel().auxDown().toString() == "buresureddo　もしかして: ブレスレット　<Tab>で修正", "実際の辞書の訂正提案だけを表示する: " + ic->inputPanel().auxDown().toString())) return false;
@@ -167,11 +167,11 @@ int main(int argc, char *args[]) {
     // Native の初期化より前に、実際のユーザー設定から隔離する。
     SettingsFixture settings;
     if (!expect(settings.create(mode == "manual", guideSetting), "テスト専用の設定を作れる")) return 1;
-    setupTestingEnvironment(FCITX5_MELTYPE_BINARY_DIR,
-        {FCITX5_MELTYPE_BINARY_DIR, FCITX5_SYSTEM_ADDON_DIR}, {"test"});
+    setupTestingEnvironment(FCITX5_NEXTYPE_BINARY_DIR,
+        {FCITX5_NEXTYPE_BINARY_DIR, FCITX5_SYSTEM_ADDON_DIR}, {"test"});
     char arg0[] = "testpopup";
     char arg1[] = "--disable=all";
-    char arg2[] = "--enable=testfrontend,testui,testim,meltype";
+    char arg2[] = "--enable=testfrontend,testui,testim,nextype";
     char *argv[] = {arg0, arg1, arg2};
     Instance instance(FCITX_ARRAY_SIZE(argv), argv);
     instance.addonManager().registerDefaultLoader(nullptr);
@@ -180,11 +180,11 @@ int main(int argc, char *args[]) {
     int result = 1;
     dispatcher.schedule([&]() {
         auto *frontend = instance.addonManager().addon("testfrontend");
-        if (frontend && instance.addonManager().addon("meltype", true)) {
+        if (frontend && instance.addonManager().addon("nextype", true)) {
             auto group = instance.inputMethodManager().currentGroup();
             group.inputMethodList().clear();
             group.inputMethodList().push_back(InputMethodGroupItem("keyboard-us"));
-            group.inputMethodList().push_back(InputMethodGroupItem("meltype"));
+            group.inputMethodList().push_back(InputMethodGroupItem("nextype"));
             group.setDefaultInputMethod("");
             instance.inputMethodManager().setGroup(group);
             bool ok = guideTest ? compositionGuides(&instance, frontend, true)

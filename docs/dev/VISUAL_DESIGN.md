@@ -1,6 +1,6 @@
 # 見た目の色
 
-Meltype の色は、ロゴ (`web/public/favicon.svg`) の水色 `#3AAEE8` とピンク `#FF8AB4` を基にしたパステルの配色にする。
+Nextype の色は、ロゴ (`web/public/favicon.svg`) の水色 `#3AAEE8` とピンク `#FF8AB4` を基にしたパステルの配色にする。
 
 色は画面・Web サイト・画像ごとにリテラルで持つ。
 

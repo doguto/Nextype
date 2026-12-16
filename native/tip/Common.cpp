@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Meltype Contributors
 //
-// stub (MeltypeTip.dll) のログ。impl のログは impl\src\tip\module.rs (同じファイルに書く)。
+// stub (NextypeTip.dll) のログ。impl のログは impl\src\tip\module.rs (同じファイルに書く)。
 
 #include <strsafe.h>
 
@@ -9,7 +9,7 @@
 
 #include "Globals.h"
 
-namespace meltype {
+namespace nextype {
 
 HINSTANCE g_module = nullptr;
 
@@ -43,7 +43,7 @@ void TipLog(const wchar_t* format, ...) {
     if (enabled < 0 && !SelfIsMediumOrLower()) enabled = 0;
     if (enabled < 0) {
         wchar_t value[8] = {};
-        enabled = GetEnvironmentVariableW(L"MELTYPE_TIP_LOG", value, 8) > 0 && value[0] == L'1' ? 1 : 0;
+        enabled = GetEnvironmentVariableW(L"NEXTYPE_TIP_LOG", value, 8) > 0 && value[0] == L'1' ? 1 : 0;
         // 環境変数が無ければ、データフォルダーに tip-log という空のファイルがあるときだけ
         if (!enabled) {
             wchar_t path[MAX_PATH] = {};
@@ -78,4 +78,4 @@ void TipLog(const wchar_t* format, ...) {
     CloseHandle(file);
 }
 
-}  // namespace meltype
+}  // namespace nextype

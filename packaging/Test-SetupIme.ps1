@@ -1,11 +1,11 @@
 ﻿# SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Meltype Contributors
 
-# setup-ime.ps1 が、meltype-ime.ps1 の結果を終了コードで返すか (setup.exe は、登録済みの Nextype IME を更新できなければ本体を入れ替えない)。
-# meltype-ime.ps1 は、引数と結果を確かめるダミーにする。
+# setup-ime.ps1 が、nextype-ime.ps1 の結果を終了コードで返すか (setup.exe は、登録済みの Nextype IME を更新できなければ本体を入れ替えない)。
+# nextype-ime.ps1 は、引数と結果を確かめるダミーにする。
 
 $ErrorActionPreference = 'Stop'
-$testRoot = Join-Path ([IO.Path]::GetTempPath()) ('meltype-setup-test-' + [guid]::NewGuid())
+$testRoot = Join-Path ([IO.Path]::GetTempPath()) ('nextype-setup-test-' + [guid]::NewGuid())
 $fixture = Join-Path $testRoot "app with spaces and 'quotes'"
 $originalTemp = $env:TEMP
 $powershell = Join-Path ([Environment]::GetFolderPath('Windows')) 'System32\WindowsPowerShell\v1.0\powershell.exe'
@@ -13,7 +13,7 @@ New-Item -ItemType Directory -Path $fixture -Force | Out-Null
 try {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'setup-ime.ps1') -Destination $fixture
     $env:TEMP = $testRoot
-    $helper = Join-Path $fixture 'meltype-ime.ps1'
+    $helper = Join-Path $fixture 'nextype-ime.ps1'
     $log = Join-Path $testRoot 'Nextype-setup-ime.log'
     $source = Join-Path $fixture 'tip'
     foreach ($case in @(
@@ -67,8 +67,8 @@ function Uninstall-NextypeIme([switch]$Explain) {
 
     & {
         # 実際のユーザー設定も UAC も触らず、PC 全体の登録を外す経路だけを確かめる。
-        $sourceHelper = Join-Path $fixture 'meltype-ime.ps1'
-        Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'meltype-ime.ps1') -Destination $sourceHelper
+        $sourceHelper = Join-Path $fixture 'nextype-ime.ps1'
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'nextype-ime.ps1') -Destination $sourceHelper
         . $sourceHelper
         function Remove-NextypeImeFromLanguageList { }
         function Remove-Item { }
@@ -96,7 +96,7 @@ finally {
     $resolvedRoot = [IO.Path]::GetFullPath($testRoot)
     $tempRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())
     if (-not $resolvedRoot.StartsWith($tempRoot, [StringComparison]::OrdinalIgnoreCase) -or
-        [IO.Path]::GetFileName($resolvedRoot) -notlike 'meltype-setup-test-*') {
+        [IO.Path]::GetFileName($resolvedRoot) -notlike 'nextype-setup-test-*') {
         throw 'Refusing to remove an unexpected test directory'
     }
     Remove-Item -LiteralPath $resolvedRoot -Recurse -Force

@@ -94,7 +94,7 @@ pub(crate) struct Service {
 
 impl Service {
     pub(crate) fn create(pipe: &str) -> Service {
-        let processor = meltype_tip::create_with_pipe(pipe);
+        let processor = nextype_tip::create_with_pipe(pipe);
         Service { keys: processor.cast().unwrap(), documents: processor.cast().unwrap(), thread: processor.cast().unwrap(), processor }
     }
 

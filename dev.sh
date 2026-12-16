@@ -59,23 +59,35 @@ case "${1:-}" in
 esac
 
 [[ $'\n'$(dotnet --list-sdks 2>/dev/null) == *$'\n'11.* ]] || die ".NET 11 SDK が要ります: https://dotnet.microsoft.com/download"
-command -v node >/dev/null || die "Node.js 24 以上が要ります: https://nodejs.org"
 command -v cargo >/dev/null || die "rustup が要ります: https://rustup.rs"
 nextoken=${NEXTOKEN:-../Nextoken/publish/nextoken.exe}
 [ -f "$nextoken" ] || die "予測エンジンがありません: $nextoken (Nextoken で ./setup.sh を実行してください)"
 
-dotnet publish src/Meltype.Windows -c Release -o "$app"
-# 設定アプリは Nextype.exe の隣に置く。手元で使うだけなので、ビルドの遅い NativeAOT にしない
-dotnet publish src/Meltype.Settings -c Release -r win-x64 --no-self-contained -p:PublishAot=false -o "$app"
+# 漢字変換 (mozc_server)。本家のリリースにはまだ入っていないので、本家の CI が main からビルドしたものを取ってくる。
+# 自分でビルドするなら native/mozc/Build-Mozc.ps1 (1 時間ほどかかる)。どちらも同じ場所に置く
+mozc=native/mozc/bin
+if [ ! -f "$mozc/mozc_server.exe" ]; then
+  command -v gh >/dev/null || die "漢字変換エンジンを取ってくるのに GitHub CLI が要ります: winget install GitHub.cli を実行し、端末を開き直して gh auth login でログインしてください"
+  gh auth status >/dev/null 2>&1 || die "GitHub CLI にログインしてください: gh auth login"
+  # 本家以外のリポジトリの同じ名前のブランチは除く
+  run=$(gh api 'repos/meltype/Meltype/actions/artifacts?name=mozc-helper&per_page=100' \
+    --jq '[.artifacts[] | select(.expired == false and .workflow_run.head_branch == "main" and .workflow_run.head_repository_id == .workflow_run.repository_id)][0].workflow_run.id // empty')
+  [ -n "$run" ] || die "本家の CI に、取ってこられる漢字変換エンジンがありません (置いてあるのは 7 日間だけ)。native/mozc/Build-Mozc.ps1 でビルドしてください"
+  echo "漢字変換エンジンを取得: https://github.com/meltype/Meltype/actions/runs/$run"
+  gh run download "$run" --repo meltype/Meltype --name mozc-helper --dir "$mozc"
+  [ -f "$mozc/mozc_server.exe" ] || die "取ってきたものに mozc_server.exe がありません: $mozc"
+fi
 
-# 漢字変換 (mozc_server) は本家のリリースから取ってくる
-node tools/fetch-mozc.ts
+dotnet publish src/Nextype.Windows -c Release -o "$app"
+# 設定アプリは Nextype.exe の隣に置く。手元で使うだけなので、ビルドの遅い NativeAOT にしない
+dotnet publish src/Nextype.Settings -c Release -r win-x64 --no-self-contained -p:PublishAot=false -o "$app"
+
 mkdir -p "$app/mozc"
-cp "native/mozc/bin/release/$(tr -d '\r\n' < native/mozc/MOZC_RELEASE)/windows/"* "$app/mozc/"
+find "$mozc" -maxdepth 1 -type f -exec cp {} "$app/mozc/" \;
 
 # アプリに読み込まれる DLL。毎回コンパイルし直すと遅いので、ソースが変わったときだけ
 tip=native/tip/bin
-if [ ! -f "$tip/x86/MeltypeTipImpl.dll.sha256" ] || [ -n "$(find native/tip \( -path native/tip/bin -o -path native/tip/obj -o -path native/tip/impl/target \) -prune -o -type f -newer "$tip/x86/MeltypeTipImpl.dll.sha256" -print)" ]; then
+if [ ! -f "$tip/x86/NextypeTipImpl.dll.sha256" ] || [ -n "$(find native/tip \( -path native/tip/bin -o -path native/tip/obj -o -path native/tip/impl/target \) -prune -o -type f -newer "$tip/x86/NextypeTipImpl.dll.sha256" -print)" ]; then
   ps1 -Command "& '.\\native\\tip\\build.ps1' -Architectures x64,x86; exit \$LASTEXITCODE"
 fi
 for arch in x64 x86; do
@@ -83,12 +95,12 @@ for arch in x64 x86; do
   cp "$tip/$arch/"*.dll "$tip/$arch/"*.sha256 "$app/tip/$arch/"
 done
 cp native/tip/Register-Tip.ps1 "$app/tip/"
-cp packaging/setup-ime.ps1 packaging/meltype-ime.ps1 "$app/"
+cp packaging/setup-ime.ps1 packaging/nextype-ime.ps1 "$app/"
 
 mkdir -p "$data"
 if [ ! -f "$data/config.json" ]; then
   # 版が無いと、古い設定として読み替えられる
-  version=$(sed -n 's/.*const int CurrentVersion = \([0-9]*\);.*/\1/p' src/Meltype.Core/Config/Settings.cs)
+  version=$(sed -n 's/.*const int CurrentVersion = \([0-9]*\);.*/\1/p' src/Nextype.Core/Config/Settings.cs)
   # Zenzai は llama-server を別に用意しないと動かないので OFF にする
   cat > "$data/config.json" <<JSON
 {

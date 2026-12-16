@@ -345,7 +345,7 @@ fn read_property(cookie: u32, property: &ITfReadOnlyProperty, range: &ITfRange) 
 /// 入力欄が開いたときに非同期の編集セッションで読むと、それが終わるまでキーが届かなくなるアプリがあるので、キーの編集セッションの中で読む。
 /// 種類は 2 か所にある: Windows が持つもの (SetInputScope などで決めたもの) と、アプリが自分で知らせるもの (自前で TSF に対応したアプリ。ブラウザーなど)。
 /// 問い合わせ自体ができないとき (対応していないアプリ・選択が無い) は、種類を決めていない入力欄と同じにする
-/// (止めると、そのアプリでは Meltype IME がまったく使えなくなるため)
+/// (止めると、そのアプリでは Nextype IME がまったく使えなくなるため)
 pub fn read_scope(cookie: u32, context: &ITfContext) -> Scope {
     let windows_property = unsafe { context.GetProperty(&PROP_INPUTSCOPE) }.ok().and_then(|p| p.cast::<ITfReadOnlyProperty>().ok());
     let app_property = unsafe { context.GetAppProperty(&PROP_INPUTSCOPE) }.ok();
@@ -374,7 +374,7 @@ pub fn read_scope(cookie: u32, context: &ITfContext) -> Scope {
 }
 
 /// 確定した文字のうち、anchor (変換中の文字かキャレット) より前の 4000 文字と後ろの 20 文字。
-/// 前を 4000 文字読むのは、コードエディターで複数行のコメント・文字列の中かを見分けるため (コードでなければ Meltype.exe が 20 文字にする)
+/// 前を 4000 文字読むのは、コードエディターで複数行のコメント・文字列の中かを見分けるため (コードでなければ Nextype.exe が 20 文字にする)
 pub fn surrounding(cookie: u32, anchor: &ITfRange) -> Option<(Wide, Wide)> {
     const BEFORE: usize = 4000;
     const AFTER: usize = 20;

@@ -123,7 +123,7 @@ echo "== Mozc の依存物を取得"
 python3 build_tools/update_deps.py
 
 # 5. 辞書
-# Meltype の語の辞書の語 (make-meltype-dictionary.py が書く dictionary_meltype.txt) を Mozc の辞書に足す。
+# Nextype の語の辞書の語 (make-meltype-dictionary.py が書く dictionary_meltype.txt) を Mozc の辞書に足す。
 # BUILD.bazel への足し方は native/mozc/build-mozc.sh と同じ
 dictionary_build="data/dictionary_oss/BUILD.bazel"
 perl -pi -e 's/^( *)"dictionary09\.txt",$/$&\n$1"dictionary_meltype.txt",/' "$dictionary_build"

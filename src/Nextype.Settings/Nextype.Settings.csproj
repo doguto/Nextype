@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Nextype の設定アプリ (Windows・Mac・Linux 共通)。設定のほか、ユーザー辞書・定型文・学習データ・バックアップを扱う。
+    入力する Nextype とは別のプロセスで、データフォルダーのファイルを Nextype.Core で読み書きする (入力する側は、変わったファイルを読み直す)。
+    配布物は NativeAOT でビルドする (各 OS の build スクリプト):
+      dotnet publish src/Nextype.Settings -c Release -r <RID>
+  -->
+  <PropertyGroup>
+    <!-- WinExe: Windows でコンソールの窓を出さない (Mac・Linux では Exe と同じ) -->
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>NextypeSettings</AssemblyName>
+    <RootNamespace>Nextype.SettingsApp</RootNamespace>
+    <Product>Nextype</Product>
+    <ApplicationIcon>..\..\native\tip\nextype.ico</ApplicationIcon>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <!-- LibraryImport (fontconfig のワークアラウンド) が生成するコードに要る -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
+    <!-- 配布物は NativeAOT で publish する。各 OS の build スクリプトは -r <RID> だけを付ける -->
+    <PublishAot>true</PublishAot>
+    <!-- RID なしの build は SkiaSharp・HarfBuzzSharp の全 RID の native アセット (約 550MB) を bin に置くので、ビルドする機械の RID にする -->
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">$(NETCoreSdkPortableRuntimeIdentifier)</RuntimeIdentifier>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
+    <PackageReference Include="FluentAvaloniaUI" Version="3.1.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Nextype.Core\Nextype.Core.csproj" />
+    <!-- インストールのウィザード (SetupWindow) が使う。入れる処理は setup.exe と同じもの -->
+    <ProjectReference Include="..\Nextype.Setup.Core\Nextype.Setup.Core.csproj" />
+    <AvaloniaResource Include="..\..\docs\images\logo.png" Link="Assets\logo.png" />
+  </ItemGroup>
+  <!--
+    インストールのウィザード (Windows だけ) の文字は、公式サイトと同じ丸ゴシック (Zen Maru Gothic、SIL Open Font License 1.1) にする。
+    Mac・Linux 版には要らないので入れない (7 MB ほど大きくなる)。OFL は、フォントと一緒にライセンスを配ることを求めるので横に置く
+  -->
+  <ItemGroup Condition="$(RuntimeIdentifier.StartsWith('win'))">
+    <AvaloniaResource Include="Fonts\*.ttf" />
+    <None Update="Fonts\OFL.txt" Link="ZenMaruGothic-OFL.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- 設定の項目は Settings のプロパティと属性 (DisplayName など) を reflection で読む。NativeAOT で削られないようにする -->
+    <TrimmerRootAssembly Include="Nextype.Core" />
+    <IlcArg Include="--substitution:$(MSBuildThisFileDirectory)DataGrid.Substitutions.xml" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- 左の一覧の上のロゴ (mac/Resources/Settings/icon.png を 96px にしたもの) -->
+    <AvaloniaResource Include="Assets\icon.png" />
+  </ItemGroup>
+</Project>

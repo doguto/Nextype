@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Windows のインストーラーのエンジン。Build-Package.ps1 が NativeAOT でビルドし、これに中身を付けて setup.exe を作る (NextypeSetup.exe pack)。
+    インストール先には uninstall.exe として置く。ウィザードの画面は設定アプリ (src/Nextype.Settings) が出す。
+      dotnet publish src/Nextype.Setup -c Release -r win-x64
+  -->
+  <PropertyGroup>
+    <!-- WinExe: コンソールの窓を出さない -->
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>NextypeSetup</AssemblyName>
+    <RootNamespace>Nextype.Setup</RootNamespace>
+    <Product>Nextype</Product>
+    <ApplicationIcon>..\..\native\tip\nextype.ico</ApplicationIcon>
+    <!-- メッセージボックスを高 DPI でぼやけさせず、今の見た目のボタンで出す -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">$(NETCoreSdkPortableRuntimeIdentifier)</RuntimeIdentifier>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Nextype.Setup.Core\Nextype.Setup.Core.csproj" />
+  </ItemGroup>
+</Project>

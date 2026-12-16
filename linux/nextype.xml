@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- build.sh が @VERSION@ を本体の版に、stage.sh が @DIR@ をインストール先に置き換える。 -->
+<component>
+    <name>org.freedesktop.IBus.Nextype</name>
+    <description>Nextype: 半角/全角 を押さずに日本語と英語を打ち分ける日本語入力</description>
+    <exec>@DIR@/ibus-engine-nextype --ibus</exec>
+    <version>@VERSION@</version>
+    <author>Yukishiro</author>
+    <license>GPL-3.0-or-later</license>
+    <homepage>https://github.com/meltype/Meltype</homepage>
+    <textdomain>nextype</textdomain>
+    <engines>
+        <engine>
+            <name>nextype</name>
+            <language>ja</language>
+            <license>GPL-3.0-or-later</license>
+            <author>Yukishiro</author>
+            <icon>@DIR@/icon.png</icon>
+            <layout>default</layout>
+            <longname>Nextype</longname>
+            <description>半角/全角 を押さずに日本語と英語を打ち分ける日本語入力</description>
+            <rank>0</rank>
+            <symbol>あ</symbol>
+            <setup>@DIR@/nextype-settings</setup>
+        </engine>
+    </engines>
+</component>

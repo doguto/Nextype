@@ -1,4 +1,4 @@
-# Mac 版 (mac/) をビルドしてテストし、テスター向けの ZIP と DMG を Artifacts (meltype-mac) に置く。
+# Mac 版 (mac/) をビルドしてテストし、テスター向けの ZIP と DMG を Artifacts (nextype-mac) に置く。
 # Mac 版・共通部分を変えた main、手動実行、release.yml (タグ) から呼ばれたとき。
 # Mac 版のコードを変えた Pull Request では、ビルド・テストと ZIP・DMG の作成までを流す (署名はせず、Artifacts にも置かない)。
 # リリースへの添付と Homebrew の cask の更新は release.yml。
@@ -9,8 +9,8 @@ on:
   pull_request:
     paths:
       - 'mac/**'
-      - 'src/Meltype.Core.CApi/**'
-      - 'src/Meltype.Settings/**'
+      - 'src/Nextype.Core.CApi/**'
+      - 'src/Nextype.Settings/**'
       - 'native/mozc/**'
       - 'native/zenzai/**'
       - '.github/workflows/mac.yml'
@@ -18,9 +18,9 @@ on:
     branches: [main]
     paths:
       - 'mac/**'
-      - 'src/Meltype.Core/**'
-      - 'src/Meltype.Core.CApi/**'
-      - 'src/Meltype.Settings/**'
+      - 'src/Nextype.Core/**'
+      - 'src/Nextype.Core.CApi/**'
+      - 'src/Nextype.Settings/**'
       - 'dictionaries/**'
       - 'native/mozc/**'
       - 'native/zenzai/**'
@@ -114,7 +114,7 @@ jobs:
           MAC_IDENTITY: ${{ secrets.MAC_IDENTITY }}
         run: |
           if [[ -z "$MAC_CERT_P12_BASE64" ]]; then echo "証明書が無いので配布用の署名はしません"; exit 0; fi
-          keychain="$RUNNER_TEMP/meltype.keychain-db"
+          keychain="$RUNNER_TEMP/nextype.keychain-db"
           password="$(uuidgen)"
           security create-keychain -p "$password" "$keychain"
           security set-keychain-settings -lut 3600 "$keychain"
@@ -128,24 +128,24 @@ jobs:
           while IFS= read -r line; do keychains+=("$line"); done < <(security list-keychains -d user | sed -E 's/^[[:space:]]*"(.*)"$/\1/')
           security list-keychains -d user -s "$keychain" "${keychains[@]}"
           rm "$RUNNER_TEMP/cert.p12"
-          echo "MELTYPE_MAC_IDENTITY=$MAC_IDENTITY" >> "$GITHUB_ENV"
+          echo "NEXTYPE_MAC_IDENTITY=$MAC_IDENTITY" >> "$GITHUB_ENV"
       - name: Build
         working-directory: mac
         run: ./build.sh --no-install
       - name: NativeAOT and Swift boundary tests
         run: |
-          python3 src/Meltype.Core.CApi/tests/test-native-boundaries.py mac/build/Meltype.app/Contents/Frameworks/libMeltypeNative.dylib
-          python3 mac/Tests/test-mac-boundaries.py mac/build/Meltype.app/Contents/Frameworks/libMeltypeNative.dylib
-          python3 mac/Tests/test-mac-events.py mac/build/Meltype.app/Contents/Frameworks/libMeltypeNative.dylib
+          python3 src/Nextype.Core.CApi/tests/test-native-boundaries.py mac/build/Nextype.app/Contents/Frameworks/libNextypeNative.dylib
+          python3 mac/Tests/test-mac-boundaries.py mac/build/Nextype.app/Contents/Frameworks/libNextypeNative.dylib
+          python3 mac/Tests/test-mac-events.py mac/build/Nextype.app/Contents/Frameworks/libNextypeNative.dylib
       # 公証 (notarization): 署名したときだけ。秘密 NOTARY_APPLE_ID・NOTARY_TEAM_ID・NOTARY_PASSWORD (App 用パスワード)
       - name: Notarize
-        if: env.MELTYPE_MAC_IDENTITY != ''
+        if: env.NEXTYPE_MAC_IDENTITY != ''
         env:
           NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
           NOTARY_TEAM_ID: ${{ secrets.NOTARY_TEAM_ID }}
           NOTARY_PASSWORD: ${{ secrets.NOTARY_PASSWORD }}
         run: |
-          for app in Meltype "Meltype Settings"; do
+          for app in Nextype "Nextype Settings"; do
             ditto -c -k --keepParent "mac/build/$app.app" "$RUNNER_TEMP/notarize.zip"
             xcrun notarytool submit "$RUNNER_TEMP/notarize.zip" --apple-id "$NOTARY_APPLE_ID" --team-id "$NOTARY_TEAM_ID" --password "$NOTARY_PASSWORD" --wait
             xcrun stapler staple "mac/build/$app.app"
@@ -153,16 +153,16 @@ jobs:
       # Pull Request でも作り、DMG のインストーラーのコンパイルと DMG の作成が通るかを確かめる
       - name: Package
         run: |
-          # タグ (v1.0.0) なら Meltype-1.0.0-mac、それ以外はテスト版の名前
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then name="Meltype-${GITHUB_REF_NAME#v}-mac"; else name="Meltype-mac-test-$(date +%Y%m%d-%H%M)"; fi
+          # タグ (v1.0.0) なら Nextype-1.0.0-mac、それ以外はテスト版の名前
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then name="Nextype-${GITHUB_REF_NAME#v}-mac"; else name="Nextype-mac-test-$(date +%Y%m%d-%H%M)"; fi
           bash mac/package.sh "$name.zip"
           bash mac/package.sh "$name.dmg"
           ls -la dist
       - if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: meltype-mac
+          name: nextype-mac
           path: |
-            dist/Meltype-*.zip
-            dist/Meltype-*.dmg
+            dist/Nextype-*.zip
+            dist/Nextype-*.dmg
           retention-days: 14

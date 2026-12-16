@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-    namespace = "app.meltype.keyboard.mozc"
+    namespace = "app.nextype.keyboard.mozc"
     compileSdk = 36
     defaultConfig {
         minSdk = 26

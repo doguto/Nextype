@@ -20,7 +20,7 @@ impl Ime {
         output.result.consumed
     }
 
-    /// アプリ (や、確定できない前の入力欄) が変換中の文字を表示のまま確定した: Meltype.exe も確定したことにする
+    /// アプリ (や、確定できない前の入力欄) が変換中の文字を表示のまま確定した: Nextype.exe も確定したことにする
     pub(super) fn committed_outside(&self, field: Option<&Field>) {
         if self.secure {
             return;
@@ -93,7 +93,7 @@ impl Ime {
             }
             _ => {
                 // 変換中の文字を消した (BackSpace で全部消した・Esc で取り消した)。
-                // Meltype.exe がこの入力を受け持っていない (一時停止した・つなぎ直して入力の続きが無い) ときは、消さずにそのまま確定する
+                // Nextype.exe がこの入力を受け持っていない (一時停止した・つなぎ直して入力の続きが無い) ときは、消さずにそのまま確定する
                 if let Some(c) = self.composing() {
                     if self.active()
                         && let Ok(range) = unsafe { c.composition.GetRange() }

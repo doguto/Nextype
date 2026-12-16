@@ -5,7 +5,7 @@
 # 出力は「読み<Tab>表記<Tab>CLASS」の行で、tools/to-word-dictionary.ts で語の辞書にする。出典とライセンスはファイルの先頭のコメントに書く。
 #
 #   MELTYPE_MOZC=… python3 tools/make-domain-dictionaries.py medical JMED_DICT_mini_v1.1.2/ | node tools/to-word-dictionary.ts > dictionaries/words/domain-medical.txt
-#   MELTYPE_MOZC=… python3 tools/make-domain-dictionaries.py it IDiME_for_Meltype.tsv | node tools/to-word-dictionary.ts > dictionaries/words/domain-it.txt
+#   MELTYPE_MOZC=… python3 tools/make-domain-dictionaries.py it IDiME_for_Nextype.tsv | node tools/to-word-dictionary.ts > dictionaries/words/domain-it.txt
 #   MELTYPE_MOZC=… python3 tools/make-domain-dictionaries.py skk SKK-JISYO.station | node tools/to-word-dictionary.ts > dictionaries/words/domain-stations.txt
 #   MELTYPE_MOZC=… python3 tools/make-domain-dictionaries.py skk SKK-JISYO.propernoun | node tools/to-word-dictionary.ts > dictionaries/words/domain-propernouns.txt
 #   MELTYPE_MOZC=… python3 tools/make-domain-dictionaries.py skk SKK-JISYO.jinmei SKK-JISYO.fullname | node tools/to-word-dictionary.ts > dictionaries/words/domain-names.txt
@@ -18,7 +18,7 @@
 #
 # 入手先:
 #   JMED-DICT-mini: https://sociocom.naist.jp/jmed-dict/ (zip を展開したフォルダーを渡す)
-#   IDiME: https://github.com/ssvp003/IDiME の src/IDiME_for_Meltype.tsv
+#   IDiME: https://github.com/ssvp003/IDiME の src/IDiME_for_Nextype.tsv
 #   SKK 辞書: https://github.com/skk-dev/dict
 #   e-Gov 法令: https://laws.e-gov.go.jp/api/2/laws?limit=1000&offset=0 (offset を 1000 ずつ増やして全部)
 #   SudachiDict: http://sudachi.s3-website-ap-northeast-1.amazonaws.com/sudachidict-raw/ の core_lex.zip
@@ -71,7 +71,7 @@ def add(entries, reading, word):
 def known_to_mozc(entries):
     """Mozc が読みから出せる語を除く (1 つの文節の候補か、文節をつないだ最初の変換結果)。"""
     readings = sorted(entries)
-    devtools = Path(__file__).resolve().parent.parent / 'src' / 'Meltype.Core.DevTools'
+    devtools = Path(__file__).resolve().parent.parent / 'src' / 'Nextype.Core.DevTools'
     mozc = subprocess.Popen(['dotnet', 'run', '-c', 'Release', '--project', str(devtools), '--', '--mozc-convert'],
                             stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding='utf-8')
 
@@ -132,7 +132,7 @@ def medical(folder):
                 break
             add(entries, row.get('出現形よみ', ''), row.get('出現形', ''))
     header = [
-        '# Meltype 分野の辞書: 医療 (病名・症状・医薬品・体の部位)',
+        '# Nextype 分野の辞書: 医療 (病名・症状・医薬品・体の部位)',
         '# 元データ: JMED-DICT-mini ver 1.1.2 (奈良先端科学技術大学院大学 ソーシャル・コンピューティング研究室) https://sociocom.naist.jp/jmed-dict/',
         '# ライセンス: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)。',
         '# 加工: 病名・医薬品・部位の各データの上位 10,000 行から、出現形と出現形よみを取り出し、表記で 1 行にまとめた。かなだけで書く語と、よく使う語の読み (readings.txt) は除いた。',
@@ -147,7 +147,7 @@ def it(path):
         if len(fields) >= 2:
             add(entries, fields[0], fields[1])
     header = [
-        '# Meltype 分野の辞書: 情報 (高等学校の情報科の用語)',
+        '# Nextype 分野の辞書: 情報 (高等学校の情報科の用語)',
         '# 元データ: IDiME (https://github.com/ssvp003/IDiME)。情報処理学会 情報入試委員会「情報科全教科書用語リスト 第2版」をもとにしたもの',
         '# ライセンス: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)。この派生データも CC BY-SA 4.0。',
         '# 加工: 読みがひらがなだけの行を、表記で 1 行にまとめた。かなだけで書く語と、よく使う語の読み (readings.txt) は除いた。',
@@ -179,10 +179,10 @@ def skk(*paths):
                 add(entries, reading, word)
     names = ' '.join(Path(p).name for p in paths)
     header = [
-        f'# Meltype 分野の辞書 (SKK 辞書 {names} から作成)',
+        f'# Nextype 分野の辞書 (SKK 辞書 {names} から作成)',
         '# 元データ: SKK 辞書 https://github.com/skk-dev/dict',
         *[f'# {n}' for n in dict.fromkeys(notices)],
-        '# ライセンス: GPL-2.0-or-later (各ファイルの先頭の「version 2, or (at your option) any later version」)。Meltype では GPL-3.0-or-later で使う。',
+        '# ライセンス: GPL-2.0-or-later (各ファイルの先頭の「version 2, or (at your option) any later version」)。Nextype では GPL-3.0-or-later で使う。',
         '# 加工: 送り仮名の無い語の候補から注釈と式を除き、読みがひらがなだけの語を取り出した。かなだけで書く語と、よく使う語の読み (readings.txt) は除いた。',
     ]
     return header, entries
@@ -218,7 +218,7 @@ def laws(folder):
             for run in re.findall('[ァ-ヶー]*ツ[ァ-ヶー]*', title):
                 add(entries, reading.replace(to_hiragana(run), to_hiragana(run).replace('つ', 'っ'), 1), title)
     header = [
-        '# Meltype 分野の辞書: 法令名 (今ある法律の名前)',
+        '# Nextype 分野の辞書: 法令名 (今ある法律の名前)',
         '# 元データ: e-Gov 法令検索 法令 API (https://laws.e-gov.go.jp/)。デジタル庁',
         '# ライセンス: 公共データ利用規約 (第1.0版) (https://www.digital.go.jp/resources/open_data/public_data_license_v1.0)。CC BY 4.0 と互換。',
         '# 加工: 廃止されていない法律の題名と読み (law_title_kana) を取り出した。改正・施行・経過措置・廃止の法律と、読みが今の題名と食い違う法律 (改題前の読み) は除いた。題名の大きい ツ (マツサージ) は っ にした読みも足した。',
@@ -250,7 +250,7 @@ def wikidata(path):
             continue
         add(entries, reading, title)
     header = [
-        '# Meltype 分野の辞書: 鉄道 (日本の鉄道路線・鉄道事業体・運転系統の名前)',
+        '# Nextype 分野の辞書: 鉄道 (日本の鉄道路線・鉄道事業体・運転系統の名前)',
         '# 元データ: Wikidata (https://www.wikidata.org/)。鉄道路線 (Q728937)・鉄道事業体 (Q249556)・鉄道の運転系統 (Q15141321) のうち、国 (P17) が日本で仮名表記 (P1814) のある項目',
         '# ライセンス: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)。',
         '# 加工: 日本語のラベルと仮名表記を取り出した。歴史的仮名遣いの読み・漢字 1 字あたり 1.5 字に満たない読み (略称の読み)・表記のかなが順に現れない読みと、かなだけで書く語・よく使う語の読み (readings.txt) は除いた。',
@@ -277,7 +277,7 @@ def sudachi(kind, path):
                 continue
             add(entries, row[11], row[4])
     header = [
-        f'# Meltype 分野の辞書: {dict(propernouns="固有名詞", words="一般の語")[kind]} (SudachiDict core から作成)',
+        f'# Nextype 分野の辞書: {dict(propernouns="固有名詞", words="一般の語")[kind]} (SudachiDict core から作成)',
         '# 元データ: SudachiDict (株式会社ワークスアプリケーションズ) https://github.com/WorksApplications/SudachiDict',
         '# ライセンス: Apache License 2.0。SudachiDict は UniDic の一部 (BSD-3-Clause、Copyright (c) 2011-2013, The UniDic Consortium) を含む。全文は THIRD-PARTY-NOTICES.md。',
         '# 加工: 漢字を含む名詞のうち正規化表記と同じ表記と、読みを取り出し、かなだけで書く語・よく使う語の読み (readings.txt) を除いた。',

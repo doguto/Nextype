@@ -4,7 +4,7 @@
 テスト署名の成果物は GitHub Releases に添付せず、正式版として配布しません。既存の配布経路 (`release.yml` から呼ぶ `windows.yml` の `package`) は変えません。
 
 Organization ID、Project の表示名と slug、既存 Artifact Configuration の slug は別の値です。
-画面で確認した値を使い、表示名 `Meltype` から slug を推測しません。
+画面で確認した値を使い、表示名 `Nextype` から slug を推測しません。
 実行前に、SignPath で証明書の状態 (テスト証明書が `VALID` か) を確かめてください。
 
 ## テスト署名の流れ
@@ -21,11 +21,11 @@ flowchart TD
 ## 1. SignPath
 
 1. SignPath ダッシュボードの Organization の情報から **Organization ID** を控えます。
-2. Projects → Meltype を開き、**Project slug** を控えます。
+2. Projects → Nextype を開き、**Project slug** を控えます。
 3. Trusted build systems の GitHub.com が ACTIVE で、この Project にリンクされていることを確認します。Trusted Build System Required と Origin Verification は有効のままにします。
-4. Artifact configurations → Add でテストアプリ用の設定を作ります。名前は `Meltype test application`、新しく作る slug の例は `test-application` です。**これは提案する新規設定名で、既存の実値ではありません。**
+4. Artifact configurations → Add でテストアプリ用の設定を作ります。名前は `Nextype test application`、新しく作る slug の例は `test-application` です。**これは提案する新規設定名で、既存の実値ではありません。**
 5. Customize / XML の編集画面に [test-application.xml](../packaging/signpath/test-application.xml) の内容を入れ、検証して保存します。`version` パラメーターを定義した ZIP の中に 3 個の PE がある設定です。各ファイルの製品名と製品の版を制限します。
-6. Signing policies → **test-signing** で、有効な **Test certificate 2026** とこの Artifact Configuration が使えることを確かめます。証明書は `CN=Test certificate for 'Meltype [OSS]'` です。本番の証明書や `release-signing` に置き換えません。
+6. Signing policies → **test-signing** で、有効な **Test certificate 2026** とこの Artifact Configuration が使えることを確かめます。証明書は `CN=Test certificate for 'Nextype [OSS]'` です。本番の証明書や `release-signing` に置き換えません。
 7. Origin Verification のソースリポジトリを `https://github.com/meltype/Meltype`、許可するブランチを `main` に制限します。Pipeline Policy で GitHub-hosted runner の必須化も確認します。
 8. Certificates → Test certificate 2026 → 公開証明書のダウンロードから `.cer` を取得します。秘密鍵は不要です。次で **証明書の DER データの SHA-256** を取得します。画面の一般的な Thumbprint (SHA-1 / 40 桁) とは違います。
 
@@ -48,7 +48,7 @@ Deployment branches and tags は **Selected branches and tags → Branch: `main`
 | 種類 | 名前 | 入れる値 |
 | --- | --- | --- |
 | Variable | `SIGNPATH_ORGANIZATION_ID` | SignPath で確認した Organization ID (GUID) |
-| Variable | `SIGNPATH_PROJECT_SLUG` | Meltype の Project slug の実値 |
+| Variable | `SIGNPATH_PROJECT_SLUG` | Nextype の Project slug の実値 |
 | Variable | `SIGNPATH_TEST_ARTIFACT_CONFIGURATION_SLUG` | 上で作成・検証した Artifact Configuration の slug |
 | Variable | `SIGNPATH_TEST_CERTIFICATE_SHA256` | 上で取得した公開テスト証明書の SHA-256、区切りなし 64 桁 |
 | Secret | `SIGNPATH_API_TOKEN` | test-signing 専用の Submitter の API Token |

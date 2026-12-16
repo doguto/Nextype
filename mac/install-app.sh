@@ -29,7 +29,7 @@ validate_target() {
     [[ ! -e "$target_app" || -d "$target_app" ]] || { echo "Installation target must be a directory: $target_app" >&2; exit 1; }
 }
 remove_stage() {
-    for staged_app in "$stage/Meltype.app" "$stage/failed.app"; do
+    for staged_app in "$stage/Nextype.app" "$stage/failed.app"; do
         /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -u "$staged_app" 2>/dev/null || true
     done
     rm -rf "$stage"
@@ -58,9 +58,9 @@ if [[ "${1:-}" != --prepared ]]; then
     # whole app copy would be retained for diagnosis.
     # Ask for the hardware because uname -m reports x86_64 in a Rosetta shell on Apple silicon.
     apple_silicon="$(/usr/sbin/sysctl -in hw.optional.arm64)"
-    helper_kind="$(/usr/bin/file -b "$source_app/Contents/MacOS/MeltypeInstallSupport")"
+    helper_kind="$(/usr/bin/file -b "$source_app/Contents/MacOS/NextypeInstallSupport")"
     if [[ "$apple_silicon" != 1 && "$helper_kind" == "Mach-O 64-bit executable arm64"* ]]; then
-        echo "この Meltype は Apple シリコン用なので、Intel の Mac では動きません。Intel の Mac では、ソースからビルドしてください: https://github.com/meltype/Meltype/blob/main/mac/README.md" >&2
+        echo "この Nextype は Apple シリコン用なので、Intel の Mac では動きません。Intel の Mac では、ソースからビルドしてください: https://github.com/meltype/Meltype/blob/main/mac/README.md" >&2
         exit 1
     fi
     validate_target
@@ -68,7 +68,7 @@ if [[ "${1:-}" != --prepared ]]; then
     mkdir -p "$(dirname "$target_app")"
     target_app="$(cd "$(dirname "$target_app")" && pwd -P)/$(basename "$target_app")"
     # A hidden sibling of Input Methods avoids discovery and stays on its volume.
-    stage="$(mktemp -d "$(dirname "$(dirname "$target_app")")/.meltype-install.XXXXXX")"
+    stage="$(mktemp -d "$(dirname "$(dirname "$target_app")")/.nextype-install.XXXXXX")"
     trap cleanup_preparation EXIT
     stage_device="$(stat -f %d "$stage")"
     target_device="$(stat -f %d "$(dirname "$target_app")")"
@@ -76,17 +76,17 @@ if [[ "${1:-}" != --prepared ]]; then
         echo "Staging and installation must be on the same volume." >&2
         exit 1
     }
-    ditto "$source_app" "$stage/Meltype.app"
-    codesign --verify --deep --strict "$stage/Meltype.app"
+    ditto "$source_app" "$stage/Nextype.app"
+    codesign --verify --deep --strict "$stage/Nextype.app"
     # Read-only packaged resources must allow quarantine removal in this working copy.
-    chmod -R u+w "$stage/Meltype.app"
+    chmod -R u+w "$stage/Nextype.app"
     # Bootstrap with a system tool: an unverified helper cannot prepare itself.
     # Limit this to the signature-verified working copy and the one copied CLI.
-    /usr/bin/xattr -drs com.apple.quarantine "$stage/Meltype.app"
+    /usr/bin/xattr -drs com.apple.quarantine "$stage/Nextype.app"
     # The new helper remains available even when the old version lacks it.
-    cp -X "$stage/Meltype.app/Contents/MacOS/MeltypeInstallSupport" "$stage/install-support"
+    cp -X "$stage/Nextype.app/Contents/MacOS/NextypeInstallSupport" "$stage/install-support"
     /usr/bin/xattr -drs com.apple.quarantine "$stage/install-support"
-    if "$stage/install-support" --validate-bundle "$stage/Meltype.app"; then
+    if "$stage/install-support" --validate-bundle "$stage/Nextype.app"; then
         :
     else
         result=$?
@@ -133,14 +133,14 @@ cleanup() {
     trap - EXIT
     if [[ $result -ne 0 && $phase == swapped ]]; then
         # macOS may have started the replacement before validation failed.
-        if ! "$support_tool" --stop "$target_app" "$stage/Meltype.app" -; then
+        if ! "$support_tool" --stop "$target_app" "$stage/Nextype.app" -; then
             touch "$stage/preserve"
-            echo "Cannot stop the failed input server; previous app preserved at $stage/Meltype.app" >&2
+            echo "Cannot stop the failed input server; previous app preserved at $stage/Nextype.app" >&2
             exit "$result"
         fi
-        if ! "$support_tool" "$stage/Meltype.app/Contents" "$target_app/Contents"; then
+        if ! "$support_tool" "$stage/Nextype.app/Contents" "$target_app/Contents"; then
             touch "$stage/preserve"
-            echo "Restore the previous app from $stage/Meltype.app; failed installation remains at $target_app" >&2
+            echo "Restore the previous app from $stage/Nextype.app; failed installation remains at $target_app" >&2
             exit "$result"
         fi
     elif [[ $result -ne 0 && $phase == initial && -e "$target_app" ]]; then
@@ -171,15 +171,15 @@ touch "$stage/preserve"
 validate_target
 if [[ -e "$target_app" ]]; then
     if [[ "$policy" == homebrew ]]; then
-        echo "手動で入れた Meltype があります: $target_app" >&2
+        echo "手動で入れた Nextype があります: $target_app" >&2
         echo "Homebrew で入れるときは、先にこれを消してから、もう一度実行してください。" >&2
         exit 1
     fi
     had_previous=1
     "$support_tool" --validate-bundle "$target_app"
 fi
-stop_args=(--stop "$target_app" "$stage/Meltype.app" "$state_file")
-manual_job=io.github.yksr-melt.Meltype.manual
+stop_args=(--stop "$target_app" "$stage/Nextype.app" "$state_file")
+manual_job=io.github.yksr-melt.Nextype.manual
 if launchctl list "$manual_job" >/dev/null 2>&1; then
     stop_args+=("$manual_job")
 fi
@@ -192,18 +192,18 @@ if [[ $had_previous -eq 1 ]]; then
 fi
 if [[ $had_previous -eq 1 ]]; then
     # Keep the outer app identity used by existing Input Method Kit clients.
-    "$support_tool" "$stage/Meltype.app/Contents" "$target_app/Contents"
+    "$support_tool" "$stage/Nextype.app/Contents" "$target_app/Contents"
     phase=swapped
 else
     phase=initial
-    mv "$stage/Meltype.app" "$target_app"
+    mv "$stage/Nextype.app" "$target_app"
 fi
 codesign --verify --deep --strict "$target_app"
 if [[ "$policy" == homebrew ]]; then
     echo "インストールしました: $target_app"
 fi
 # Keep the old Contents and the lock until registration and startup both succeed,
-# including updates that began with Meltype stopped and another input source selected.
+# including updates that began with Nextype stopped and another input source selected.
 # Restarting the input menu during an update can detach the frontmost client's IME session.
 app_registration=(--register-input-source)
 helper_registration=("$target_app")
@@ -211,9 +211,9 @@ if [[ $had_previous -eq 1 ]]; then
     app_registration+=(--keep-input-menu)
     helper_registration+=(--keep-input-menu)
 fi
-require_install_step "入力ソースの登録に失敗しました。" "$target_app/Contents/MacOS/Meltype" "${app_registration[@]}"
+require_install_step "入力ソースの登録に失敗しました。" "$target_app/Contents/MacOS/Nextype" "${app_registration[@]}"
 registration_status=0
-"$target_app/Contents/MacOS/MeltypeRegisterInputSource" "${helper_registration[@]}" || registration_status=$?
+"$target_app/Contents/MacOS/NextypeRegisterInputSource" "${helper_registration[@]}" || registration_status=$?
 # Exit 2 means registration succeeded but macOS has not enabled the source yet.
 # Keep this distinct from a registration failure so manual activation remains possible.
 case "$registration_status" in
@@ -221,26 +221,26 @@ case "$registration_status" in
     *) install_step_failed "$registration_status" "入力ソースの登録に失敗しました。" ;;
 esac
 require_install_step "アプリの登録に失敗しました。" /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$target_app"
-require_install_step "Meltype の起動に失敗しました。" bash "$here/start-input-method.sh" "$target_app" "$support_tool"
+require_install_step "Nextype の起動に失敗しました。" bash "$here/start-input-method.sh" "$target_app" "$support_tool"
 restore_status=0
 if [[ $after_install_failed -eq 0 ]]; then
     "$support_tool" --restore "$target_app" "$state_file" || restore_status=$?
 fi
 if [[ $restore_status -eq 2 ]]; then
-    echo "Meltype は更新・起動しましたが、入力ソースを戻せませんでした。入力メニューから選び直してください。" >&2
+    echo "Nextype は更新・起動しましたが、入力ソースを戻せませんでした。入力メニューから選び直してください。" >&2
 elif [[ $restore_status -ne 0 ]]; then
     install_step_failed "$restore_status" "入力状態の復元に失敗しました。"
 fi
 if [[ $registration_status -eq 2 && $after_install_failed -eq 0 ]]; then
-    echo "Meltype は配置・起動しました。入力ソースの有効化は保留中です。" >&2
-    echo "有効化の確認が表示されたら「許可」を押し、入力メニューから Meltype を選んでください。" >&2
-    echo "入力メニューに無い場合は、システム設定 → キーボード → テキスト入力「編集…」→「+」→ 日本語 → Meltype から追加してください。それでも出てこなければログアウトしてログインし直してください。" >&2
+    echo "Nextype は配置・起動しました。入力ソースの有効化は保留中です。" >&2
+    echo "有効化の確認が表示されたら「許可」を押し、入力メニューから Nextype を選んでください。" >&2
+    echo "入力メニューに無い場合は、システム設定 → キーボード → テキスト入力「編集…」→「+」→ 日本語 → Nextype から追加してください。それでも出てこなければログアウトしてログインし直してください。" >&2
 fi
 if [[ "$policy" == homebrew ]]; then
     if [[ $after_install_failed -eq 1 ]]; then
-        echo "Meltype を入れましたが、登録か起動が終わりませんでした。ログアウトしてログインし直してから、入力メニューで Meltype を選んでください。" >&2
+        echo "Nextype を入れましたが、登録か起動が終わりませんでした。ログアウトしてログインし直してから、入力メニューで Nextype を選んでください。" >&2
     else
-        echo "Meltype を起動しました。入力メニューから Meltype を選んでください。"
+        echo "Nextype を起動しました。入力メニューから Nextype を選んでください。"
     fi
 elif [[ -n "$receipt" ]]; then
     if [[ $had_previous -eq 1 ]]; then echo update > "$receipt"

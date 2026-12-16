@@ -4,10 +4,10 @@
 
 # Launch through macOS application services, never as a manual launchd daemon.
 set -euo pipefail
-app="${1:?Usage: start-input-method.sh /path/to/Meltype.app [install-support]}"
-helper="${2:-$app/Contents/MacOS/MeltypeInstallSupport}"
+app="${1:?Usage: start-input-method.sh /path/to/Nextype.app [install-support]}"
+helper="${2:-$app/Contents/MacOS/NextypeInstallSupport}"
 [[ -x "$helper" ]] || { echo "Missing installer helper: $helper" >&2; exit 1; }
-stage="$(mktemp -d "${TMPDIR:-/tmp}/meltype-start.XXXXXX")"
+stage="$(mktemp -d "${TMPDIR:-/tmp}/nextype-start.XXXXXX")"
 cleanup() {
     local result=$?
     trap - EXIT
@@ -22,13 +22,13 @@ trap cleanup EXIT
 # Keep the CLI helper outside the input-method bundle while using AppKit.
 cp -X "$helper" "$stage/install-support"
 /usr/bin/xattr -drs com.apple.quarantine "$stage/install-support"
-manual_job=io.github.yksr-melt.Meltype.manual
+manual_job=io.github.yksr-melt.Nextype.manual
 if launchctl list "$manual_job" >/dev/null 2>&1; then
     "$stage/install-support" --stop "$app" "$app" "$stage/input-state.json" "$manual_job"
     restore_status=0
     "$stage/install-support" --restore "$app" "$stage/input-state.json" || restore_status=$?
     if [[ $restore_status -eq 2 ]]; then
-        echo "Meltype は起動しました。入力メニューから選び直してください。" >&2
+        echo "Nextype は起動しました。入力メニューから選び直してください。" >&2
     elif [[ $restore_status -ne 0 ]]; then
         exit "$restore_status"
     fi

@@ -282,7 +282,7 @@ pub(crate) fn composition_and_focus(env: &Env, checks: &mut Checks) -> (ITfDocum
     service.key_focus(true);
     checks.check(!takes_letter(), "a paused Nextype.exe leaves keys to the application");
     f().handles_input = true;
-    // ほかのアプリの Meltype IME も同じクラスのウィンドウを持つので、このスレッドのものだけに送る
+    // ほかのアプリの Nextype IME も同じクラスのウィンドウを持つので、このスレッドのものだけに送る
     let mut messages = None;
     while let Ok(found) = unsafe { FindWindowExW(Some(HWND_MESSAGE), messages, w!("Nextype.Tip.Messages"), None) } {
         if unsafe { GetWindowThreadProcessId(found, None) } == unsafe { GetCurrentThreadId() } {
