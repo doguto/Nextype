@@ -13,14 +13,24 @@ internal readonly record struct SentenceQuery(string Context, string Before, str
 /// <param name="Text">SentenceQuery.Reading を置き換える文字。</param>
 internal readonly record struct SentencePrediction(string Text);
 
+/// <summary>これまでに確定した語句のうち、打ちかけの続きになるもの。</summary>
+/// <param name="Text">SentenceQuery.Reading を置き換える文字。</param>
+/// <param name="Reading">Text の読み。SentenceQuery.Reading で始まる。</param>
+/// <param name="Count">確定した回数。</param>
+internal readonly record struct SentencePhrase(string Text, string Reading, int Count);
+
 /// <summary>前の文章から続きを予測するもの。入力のスレッドから呼ぶので、待たない。</summary>
 internal interface ISentencePredictor
 {
     /// <summary>
     /// 今ある答えを返す。無ければ裏で頼み、答えが届いたら <see cref="ResultReady"/> で知らせる。
-    /// 答えが届くまでは、前の予測どおりに打っていれば、その続きを返す。
+    /// 答えが届くまでは、前の予測どおりに打っていれば、その続きを返す。予測できないとき (エンジンが無い・落ちた) は null。
     /// </summary>
-    IReadOnlyList<SentencePrediction> Predict(SentenceQuery query, int count, float minConfidence);
+    /// <param name="phrases">前の文章に合えば、候補に加える語句。</param>
+    IReadOnlyList<SentencePrediction>? Predict(SentenceQuery query, int count, float minConfidence, IReadOnlyList<SentencePhrase> phrases);
+
+    /// <summary>今ある答えを忘れる (覚えた語句を消したとき)。</summary>
+    void Forget();
 
     /// <summary>答えが届いた。ワーカーのスレッドで呼ぶ。</summary>
     event Action? ResultReady;

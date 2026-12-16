@@ -263,14 +263,25 @@ internal static class CompositionCommit
     internal static void CommitPrediction(CompositionState state, CompositionInput input, CompositionEnv env, Prediction prediction)
     {
         if (!prediction.Text.All(c => c < 0x80) && CompositionLifecycle.Learning(input, env))
-            env.Output.Learned.Add(prediction.FromSentence
-                ? new LearningEffect.SentencePrediction(prediction.Reading, prediction.Text, env.ReadingOf)
-                : new LearningEffect.Prediction(PredictionReading(env, prediction.Text, prediction.Reading), prediction.Text));
+            env.Output.Learned.Add(LearnedPrediction(env, input, prediction));
         // 最後の文節の続きの候補なら、前の文節 (見えているとおり) とつなげて確定する
         var text = CompositionPredictions.PredictionText(prediction);
         var english = text.Text.All(c => c < 0x80);
         CommitText(state, env, text, english, english ? text.Text : TypedText.Of(input.Text, env).Raw, chosen: true);
     }
+
+    private static LearningEffect LearnedPrediction(CompositionEnv env, CompositionInput input, Prediction prediction)
+    {
+        if (!prediction.FromSentence) return new LearningEffect.Prediction(PredictionReading(env, prediction.Text, prediction.Reading), prediction.Text);
+        var phrases = env.Services.Predictor?.Phrases;
+        // 覚えている語句なら、前の文節も合わせた、覚えたときの形で覚え直す
+        var whole = prediction.Before + prediction.Text;
+        if (phrases?.ReadingOf(whole, TypedText.Of(input.Text, env).AllKana(final: false).TrimEnd(RomajiLetters)) is { } known) return new LearningEffect.Prediction(known, whole);
+        if (phrases?.ReadingOf(prediction.Text, prediction.Reading) is { } reading) return new LearningEffect.Prediction(reading, prediction.Text);
+        return new LearningEffect.SentencePrediction(prediction.Reading, prediction.Text, env.ReadingOf);
+    }
+
+    private static readonly char[] RomajiLetters = [.. "abcdefghijklmnopqrstuvwxyz"];
 
     /// <summary>予測の候補の読み (前に確定したときの読み)。分からなければ打ちかけの読み。</summary>
     private static string PredictionReading(CompositionEnv env, string prediction, string typed) =>

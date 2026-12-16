@@ -42,9 +42,9 @@ public static class SentencePredictorTests
         var (predictor, ready) = Start(Answering);
         using var _ = predictor;
         var first = new SentenceQuery("", "", "きょう", "きょう");
-        Assert.Empty(predictor.Predict(first, 1, 0.4f));
+        Assert.Empty(predictor.Predict(first, 1, 0.4f, [])!);
         Assert.True(ready.Wait(TimeSpan.FromSeconds(10)), "答えが届かない");
-        Assert.Equal("今日は天気がいい", Texts(predictor.Predict(first, 1, 0.4f)));
+        Assert.Equal("今日は天気がいい", Texts(predictor.Predict(first, 1, 0.4f, [])!));
 
         // 予測どおりに打っている間は、次の答えを待たずに残りを見せる。文節が分かれたら、分かれた所から後ろだけ
         Assert.Equal("今日は天気がいい", Texts(predictor.Remaining(new("", "", "きょうは", "きょうは"))));
@@ -58,14 +58,41 @@ public static class SentencePredictorTests
     }
 
     [Fact]
+    public static void Answer_DoesNotReplaceWhatIsShown()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        // 1 回目と 2 回目で違う予測を返すエンジン
+        var (predictor, ready) = Start("""
+            #!/bin/sh
+            echo '{"protocol":1}'
+            read -r line
+            echo '{"id":1,"predictions":[{"text":"今日は天気がいい","reading":"きょうはてんきがいい","confidence":0.5}]}'
+            read -r line
+            echo '{"id":2,"predictions":[{"text":"京は寒い","reading":"きょうはさむい","confidence":0.5}]}'
+            read -r line
+            """);
+        using var _ = predictor;
+        predictor.Predict(new("", "", "きょう", "きょう"), 1, 0.4f, []);
+        Assert.True(ready.Wait(TimeSpan.FromSeconds(10)), "答えが届かない");
+        var next = new SentenceQuery("", "", "きょうは", "きょうは");
+        Assert.Equal("今日は天気がいい", Texts(predictor.Predict(next, 1, 0.4f, [])!));
+        Assert.True(ready.Wait(TimeSpan.FromSeconds(10)), "答えが届かない");
+        Assert.Equal("今日は天気がいい", Texts(predictor.Predict(next, 1, 0.4f, [])!));
+        // 次に打ったときは、新しい答えの続き
+        Assert.Equal("京は寒い", Texts(predictor.Predict(new("", "", "きょうはさ", "きょうはさ"), 1, 0.4f, [])!));
+        predictor.Forget();
+        Assert.Empty(predictor.Remaining(new("", "", "きょうはさ", "きょうはさ")));
+    }
+
+    [Fact]
     public static void BrokenEngine_PredictsNothing()
     {
         if (OperatingSystem.IsWindows()) return;
         var (predictor, ready) = Start("#!/bin/sh\necho '{\"protocol\":99}'\n");
         using var _ = predictor;
-        Assert.Empty(predictor.Predict(new("", "", "きょう", "きょう"), 1, 0.4f));
+        Assert.Empty(predictor.Predict(new("", "", "きょう", "きょう"), 1, 0.4f, []) ?? []);
         Assert.True(!ready.Wait(TimeSpan.FromMilliseconds(500)), "版の合わないエンジンの答えを使った");
         using var missing = new SentencePredictor("/no/such/engine");
-        Assert.Empty(missing.Predict(new("", "", "きょう", "きょう"), 1, 0.4f));
+        Assert.Null(missing.Predict(new("", "", "きょう", "きょう"), 1, 0.4f, []));
     }
 }

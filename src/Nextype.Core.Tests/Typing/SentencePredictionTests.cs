@@ -15,9 +15,14 @@ public static class SentencePredictionTests
     {
         public List<SentenceQuery> Queries { get; } = [];
 
-        public IReadOnlyList<SentencePrediction> Predict(SentenceQuery query, int count, float minConfidence)
+        public IReadOnlyList<SentencePhrase> Phrases { get; private set; } = [];
+
+        public void Forget() { }
+
+        public IReadOnlyList<SentencePrediction>? Predict(SentenceQuery query, int count, float minConfidence, IReadOnlyList<SentencePhrase> phrases)
         {
             Queries.Add(query);
+            Phrases = phrases;
             return [.. answers.Where(a => a.Reading == query.Reading).Take(count).Select(a => new SentencePrediction(a.Text))];
         }
 
@@ -128,6 +133,37 @@ public static class SentencePredictionTests
         k.Type("yoro");
         Assert.Empty(predictor.Queries);
         Assert.Empty(k.Host.View!.Predictions ?? []);
+    }
+
+    [Fact]
+    public static void LearnedPhrases_AreLeftToTheEngine()
+    {
+        var history = new PhraseHistory(null);
+        history.Remember("こんにちわきょう", "こんにちわ今日");
+        var predictor = new FakePredictor();
+        var k = new Keyboard(predictor: new Predictor(history, null, null), sentencePredictor: predictor);
+        k.Host.Document = "はい。";
+        k.Type("konn");
+        // 前の文章に合うかをエンジンが決めるまで、出さない
+        Assert.Empty(k.Host.View!.Predictions ?? []);
+        Assert.Equal(new SentencePhrase("こんにちわ今日", "こんにちわきょう", 1), Assert.Single(predictor.Phrases));
+    }
+
+    [Fact]
+    public static void LearnedPhrases_AreCutAtTheLastClause()
+    {
+        var history = new PhraseHistory(null);
+        history.Remember("たんいをとることができる", "単位を取ることができる");
+        history.Remember("とるこりょうり", "トルコ料理");
+        var predictor = new FakePredictor(("とる", "取ることができる"));
+        var k = new Keyboard(live: true, predictor: new Predictor(history, null, null), sentencePredictor: predictor);
+        k.Host.Document = "はい。";
+        k.Type("tanniwotoru");
+        Assert.Equal(new SentencePhrase("取ることができる", "とることができる", 1), Assert.Single(predictor.Phrases));
+        k.Press(VirtualKeys.Tab);
+        k.Press(VirtualKeys.Return);
+        // 覚えたときの形で覚え直す
+        Assert.Contains(("単位を取ることができる", "たんいをとることができる", 2), history.EntriesStartingWith("たんい"));
     }
 
     [Fact]

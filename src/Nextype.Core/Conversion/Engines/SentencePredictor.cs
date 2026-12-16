@@ -38,6 +38,8 @@ internal sealed class SentencePredictor(string enginePath, TimeProvider? time = 
     /// <summary>頼んだもの (答えが届いたら Answer に移す)。</summary>
     private (int Id, Key Key) _asked;
     private (Key Key, IReadOnlyList<SentenceEngineItem> Items)? _answer;
+    /// <summary>答えを待つ間に見せていたもの。</summary>
+    private (Key Key, IReadOnlyList<SentencePrediction> Items)? _waiting;
 
     /// <summary>起動しているエンジン 1 つ。入力のスレッドで書き込みを待たないように、依頼は裏で書く。古い依頼の答えは要らないので、最後の 1 件だけ残す。</summary>
     private sealed class Session(Process process)
@@ -75,19 +77,33 @@ internal sealed class SentencePredictor(string enginePath, TimeProvider? time = 
         lock (_gate) EnsureStarted();
     }
 
-    public IReadOnlyList<SentencePrediction> Predict(SentenceQuery query, int count, float minConfidence)
+    public IReadOnlyList<SentencePrediction>? Predict(SentenceQuery query, int count, float minConfidence, IReadOnlyList<SentencePhrase> phrases)
     {
         var key = new Key(query, count, minConfidence);
         lock (_gate)
         {
-            if (_answer is { } answer && answer.Key == key) return [.. answer.Items.Select(i => new SentencePrediction(i.Text))];
-            if (_asked.Key != key && EnsureStarted() is { } session)
+            if (_answer is { } answer && answer.Key == key)
+            {
+                // 答えが届いたときに、見えている候補を別のものに入れ替えない (Tab を押す瞬間に変わると、違うものが入る)。続きが伸びるのはよい
+                if (_waiting is { Items: [var shown, ..] } waiting && waiting.Key == key && !(answer.Items is [var first, ..] && first.Text.StartsWith(shown.Text, StringComparison.Ordinal)))
+                    return waiting.Items;
+                return [.. answer.Items.Select(i => new SentencePrediction(i.Text))];
+            }
+            if (EnsureStarted() is not { } session) return null;
+            if (_asked.Key != key)
             {
                 _asked = (_asked.Id + 1, key);
-                session.Send(JsonSerializer.Serialize(new SentenceEngineRequest(_asked.Id, query.Context + query.Before, query.Reading, count, minConfidence), Json.SentenceEngineRequest));
+                session.Send(JsonSerializer.Serialize(new SentenceEngineRequest(_asked.Id, query.Context + query.Before, query.Reading, count, minConfidence, phrases), Json.SentenceEngineRequest));
             }
-            return Remaining(query);
+            var remaining = Remaining(query);
+            _waiting = (key, remaining);
+            return remaining;
         }
+    }
+
+    public void Forget()
+    {
+        lock (_gate) (_answer, _waiting, _asked) = (null, null, (_asked.Id, default));
     }
 
     /// <summary>
@@ -223,7 +239,7 @@ internal sealed class SentencePredictor(string enginePath, TimeProvider? time = 
 }
 
 /// <summary>予測エンジンとのやりとり。</summary>
-internal sealed record SentenceEngineRequest(int Id, string Context, string Reading, int Count, float MinConfidence);
+internal sealed record SentenceEngineRequest(int Id, string Context, string Reading, int Count, float MinConfidence, IReadOnlyList<SentencePhrase> Phrases);
 
 internal sealed record SentenceEngineResponse(int Id, IReadOnlyList<SentenceEngineItem> Predictions);
 

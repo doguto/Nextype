@@ -102,7 +102,10 @@ internal sealed class PhraseHistory
     }
 
     /// <summary>読みが prefix で始まり、prefix より長い、minCount 回以上確定した語句 (よく使う順 → 新しい順)。</summary>
-    public IEnumerable<string> StartingWith(string prefix, int minCount = 1)
+    public IEnumerable<string> StartingWith(string prefix, int minCount = 1) => EntriesStartingWith(prefix, minCount).Select(e => e.Text);
+
+    /// <summary><see cref="StartingWith"/> の語句と、その読み・確定した回数。</summary>
+    public IEnumerable<(string Text, string Reading, int Count)> EntriesStartingWith(string prefix, int minCount = 1)
     {
         // 読みで並べた索引から、前方一致する範囲だけを見る (並びは、全部を順に見て安定に並べ替えたときと同じ)
         (int Version, (string Reading, string Text, int Count, long Used, int Order)[] Items) index;
@@ -124,12 +127,12 @@ internal sealed class PhraseHistory
             if (string.CompareOrdinal(index.Items[middle].Reading, prefix) < 0) low = middle + 1;
             else high = middle;
         }
-        var matches = new List<(string Text, int Count, long Used, int Order)>();
+        var matches = new List<(string Text, string Reading, int Count, long Used, int Order)>();
         for (var i = low; i < index.Items.Length && index.Items[i].Reading.StartsWith(prefix, StringComparison.Ordinal); i++)
         {
-            if (index.Items[i].Reading.Length > prefix.Length && index.Items[i].Count >= minCount) matches.Add((index.Items[i].Text, index.Items[i].Count, index.Items[i].Used, index.Items[i].Order));
+            if (index.Items[i].Reading.Length > prefix.Length && index.Items[i].Count >= minCount) matches.Add((index.Items[i].Text, index.Items[i].Reading, index.Items[i].Count, index.Items[i].Used, index.Items[i].Order));
         }
-        return matches.OrderByDescending(m => m.Count).ThenByDescending(m => m.Used).ThenBy(m => m.Order).Select(m => m.Text);
+        return matches.OrderByDescending(m => m.Count).ThenByDescending(m => m.Used).ThenBy(m => m.Order).Select(m => (m.Text, m.Reading, m.Count));
     }
 
     /// <summary>覚えている語句 (読みと語句) の一覧。</summary>
@@ -312,6 +315,25 @@ internal sealed class Predictor
         if (result.Count < MaxPredictions) Add(Greetings.Value.Where(g => g.Reading.Length > kana.Length && g.Reading.StartsWith(kana, StringComparison.Ordinal)
             && kana.StartsWith(g.Start, StringComparison.Ordinal)).Select(g => g.Phrase));
         return result;
+    }
+
+    /// <summary>自分で登録した語と、出し始める読みまで打った定型句は、数回確定した語句と同じに扱う。</summary>
+    private const int RegisteredCount = 5, GreetingCount = 20;
+
+    /// <summary>
+    /// <see cref="PredictJapanese"/> の元になる語句と、その読み・確定した回数。文章の予測が、前の文章に合うものだけを候補にする
+    /// (<see cref="ISentencePredictor"/>)。
+    /// </summary>
+    internal IReadOnlyList<(string Text, string Reading, int Count)> PhrasesStartingWith(string kana)
+    {
+        if (kana.Length < MinKanaLength) return [];
+        var phrases = new List<(string Text, string Reading, int Count)>();
+        if (_phrases is not null) phrases.AddRange(_phrases.EntriesStartingWith(kana));
+        if (_userWords is not null)
+            phrases.AddRange(_userWords().Where(w => w.Reading.Length > kana.Length && w.Reading.StartsWith(kana, StringComparison.Ordinal)).Select(w => (w.Word, w.Reading, RegisteredCount)));
+        phrases.AddRange(Greetings.Value.Where(g => g.Reading.Length > kana.Length && g.Reading.StartsWith(kana, StringComparison.Ordinal) && kana.StartsWith(g.Start, StringComparison.Ordinal))
+            .Select(g => (g.Phrase, g.Reading, GreetingCount)));
+        return [.. phrases.Where(p => p.Text.Length > 0 && !IsVersionText(p.Text)).OrderByDescending(p => p.Count).DistinctBy(p => p.Text)];
     }
 
     /// <summary>打ちかけの英単語の続きの候補 (decis → decision, decisions …)。打った大文字 (先頭・すべて) に合わせる。</summary>

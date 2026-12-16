@@ -37,7 +37,8 @@ internal static class CompositionPredictions
         var english = alphanumeric && raw.All(char.IsAsciiLetter) ? PredictEnglish().ToList() : [];
         if (english.Count == 0 && WithoutPending(input, read) is { } settled && TypedText.Of(settled.Text, env) is var rest && !rest.IsAlphanumeric())
             (input, read, alphanumeric) = (settled, rest, false);
-        var predictions = SentencePredictions(input, env, read);
+        var sentence = SentencePredictions(input, env, read, predictor);
+        var predictions = sentence ?? [];
         void Add(IEnumerable<string> words, string before, string reading)
         {
             foreach (var word in words)
@@ -61,7 +62,8 @@ internal static class CompositionPredictions
                 // 最後の文節の続きは、その文節の文字か読みで始まる候補だけ (たんいをとる → 単位をトルコ料理 のような、前とつながらない候補を出さない)
                 IEnumerable<string> Connected(IEnumerable<string> words) =>
                     heads.Length == 0 ? words : words.Where(w => heads.Any(h => w.StartsWith(h, StringComparison.Ordinal)));
-                Add(Connected(predictor.PredictJapanese(reading)), before, reading);
+                // 文章の予測が使えるときは、覚えている語句も、前の文章に合うものだけがそちらから出る
+                if (sentence is null) Add(Connected(predictor.PredictJapanese(reading)), before, reading);
                 // 英字で書く社名・サービス名 (しゃお → Xiaomi)。日本語の予測の後ろに足す
                 if (env.Settings.EnglishNamePredictions) Add(Connected(Predictor.PredictEnglishNames(reading)), before, reading);
             }
@@ -74,21 +76,47 @@ internal static class CompositionPredictions
     /// <summary>
     /// 前の文章と打ちかけから予測した続き。最後の文節から後ろを置き換える (前の文節は見えているとおりに残す)。
     /// 答えは後から届く (届いたら <see cref="CompositionRefresh"/> が候補を作り直す)。
+    /// 使えないときは null。
     /// </summary>
-    private static List<Prediction> SentencePredictions(CompositionInput input, CompositionEnv env, TypedText read)
+    private static List<Prediction>? SentencePredictions(CompositionInput input, CompositionEnv env, TypedText read, Predictor learned)
     {
         // 後から届く答えを受け取れないフロントでは、頼んでも出せない。カーソルの後ろに打ちかけがあるときは、続きを予測する場面ではない
-        if (!env.Settings.SentencePrediction || env.Services.SentencePredictor is not { } predictor || !env.LateResults || input.Text.HasTail || read.IsAlphanumeric()) return [];
+        if (!env.Settings.SentencePrediction || env.Services.SentencePredictor is not { } predictor || !env.LateResults || input.Text.HasTail || read.IsAlphanumeric()) return null;
         var kana = read.AllKana(final: false);
         var preceding = env.Context().PrecedingText ?? "";
         var context = env.PrivateField ? preceding : env.Services.RecentText?.Extend(env.App, preceding) ?? preceding;
-        var (before, reading, _) = PredictionStarts(input, env, kana)[^1];
-        if (reading.Length == 0 || !reading.All(KanaChars.IsHiraganaOrLongMark)) return [];
+        var starts = PredictionStarts(input, env, kana);
+        var (before, reading, _) = starts[^1];
+        if (reading.Length == 0 || !reading.All(KanaChars.IsHiraganaOrLongMark)) return null;
+        var phrases = Phrases(starts, kana, learned);
         // 手がかりが何も無い予測は、ほとんど当たらない
-        if (string.IsNullOrWhiteSpace(context) && before.Length == 0) return [];
+        if (string.IsNullOrWhiteSpace(context) && before.Length == 0 && phrases.Count == 0) return [];
         var count = Math.Clamp(env.Settings.SentencePredictionCount, 1, Predictor.MaxPredictions);
-        return [.. predictor.Predict(new(context, before, reading, kana), count, Math.Clamp(env.Settings.SentencePredictionConfidence, 1, 100) / 100f)
-            .Select(p => new Prediction(p.Text, before, reading, FromSentence: true))];
+        return predictor.Predict(new(context, before, reading, kana), count, Math.Clamp(env.Settings.SentencePredictionConfidence, 1, 100) / 100f, phrases)
+            ?.Select(p => new Prediction(p.Text, before, reading, FromSentence: true)).ToList();
+    }
+
+    /// <summary>エンジンに渡す語句の数。多いほど遅くなる。</summary>
+    private const int MaxPhrases = 3;
+
+    /// <summary>覚えている語句のうち、打ちかけの続きになるもの。読み全体の続きも、最後の文節から後ろを置き換える形に揃える。</summary>
+    private static List<SentencePhrase> Phrases(List<(string Before, string Reading, string[] Heads)> starts, string kana, Predictor learned)
+    {
+        var (before, reading, _) = starts[^1];
+        var phrases = new List<SentencePhrase>();
+        foreach (var start in starts)
+        {
+            foreach (var (text, whole, count) in learned.PhrasesStartingWith(start.Reading))
+            {
+                if (start.Before == before)
+                {
+                    // 前とつながらないもの (単位をトルコ料理) は除く
+                    if (start.Heads.Length == 0 || start.Heads.Any(h => text.StartsWith(h, StringComparison.Ordinal))) phrases.Add(new(text, whole, count));
+                }
+                else if (text.Length > before.Length && text.StartsWith(before, StringComparison.Ordinal)) phrases.Add(new(text[before.Length..], whole[(kana.Length - reading.Length)..], count));
+            }
+        }
+        return [.. phrases.OrderByDescending(p => p.Count).DistinctBy(p => p.Text).Take(MaxPhrases)];
     }
 
     /// <summary>入力途中の子音 (よろs の s) を除いた入力。子音が無い・子音だけ・読みの途中を直しているときは null。</summary>

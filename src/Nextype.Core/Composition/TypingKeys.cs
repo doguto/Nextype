@@ -167,6 +167,8 @@ internal static class TypingKeys
             if (CompositionPredictions.SelectedPrediction(input) is not { } prediction || env.Services.Predictor?.Phrases is not { } phrases) return false;
             // 予測の候補を選んでいる間の Delete: その語句を学習から消す (issue #349)
             phrases.Forget(prediction.Text);
+            if (prediction.Before.Length > 0) phrases.Forget(prediction.Before + prediction.Text);
+            env.Services.SentencePredictor?.Forget();
             Set(state, scene, input with { Predictions = null });
             return true;
         }
