@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Meltype Contributors
 #
 # 公開版のリリースを winget (microsoft/winget-pkgs) に出す (issue #367)。
-# インストーラー (Meltype-<版>-setup.exe) から新しい版のマニフェストを作り、winget-pkgs に Pull Request を出す。
+# インストーラー (Nextype-<版>-setup.exe) から新しい版のマニフェストを作り、winget-pkgs に Pull Request を出す。
 # release.yml が、配布物をリリースに付けたあとに呼ぶ。release: released では起動しない
 # (release.yml はリリースを GITHUB_TOKEN で公開するので、そのイベントではほかのワークフローが起動しない)。
 # 使う前に (docs/dev/RELEASE.md の「パッケージマネージャー」):
@@ -65,13 +65,13 @@ jobs:
         env:
           TAG: ${{ inputs.tag }}
           GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
-          # winget-pkgs の既存 fork は Meltype のリポジトリ移管とは別に管理する。
+          # winget-pkgs の既存 fork は Nextype のリポジトリ移管とは別に管理する。
           KOMAC_FORK_OWNER: ${{ vars.WINGET_FORK_OWNER || 'yksr-melt' }}
         run: |
           # リリースにインストーラーが無ければ、komac update がダウンロードに失敗して止まる。
-          $meltypeVersion = $env:TAG -replace '^v'
-          $installerUrl = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/releases/download/$env:TAG/Meltype-$meltypeVersion-setup.exe"
+          $nextypeVersion = $env:TAG -replace '^v'
+          $installerUrl = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/releases/download/$env:TAG/Nextype-$nextypeVersion-setup.exe"
           $komac = Join-Path $env:RUNNER_TEMP 'komac.exe'
           & $komac sync-fork
-          & $komac update Yukishiro.Meltype --version $meltypeVersion --urls $installerUrl --submit
+          & $komac update Yukishiro.Nextype --version $nextypeVersion --urls $installerUrl --submit
           & $komac cleanup --only-merged

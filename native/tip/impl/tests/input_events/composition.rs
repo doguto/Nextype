@@ -280,17 +280,17 @@ pub(crate) fn composition_and_focus(env: &Env, checks: &mut Checks) -> (ITfDocum
     let takes_letter = || service.test_key_down(&context, 'K' as u32, 1) == Some(true);
     f().handles_input = false;
     service.key_focus(true);
-    checks.check(!takes_letter(), "a paused Meltype.exe leaves keys to the application");
+    checks.check(!takes_letter(), "a paused Nextype.exe leaves keys to the application");
     f().handles_input = true;
-    // ほかのアプリの Meltype IME も同じクラスのウィンドウを持つので、このスレッドのものだけに送る
+    // ほかのアプリの Nextype IME も同じクラスのウィンドウを持つので、このスレッドのものだけに送る
     let mut messages = None;
-    while let Ok(found) = unsafe { FindWindowExW(Some(HWND_MESSAGE), messages, w!("Meltype.Tip.Messages"), None) } {
+    while let Ok(found) = unsafe { FindWindowExW(Some(HWND_MESSAGE), messages, w!("Nextype.Tip.Messages"), None) } {
         if unsafe { GetWindowThreadProcessId(found, None) } == unsafe { GetCurrentThreadId() } {
             unsafe { SendMessageW(found, WM_APP + 4, None, None) };
         }
         messages = Some(found);
     }
-    checks.check(takes_letter(), "resuming Meltype.exe takes keys again in the same field");
+    checks.check(takes_letter(), "resuming Nextype.exe takes keys again in the same field");
 
     (document, context)
 }

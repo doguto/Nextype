@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Meltype Contributors
-"""meltype-tty の、端末のバイト列をキーに分ける処理・パスワード欄の判定・重ねる表示を、共有ライブラリなしで確かめる。"""
+"""nextype-tty の、端末のバイト列をキーに分ける処理・パスワード欄の判定・重ねる表示を、共有ライブラリなしで確かめる。"""
 
 import importlib.machinery
 import importlib.util
@@ -10,9 +10,9 @@ import termios
 import unittest
 from pathlib import Path
 
-source = Path(__file__).resolve().parent / "meltype-tty"
-loader = importlib.machinery.SourceFileLoader("meltype_tty", str(source))
-tty_front = importlib.util.module_from_spec(importlib.util.spec_from_loader("meltype_tty", loader))
+source = Path(__file__).resolve().parent / "nextype-tty"
+loader = importlib.machinery.SourceFileLoader("nextype_tty", str(source))
+tty_front = importlib.util.module_from_spec(importlib.util.spec_from_loader("nextype_tty", loader))
 loader.exec_module(tty_front)
 
 

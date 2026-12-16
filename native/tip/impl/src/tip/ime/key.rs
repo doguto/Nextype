@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Meltype Contributors
 
-//! キーを受け取るか決め、受け取ったキーを Meltype.exe に送る。
+//! キーを受け取るか決め、受け取ったキーを Nextype.exe に送る。
 
 use super::messages::AltKey;
 use super::*;
@@ -49,17 +49,17 @@ enum PressKind {
 
 /// 受け取ったキーの処理の結果
 enum Handled {
-    /// Meltype.exe が答えた。used: キーを使った・英数の文字をここで入れた。carets: スムーズカーソルの編集の前後のキャレットの位置
+    /// Nextype.exe が答えた。used: キーを使った・英数の文字をここで入れた。carets: スムーズカーソルの編集の前後のキャレットの位置
     Answered { used: bool, carets: Option<(Option<Rect>, Option<Rect>)> },
     /// パスワード欄・IME を使わない文書だった (アプリに送り直す)
     Unused,
-    /// Meltype.exe が応答しない。inserted: 打った文字をここで入れた
+    /// Nextype.exe が応答しない。inserted: 打った文字をここで入れた
     NoAnswer { inserted: bool },
     /// 編集セッションを始められない (入力欄が無い・アプリが文書をロックしている)
     NoSession,
 }
 
-/// 入力モードのキー。Meltype.exe につながらない (管理者として動くアプリなど) ときは、開閉だけを切り替え、アプリには通さない
+/// 入力モードのキー。Nextype.exe につながらない (管理者として動くアプリなど) ときは、開閉だけを切り替え、アプリには通さない
 /// (アプリに通すと、PowerShell (PSReadLine) は文字の無いキーを @ として入れる)
 enum ModeKey {
     /// 半角/全角・US 配列の Alt + `
@@ -96,7 +96,7 @@ impl Ime {
         }
     }
 
-    /// Meltype.exe から受け取った切り替えキーのうち、修飾キー付きのものを TSF (PreserveKey) に登録し直す
+    /// Nextype.exe から受け取った切り替えキーのうち、修飾キー付きのものを TSF (PreserveKey) に登録し直す
     pub(super) fn refresh_preserved_keys(&self) {
         let wanted = if self.secure { Vec::new() } else { keys::preserved_keys(&self.server.borrow().capture().shortcuts, keyboard::grave_key()) };
         if self.preserved.borrow().iter().map(|(k, _)| *k).eq(wanted.iter().copied()) {
@@ -140,7 +140,7 @@ impl Ime {
     }
 
     fn decide(&self, context: Option<&ITfContext>, vk: u8, param: KeyParam, phase: Phase) -> Decision {
-        // CapsLock は、キーシンクに届いた時点で OS がロックを切り替えている。受け取るなら Meltype.exe のフックが止めて知らせる (handle_caps_lock)
+        // CapsLock は、キーシンクに届いた時点で OS がロックを切り替えている。受け取るなら Nextype.exe のフックが止めて知らせる (handle_caps_lock)
         if self.secure || vk == VK_CAPS_LOCK || (keys::is_modifier(vk) && !self.captures(vk, param)) {
             return Decision::PASS;
         }
@@ -164,7 +164,7 @@ impl Ime {
             self.commit_on_focus_loss();
         }
         if self.stale_state.replace(false) || self.server.borrow().handling() == Some(Handling::Password) {
-            // 最初の打鍵の前に、この入力欄を受け持つか (数字・メール欄・アプリ別設定など) を Meltype.exe から受け取り直す。
+            // 最初の打鍵の前に、この入力欄を受け持つか (数字・メール欄・アプリ別設定など) を Nextype.exe から受け取り直す。
             // 受け取ってから送り直すと、送り直したキーが届かないアプリがある。
             // stale_state: フォーカスが入ったときの受け取り (sync) が間に合わなかった。受け取れなくても待つのは 1 回だけにする。
             // Password: パスワード欄で止めたあと、同じ入力欄が通常欄へ戻ることがある。
@@ -181,7 +181,7 @@ impl Ime {
             }
         }
         let capture = self.server.borrow().capture();
-        // 受け取るように言われたキー (Space・半角/全角・切り替えキーなど) は、変換中でもそうでなくても、意味は Meltype.exe が決める
+        // 受け取るように言われたキー (Space・半角/全角・切り替えキーなど) は、変換中でもそうでなくても、意味は Nextype.exe が決める
         if self.composing().is_some() {
             // IME が無効になったときは変換を終える。同期の編集ができなければ、キーの処理で終えてから送り直す
             let commit = |trigger| if self.commit_now(trigger) { Decision::PASS } else { Decision::Eat };
@@ -232,7 +232,7 @@ impl Ime {
         }
     }
 
-    /// 受け取るか。アプリにそのまま渡すキー (BackSpace・矢印・Enter・Space など) はキャレットを動かすので、編集の通知で Meltype.exe に伝えるために覚える
+    /// 受け取るか。アプリにそのまま渡すキー (BackSpace・矢印・Enter・Space など) はキャレットを動かすので、編集の通知で Nextype.exe に伝えるために覚える
     fn would_eat(&self, context: Option<&ITfContext>, vk: u8, param: KeyParam, phase: Phase) -> bool {
         match self.decide(context, vk, param, phase) {
             Decision::Eat => {
@@ -292,7 +292,7 @@ impl Ime {
         }
     }
 
-    /// 受け取ったキーを Meltype.exe に送り、応答を入力欄に反映する
+    /// 受け取ったキーを Nextype.exe に送り、応答を入力欄に反映する
     fn handle_key(&self, context: Option<&ITfContext>, press: Press) {
         let Press { vk, param, ch, repeat, kind, held } = press;
         let shortcut = matches!(kind, PressKind::Shortcut);
@@ -332,7 +332,7 @@ impl Ime {
                         repeat,
                     };
                     let Some(output) = self.send(EventKind::KeyPressed { key }, Some(&field), KEY, if shortcut { before } else { None }) else {
-                        // Meltype.exe が応答しない: 変換中の文字はそのまま確定する。打った文字はここで入れる
+                        // Nextype.exe が応答しない: 変換中の文字はそのまま確定する。打った文字はここで入れる
                         // (送り直すと、その間に打った次のキーより後に届いて順番が入れ替わる)
                         self.server.replace(Server::Unknown);
                         self.candidates.hide();
@@ -373,12 +373,12 @@ impl Ime {
             }
         }
         let mode_key = ModeKey::of(vk);
-        // Meltype.exe が使わなかったキーは、アプリに送り直す
+        // Nextype.exe が使わなかったキーは、アプリに送り直す
         let unused = match handled {
             Handled::Answered { used, .. } => !used,
             Handled::Unused => true,
             Handled::NoAnswer { inserted } => {
-                log!("Meltype.exe から応答が来ないので、打った文字をそのまま入れました");
+                log!("Nextype.exe から応答が来ないので、打った文字をそのまま入れました");
                 !inserted && mode_key.is_none()
             }
             Handled::NoSession => {
@@ -410,7 +410,7 @@ impl Ime {
         tsf::selection(cookie, context).is_some_and(|s| self.write_commit(cookie, context, &s.range, text, 0, Trigger::Key).is_some())
     }
 
-    /// 切り替えキーに登録した CapsLock の押下を本体に送る。OS がロックを切り替える前に、Meltype.exe の低レベルフックが止めて知らせる (TipServer.OnCapsLock)。
+    /// 切り替えキーに登録した CapsLock の押下を本体に送る。OS がロックを切り替える前に、Nextype.exe の低レベルフックが止めて知らせる (TipServer.OnCapsLock)。
     /// 本体が使わなければアプリに送り直し、送り直した CapsLock でロックが切り替わる。押したままの繰り返しは、フックが止めて知らせない
     pub(super) fn handle_caps_lock(&self, held: Modifiers) {
         let context = tsf::focused(&self.thread);
@@ -424,7 +424,7 @@ impl Ime {
     }
 
     /// 左右の Alt (VK_LMENU / VK_RMENU) の押下・解放を本体に送る (ImeCapture.AltKeys)。キーのシンクには Alt (WM_SYSKEYDOWN) が届かないので、
-    /// Meltype.exe の低レベルフックが見て知らせる (TipServer.OnKey)。単独押しかは本体が決め、解放は Meltype.exe が送り直す
+    /// Nextype.exe の低レベルフックが見て知らせる (TipServer.OnKey)。単独押しかは本体が決め、解放は Nextype.exe が送り直す
     pub(super) fn handle_alt_key(&self, alt: AltKey) {
         let kind = || match alt {
             AltKey::Released { vk, interrupted } => EventKind::KeyReleased { key: KeyRelease { vk: u32::from(vk), interrupted } },

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Meltype Contributors
 
-//! メッセージ用のウィンドウ (Meltype.exe と背景のスレッドからの知らせを、IME のスレッドで受ける)・スムーズカーソル・背景の変換。
+//! メッセージ用のウィンドウ (Nextype.exe と背景のスレッドからの知らせを、IME のスレッドで受ける)・スムーズカーソル・背景の変換。
 
 use super::super::guard;
 use super::*;
 
-/// メッセージ用のウィンドウが受け取る知らせ。番号は Meltype.exe (TipServer) と同じにする
+/// メッセージ用のウィンドウが受け取る知らせ。番号は Nextype.exe (TipServer) と同じにする
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Message {
     /// 背景の変換の結果を待ち終わった (背景のスレッドから)
@@ -43,7 +43,7 @@ impl Message {
 /// 編集の後にアプリが描き直してから、キャレットの位置を読み直すタイマー
 const DEFERRED_CARET_TIMER: usize = 1;
 
-/// Meltype.exe の低レベルフックが見た左右の Alt。wParam は仮想キーコード、lParam は TipServer.AltFlags
+/// Nextype.exe の低レベルフックが見た左右の Alt。wParam は仮想キーコード、lParam は TipServer.AltFlags
 #[derive(Clone, Copy)]
 pub(super) enum AltKey {
     Pressed {
@@ -77,8 +77,8 @@ impl AltKey {
 impl Ime {
     pub(super) fn create_message_window(&self) {
         static REGISTERED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-        // Meltype.exe (TipServer) は、このクラス名で入力スレッドのウィンドウを探す
-        let class = w!("Meltype.Tip.Messages");
+        // Nextype.exe (TipServer) は、このクラス名で入力スレッドのウィンドウを探す
+        let class = w!("Nextype.Tip.Messages");
         let registered = *REGISTERED.get_or_init(|| {
             let wc = WNDCLASSW { lpfnWndProc: Some(message_proc), hInstance: instance(), lpszClassName: class, ..Default::default() };
             unsafe { RegisterClassW(&wc) != 0 }
@@ -135,7 +135,7 @@ impl Ime {
                 Ok(held) => self.handle_caps_lock(held),
                 Err(e) => log!("CapsLock の知らせを読めません: {e}"),
             },
-            // 受け持たない間はキーを Meltype.exe に送らないので、一時停止が解けたことをキーの応答では知れない (#2675)
+            // 受け持たない間はキーを Nextype.exe に送らないので、一時停止が解けたことをキーの応答では知れない (#2675)
             Message::SettingsChanged => {
                 if !self.secure && !self.active() {
                     self.sync(Sync::FocusEntered);
@@ -215,8 +215,8 @@ impl Ime {
         };
         let request = Request::Wait { generation: self.generation.get().unwrap_or(-1) }.to_json(implementation_id());
         let window = window.0 as isize;
-        let spawned = std::thread::Builder::new().name("Meltype conversion wait".into()).spawn(move || {
-            // Wait::Optional: wait は Meltype.exe が最大 250ms 持つので、時間切れは Meltype.exe が止まっているときだけ
+        let spawned = std::thread::Builder::new().name("Nextype conversion wait".into()).spawn(move || {
+            // Wait::Optional: wait は Nextype.exe が最大 250ms 持つので、時間切れは Nextype.exe が止まっているときだけ
             let generation = pipe.transact(&request, Wait::Optional(Duration::from_millis(1000))).and_then(|r| parse_generation(&r));
             let _ = unsafe { PostMessageW(Some(HWND(window as *mut _)), Message::ConversionDone.id(), WPARAM(0), LPARAM(0)) };
             (pipe, generation)
@@ -239,7 +239,7 @@ impl Ime {
             pipe.close();
         }
         self.waiter.replace(Some(Waiter::Idle(pipe)));
-        // つながらないときは次の反映までやり直さない (Meltype.exe が無いときに空回りしない)
+        // つながらないときは次の反映までやり直さない (Nextype.exe が無いときに空回りしない)
         let Some(generation) = generation else { return };
         // 最初の wait (世代 -1) も、受け付ける前に届いた結果を反映するので変わったことにする
         let changed = self.generation.replace(Some(generation)) != Some(generation);

@@ -51,7 +51,7 @@ rows.sort(
 
 console.log(
   [
-    "# Meltype 漢字の構成要素 (漢字<Tab>要素 要素 …)。よく使う字を先に並べる。",
+    "# Nextype 漢字の構成要素 (漢字<Tab>要素 要素 …)。よく使う字を先に並べる。",
     "# KRADFILE と KANJIDIC2 (Electronic Dictionary Research and Development Group) から tools/make-kanji-parts.ts で作成。",
     "# EDRDG のライセンス: Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0) https://www.edrdg.org/edrdg/licence.html",
     "# この派生データも CC BY-SA 4.0。要素は JIS X 0208 の字で、単独で無い要素はそれを含む字で表す (にんべん → 化、さんずい → 汁)。",

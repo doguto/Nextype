@@ -26,7 +26,7 @@ class LinuxImeRunnerTests(unittest.TestCase):
             address, settings = runner.isolate_environment(root)
             self.assertNotIn("IBUS_USE_PORTAL", os.environ)
             self.assertEqual("unix:path=" + str(root / "ibus.socket"), address)
-            for variable in ("HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "MELTYPE_DATA_DIR", "TMPDIR"):
+            for variable in ("HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "NEXTYPE_DATA_DIR", "TMPDIR"):
                 self.assertTrue(Path(os.environ[variable]).is_relative_to(root), variable)
             self.assertFalse(settings["LearningEnabled"])
             self.assertFalse(json.loads((root / "settings/config.json").read_text())["LiveConversion"])
@@ -50,10 +50,10 @@ class LinuxImeRunnerTests(unittest.TestCase):
     def test_rejects_incomplete_product_instead_of_using_a_test_double(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            (root / "ibus-engine-meltype").write_text("engine")
-            with self.assertRaisesRegex(RuntimeError, "libMeltypeNative.so"):
+            (root / "ibus-engine-nextype").write_text("engine")
+            with self.assertRaisesRegex(RuntimeError, "libNextypeNative.so"):
                 runner.package_files(root)
-            (root / "libMeltypeNative.so").write_bytes(b"native")
+            (root / "libNextypeNative.so").write_bytes(b"native")
             (root / "mozc").mkdir()
             helper = root / "mozc/mozc_server"
             helper.write_bytes(b"mozc")
@@ -69,7 +69,7 @@ class LinuxImeRunnerTests(unittest.TestCase):
     def test_run_forwards_playwright_filters_through_the_linux_session(self):
         with patch.object(sys, "argv", ["linux_ime.py", "run", "--grep", "text: 入力"]), \
                 patch.object(sys, "platform", "linux"), \
-                patch.dict(os.environ, {"MELTYPE_PACKAGE_DIR": "/product"}), \
+                patch.dict(os.environ, {"NEXTYPE_PACKAGE_DIR": "/product"}), \
                 patch.object(runner, "package_files"), \
                 patch.object(runner.shutil, "which", return_value="/tool"), \
                 patch.object(runner.subprocess, "call", return_value=7) as call:
@@ -125,7 +125,7 @@ class LinuxImeRunnerTests(unittest.TestCase):
 
     def test_product_settings_must_be_deserialized_with_every_requested_key(self):
         with tempfile.TemporaryDirectory() as temporary, patch.dict(os.environ, {
-                "MELTYPE_DATA_DIR": temporary, "MELTYPE_IME_ARTIFACTS": temporary}):
+                "NEXTYPE_DATA_DIR": temporary, "NEXTYPE_IME_ARTIFACTS": temporary}):
             root = Path(temporary)
             manifest = root / "session.json"
             manifest.write_text(json.dumps({"settings": {"requested": runner.SETTINGS, "productSaved": None}}))
@@ -181,7 +181,7 @@ class LinuxImeRunnerTests(unittest.TestCase):
         context_path = "/org/freedesktop/IBus/InputContext_1"
         # Deliberately no InputContext API: another client's context cannot be called.
         bus = SimpleNamespace(is_connected=lambda: True, current_input_context=lambda: focused["context"],
-                              get_global_engine=lambda: SimpleNamespace(get_name=lambda: "meltype"))
+                              get_global_engine=lambda: SimpleNamespace(get_name=lambda: "nextype"))
         ibus = SimpleNamespace(Bus=lambda: bus)
         def command(args):
             commands.append(args)
@@ -190,7 +190,7 @@ class LinuxImeRunnerTests(unittest.TestCase):
             manifest = Path(temporary) / "session.json"
             manifest.write_text(json.dumps({"version": 1, "ibusAddress": "unix:path=test",
                                             "daemonPid": os.getpid(), "productPid": os.getpid()}))
-            with patch.dict(os.environ, {"MELTYPE_IME_SESSION": str(manifest), "IBUS_ADDRESS": "unix:path=test"}), \
+            with patch.dict(os.environ, {"NEXTYPE_IME_SESSION": str(manifest), "IBUS_ADDRESS": "unix:path=test"}), \
                     patch.object(runner, "ibus_api", return_value=(None, ibus)), \
                     patch.object(runner, "command", side_effect=command), \
                     patch.object(runner, "record_product_settings") as record_settings:
@@ -207,7 +207,7 @@ class LinuxImeRunnerTests(unittest.TestCase):
                 # No set_global_engine method exists on this fake bus: a focus
                 # change must observe the selection, not silently repair it.
                 focused["window"] = "12"
-                title = "Meltype IME E2E " + "a" * 36
+                title = "Nextype IME E2E " + "a" * 36
                 with redirect_stdout(io.StringIO()):
                     runner.control({"action": "focus", "title": title, "password": False})
                 record_settings.assert_called_once_with()

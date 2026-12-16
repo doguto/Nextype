@@ -22,7 +22,7 @@ impl Trigger {
         self != Trigger::Key
     }
 
-    /// Meltype.exe に知らせるキャレットの動き
+    /// Nextype.exe に知らせるキャレットの動き
     pub(super) fn caret(self) -> Option<Caret> {
         match self {
             Trigger::Key => None,
@@ -42,7 +42,7 @@ impl Ime {
             self.abandoned.borrow_mut().retain(|a| !tsf::same(&a.composition, composition));
             return;
         };
-        // 打っている途中 (変換していない) なら、Meltype.exe の側はまだ確定しない。空のノートに最初の文字を入れたときなどに、
+        // 打っている途中 (変換していない) なら、Nextype.exe の側はまだ確定しない。空のノートに最初の文字を入れたときなどに、
         // アプリが入力欄を作り直して確定してしまうことがある (そのまま確定すると、ka が「kあ」になる)。
         // キャレットがその文字の後ろのままなら、次のキーで変換中に戻して続ける (resume_or_commit)
         let scope = if self.secure { Scope::Unreadable } else { tsf::read_scope(cookie, &c.context) };

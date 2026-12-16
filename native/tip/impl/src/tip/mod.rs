@@ -16,7 +16,7 @@ mod service;
 mod session;
 mod tsf;
 
-/// stub (MeltypeTip.dll) と impl の ABI。stub (native/tip/Globals.h の MeltypeTipAbiFn・MeltypeTipCreateFn) が呼ぶ
+/// stub (NextypeTip.dll) と impl の ABI。stub (native/tip/Globals.h の NextypeTipAbiFn・NextypeTipCreateFn) が呼ぶ
 pub mod exports {
     use windows::Win32::Foundation::{E_INVALIDARG, HWND, S_OK};
     use windows::core::{HRESULT, Interface};
@@ -26,7 +26,7 @@ pub mod exports {
 
     /// どの版の stub からも呼ぶので、シグネチャを変えない
     #[unsafe(no_mangle)]
-    pub extern "system" fn MeltypeTipAbi() -> u32 {
+    pub extern "system" fn NextypeTipAbi() -> u32 {
         STUB_IMPL_ABI
     }
 
@@ -35,9 +35,9 @@ pub mod exports {
     /// # Safety
     /// service は書き込める ITfTextInputProcessorEx* の置き場所 (stub が渡す)
     #[unsafe(no_mangle)]
-    pub unsafe extern "system" fn MeltypeTipCreate(stub: HWND, service: *mut *mut core::ffi::c_void) -> HRESULT {
+    pub unsafe extern "system" fn NextypeTipCreate(stub: HWND, service: *mut *mut core::ffi::c_void) -> HRESULT {
         let Some(service) = (unsafe { service.as_mut() }) else { return E_INVALIDARG };
-        match super::guard::com(|| Ok(TextService::create(stub, super::pipe::meltype_exe()))) {
+        match super::guard::com(|| Ok(TextService::create(stub, super::pipe::nextype_exe()))) {
             Ok(created) => {
                 *service = created.into_raw();
                 S_OK
@@ -47,7 +47,7 @@ pub mod exports {
     }
 }
 
-/// tests/input_events: Meltype.exe の代わりに、テストのプロセスが作った名前のパイプにつなぐ (Meltype.exe と同時に動かせる)
+/// tests/input_events: Nextype.exe の代わりに、テストのプロセスが作った名前のパイプにつなぐ (Nextype.exe と同時に動かせる)
 #[doc(hidden)]
 pub fn create_with_pipe(pipe: &str) -> windows::Win32::UI::TextServices::ITfTextInputProcessorEx {
     service::TextService::create(windows::Win32::Foundation::HWND::default(), pipe.into())

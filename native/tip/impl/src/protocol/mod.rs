@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Meltype Contributors
 
-//! Meltype.exe (TipServer) とのパイプの 1 メッセージ = 1 JSON。
-//! 要求は TipServer.cs の TipRequest、応答は src/Meltype.Core/Ime/ImeProtocol.cs の ImeOutput と SessionResult.ToJson が定義する。
-//! 別ビルドの impl とは通信しない (Meltype.exe が `{"stale":true}` を返す) ので、後方互換性は要らない。
+//! Nextype.exe (TipServer) とのパイプの 1 メッセージ = 1 JSON。
+//! 要求は TipServer.cs の TipRequest、応答は src/Nextype.Core/Ime/ImeProtocol.cs の ImeOutput と SessionResult.ToJson が定義する。
+//! 別ビルドの impl とは通信しない (Nextype.exe が `{"stale":true}` を返す) ので、後方互換性は要らない。
 
 mod request;
 mod response;

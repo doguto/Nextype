@@ -1,6 +1,6 @@
 # Nix のパッケージ
 
-`overlay.nix` の `meltypePackages` (scope) に部品のパッケージを並べ、`meltype/package.nix` が `linux/build.sh` の出力 (fcitx5/ を除く) と同じ形に組み立てて `linux/stage.sh` で並べる。fcitx5 のアドオン (`fcitx5-meltype`) は別のパッケージで、`linux/fcitx5/CMakeLists.txt` の install() で fcitx5 のアドオンの決まりの場所に置く。ほかの配置は `stage.sh` だけに書き、Nix 側で配置を書かない。
+`overlay.nix` の `nextypePackages` (scope) に部品のパッケージを並べ、`nextype/package.nix` が `linux/build.sh` の出力 (fcitx5/ を除く) と同じ形に組み立てて `linux/stage.sh` で並べる。fcitx5 のアドオン (`fcitx5-nextype`) は別のパッケージで、`linux/fcitx5/CMakeLists.txt` の install() で fcitx5 のアドオンの決まりの場所に置く。ほかの配置は `stage.sh` だけに書き、Nix 側で配置を書かない。
 
 - 部品のソースは `lib.fileset` でリポジトリの一部だけを渡す。部品が新しくリポジトリのほかの場所のファイルを読むようになったら、その `package.nix` の fileset に足す (足さないとビルドが失敗する)。
 - flake は git が追跡しているファイルしか見ない。新しく作ったファイルは `git add` してからビルドする。

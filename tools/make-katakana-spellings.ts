@@ -168,7 +168,7 @@ for (const match of xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)) {
 }
 
 const out = [
-  "# Meltype 英単語のカタカナ表記 (英単語 カタカナ カタカナ …)。export → エクスポート",
+  "# Nextype 英単語のカタカナ表記 (英単語 カタカナ カタカナ …)。export → エクスポート",
   "# JMdict (Electronic Dictionary Research and Development Group) のカタカナ語の英訳から tools/make-katakana-spellings.ts で作成。",
   "# JMdict は Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0) で公開されている: https://www.edrdg.org/edrdg/licence.html",
   "# CMUdict (Carnegie Mellon University、BSD-2-Clause) の発音で子音の並びを照合。出典・ライセンス: THIRD-PARTY-NOTICES.md",

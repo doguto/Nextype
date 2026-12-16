@@ -50,12 +50,12 @@ async function control(operation: object): Promise<Target> {
 
 export const test = base.extend<{ ime: Keyboard }>({
   ime: async ({ page }, use, info) => {
-    if (process.platform !== "linux" || !process.env.MELTYPE_IME_SESSION)
+    if (process.platform !== "linux" || !process.env.NEXTYPE_IME_SESSION)
       throw new Error(
         "実IME試験は専用Linuxセッションのnpm run test:ime:linux:ciから実行してください",
       );
     await page.goto("/");
-    const title = "Meltype IME E2E " + randomUUID();
+    const title = "Nextype IME E2E " + randomUUID();
     await page.evaluate((value) => {
       document.title = value;
     }, title);

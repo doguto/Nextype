@@ -27,7 +27,7 @@ const mozcDirectory = join(
 const tag = readFileSync(join(mozcDirectory, "MOZC_RELEASE"), "utf8").trim();
 const version = tag.replace(/^v/, "");
 
-// OS ごとの zip と、取り出す場所の名前。src/Meltype.Core.DevTools/MozcServerPath.cs の Platform と同じ名前にする
+// OS ごとの zip と、取り出す場所の名前。src/Nextype.Core.DevTools/MozcServerPath.cs の Platform と同じ名前にする
 const platforms: Record<string, { zip: string; name: string }> = {
   "linux-x64": { zip: `Meltype-${version}-linux.zip`, name: "linux" },
   "linux-arm64": {

@@ -7,7 +7,7 @@
 
 $ErrorActionPreference = 'Stop'
 
-function Get-MeltypeArtifactFiles([string]$Directory) {
+function Get-NextypeArtifactFiles([string]$Directory) {
     $root = (Resolve-Path -LiteralPath $Directory).Path
     $result = [Collections.Generic.Dictionary[string, string]]::new([StringComparer]::Ordinal)
     foreach ($item in Get-ChildItem -LiteralPath $root -Recurse -File -Force) {
@@ -17,21 +17,21 @@ function Get-MeltypeArtifactFiles([string]$Directory) {
     return $result
 }
 
-function Test-MeltypeSignPathArtifact {
+function Test-NextypeSignPathArtifact {
     param(
         [Parameter(Mandatory)][string]$UnsignedDirectory,
         [Parameter(Mandatory)][string]$SignedDirectory,
         [Parameter(Mandatory)][ValidatePattern('^[0-9A-Fa-f]{64}$')][string]$ExpectedCertificateSha256,
         [Parameter(Mandatory)][string]$ReportPath,
-        [string[]]$Targets = @('Meltype.exe', 'Meltype.dll', 'Meltype.Core.dll'),
+        [string[]]$Targets = @('Nextype.exe', 'Nextype.dll', 'Nextype.Core.dll'),
         [switch]$TrustPinnedTestCertificate
     )
     $report = [ordered]@{ trustPinnedTestCertificate = [bool]$TrustPinnedTestCertificate; verified = $false; files = @(); error = $null }
     $temporaryStore = $null
     $temporaryCertificate = $null
     try {
-        $before = Get-MeltypeArtifactFiles $UnsignedDirectory
-        $after = Get-MeltypeArtifactFiles $SignedDirectory
+        $before = Get-NextypeArtifactFiles $UnsignedDirectory
+        $after = Get-NextypeArtifactFiles $SignedDirectory
         if (Compare-Object @($before.Keys) @($after.Keys) -CaseSensitive) { throw '署名前後でファイルの一覧が違います。' }
         foreach ($target in $Targets) {
             if (-not $before.ContainsKey($target)) { throw "署名対象がありません: $target" }

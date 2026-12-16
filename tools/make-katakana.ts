@@ -20,7 +20,7 @@ for (const [, reb] of xml.matchAll(/<reb>([ァ-ヶー]+)<\/reb>/g)) {
 }
 
 const out = [
-  "# Meltype カタカナで書く語の読みの一覧",
+  "# Nextype カタカナで書く語の読みの一覧",
   "# 日英の区切りで、よく使う語の読み (readings.txt) に無いカタカナ語を日本語の語として読むのに使う。",
   "# JMdict (Electronic Dictionary Research and Development Group) のカタカナだけの読みから tools/make-katakana.ts で作成。",
   "# JMdict は Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0) で公開されている: https://www.edrdg.org/edrdg/licence.html",

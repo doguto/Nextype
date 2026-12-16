@@ -24,7 +24,7 @@ defaults:
     shell: bash
 
 env:
-  MELTYPE_VERSION_NAME: ${{ inputs.version }}
+  NEXTYPE_VERSION_NAME: ${{ inputs.version }}
 
 jobs:
   apk:
@@ -38,25 +38,25 @@ jobs:
           fetch-depth: 0
       - name: Android の更新用の版番号を決める
         # main が進むと増え、ワークフローを改名しても番号が戻らない。
-        run: echo "MELTYPE_VERSION_CODE=$(git rev-list --count HEAD)" >> "$GITHUB_ENV"
+        run: echo "NEXTYPE_VERSION_CODE=$(git rev-list --count HEAD)" >> "$GITHUB_ENV"
       - name: 公開する版と署名情報を確認する
         env:
-          MELTYPE_SIGNING_KEYSTORE_BASE64: ${{ secrets.MELTYPE_SIGNING_KEYSTORE_BASE64 }}
-          MELTYPE_SIGNING_PASSWORD: ${{ secrets.MELTYPE_SIGNING_PASSWORD }}
+          NEXTYPE_SIGNING_KEYSTORE_BASE64: ${{ secrets.NEXTYPE_SIGNING_KEYSTORE_BASE64 }}
+          NEXTYPE_SIGNING_PASSWORD: ${{ secrets.NEXTYPE_SIGNING_PASSWORD }}
         run: |
           if [[ "$GITHUB_REF" != refs/heads/main ]]; then
             echo '::error::main を選んで実行してください。'
             exit 1
           fi
-          if [[ ! "$MELTYPE_VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+-preview\.[1-9][0-9]*$ ]]; then
+          if [[ ! "$NEXTYPE_VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+-preview\.[1-9][0-9]*$ ]]; then
             echo '::error::版番号は 0.1.0-preview.1 のように指定してください。'
             exit 1
           fi
-          if [[ -z "$MELTYPE_SIGNING_KEYSTORE_BASE64" || -z "$MELTYPE_SIGNING_PASSWORD" ]]; then
-            echo '::error::MELTYPE_SIGNING_KEYSTORE_BASE64 と MELTYPE_SIGNING_PASSWORD を Actions Secrets に登録してください。'
+          if [[ -z "$NEXTYPE_SIGNING_KEYSTORE_BASE64" || -z "$NEXTYPE_SIGNING_PASSWORD" ]]; then
+            echo '::error::NEXTYPE_SIGNING_KEYSTORE_BASE64 と NEXTYPE_SIGNING_PASSWORD を Actions Secrets に登録してください。'
             exit 1
           fi
-          tag="android-v$MELTYPE_VERSION_NAME"
+          tag="android-v$NEXTYPE_VERSION_NAME"
           # fetch-depth: 0 の checkout はタグも全部取ってくる
           if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
             echo '::error::この版のタグは既にあります。新しい版番号を指定してください。'
@@ -72,15 +72,15 @@ jobs:
           java-version: '17'
       - name: ビルド前に署名鍵を開けることを確認する
         env:
-          MELTYPE_SIGNING_KEYSTORE_BASE64: ${{ secrets.MELTYPE_SIGNING_KEYSTORE_BASE64 }}
-          MELTYPE_SIGNING_PASSWORD: ${{ secrets.MELTYPE_SIGNING_PASSWORD }}
+          NEXTYPE_SIGNING_KEYSTORE_BASE64: ${{ secrets.NEXTYPE_SIGNING_KEYSTORE_BASE64 }}
+          NEXTYPE_SIGNING_PASSWORD: ${{ secrets.NEXTYPE_SIGNING_PASSWORD }}
         run: |
           umask 077
-          keystore="$(mktemp "$RUNNER_TEMP/meltype-signing.XXXXXX.p12")"
+          keystore="$(mktemp "$RUNNER_TEMP/nextype-signing.XXXXXX.p12")"
           trap 'rm -f "$keystore"' EXIT
-          printf '%s' "$MELTYPE_SIGNING_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          printf '%s' "$NEXTYPE_SIGNING_KEYSTORE_BASE64" | base64 --decode > "$keystore"
           keytool -list -storetype PKCS12 -keystore "$keystore" \
-            -storepass:env MELTYPE_SIGNING_PASSWORD > /dev/null
+            -storepass:env NEXTYPE_SIGNING_PASSWORD > /dev/null
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
@@ -89,7 +89,7 @@ jobs:
           dotnet-version: '11.0.x'
       - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - name: 共有 Core のテスト
-        run: dotnet test --project src/Meltype.Core.Tests -c Release
+        run: dotnet test --project src/Nextype.Core.Tests -c Release
       - name: ビルドに必要なものを入れる
         run: |
           sudo apt-get -o Acquire::Retries=3 update
@@ -100,7 +100,7 @@ jobs:
       - name: 共有 Core を Android 向けにビルドする
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
-          bash android/tools/build-meltype-native.sh
+          bash android/tools/build-nextype-native.sh
       - name: JVM のテストと release APK のビルド
         working-directory: android
         run: |
@@ -108,29 +108,29 @@ jobs:
           ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease
       - name: 配布用の鍵で APK に署名する
         env:
-          MELTYPE_SIGNING_KEYSTORE_BASE64: ${{ secrets.MELTYPE_SIGNING_KEYSTORE_BASE64 }}
-          MELTYPE_SIGNING_PASSWORD: ${{ secrets.MELTYPE_SIGNING_PASSWORD }}
+          NEXTYPE_SIGNING_KEYSTORE_BASE64: ${{ secrets.NEXTYPE_SIGNING_KEYSTORE_BASE64 }}
+          NEXTYPE_SIGNING_PASSWORD: ${{ secrets.NEXTYPE_SIGNING_PASSWORD }}
         run: |
           umask 077
-          keystore="$(mktemp "$RUNNER_TEMP/meltype-signing.XXXXXX.p12")"
+          keystore="$(mktemp "$RUNNER_TEMP/nextype-signing.XXXXXX.p12")"
           trap 'rm -f "$keystore"' EXIT
-          printf '%s' "$MELTYPE_SIGNING_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          printf '%s' "$NEXTYPE_SIGNING_KEYSTORE_BASE64" | base64 --decode > "$keystore"
           mkdir -p android/build/release
           # PowerShell が付ける別名にも対応するため、PKCS12 内の唯一の秘密鍵を使う。
           # 署名はビルド後に行い、鍵のファイルはこのステップが終わるときに消す。
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign \
             --ks "$keystore" --ks-type PKCS12 \
-            --ks-pass env:MELTYPE_SIGNING_PASSWORD --key-pass env:MELTYPE_SIGNING_PASSWORD \
-            --out android/build/release/Meltype.apk \
+            --ks-pass env:NEXTYPE_SIGNING_PASSWORD --key-pass env:NEXTYPE_SIGNING_PASSWORD \
+            --out android/build/release/Nextype.apk \
             android/app/build/outputs/apk/release/app-release-unsigned.apk
       - name: 署名・アプリ ID・版・16 KiB 対応を確認する
         run: |
-          apk=android/build/release/Meltype.apk
+          apk=android/build/release/Nextype.apk
           build_tools="$ANDROID_HOME/build-tools/36.0.0"
           "$build_tools/apksigner" verify --verbose --print-certs "$apk" \
             > android/build/release/signature.txt
           badging="$("$build_tools/aapt" dump badging "$apk")"
-          if [[ "$badging" != "package: name='app.meltype.keyboard' versionCode='$MELTYPE_VERSION_CODE' versionName='$MELTYPE_VERSION_NAME'"* \
+          if [[ "$badging" != "package: name='app.nextype.keyboard' versionCode='$NEXTYPE_VERSION_CODE' versionName='$NEXTYPE_VERSION_NAME'"* \
              || "$badging" == *application-debuggable* ]]; then
             echo '::error::APK のアプリ ID・版、または debuggable の設定が配布用と合いません。'
             exit 1
@@ -138,12 +138,12 @@ jobs:
           node android/tools/check-apk-16k.ts "$apk"
           git rev-parse HEAD > android/build/release/source-commit.txt
           cd android/build/release
-          sha256sum Meltype.apk > SHA256SUMS
+          sha256sum Nextype.apk > SHA256SUMS
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: meltype-android-release
+          name: nextype-android-release
           path: |
-            android/build/release/Meltype.apk
+            android/build/release/Nextype.apk
             android/build/release/signature.txt
             android/build/release/source-commit.txt
             android/build/release/SHA256SUMS
@@ -159,7 +159,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: meltype-android-release
+          name: nextype-android-release
           path: dist
       - name: Android のプレビューを公開する
         env:
@@ -167,7 +167,7 @@ jobs:
         run: |
           cd dist
           sha256sum --check SHA256SUMS
-          tag="android-v$MELTYPE_VERSION_NAME"
+          tag="android-v$NEXTYPE_VERSION_NAME"
           # v* のデスクトップ版とタグを分け、既存の配布物を上書きしない。
           refs="$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag" --jq '.[].ref')"
           if grep -Fxq "refs/tags/$tag" <<< "$refs"; then
@@ -175,16 +175,16 @@ jobs:
             exit 1
           fi
           cat > "$RUNNER_TEMP/android-release-notes.md" << EOF
-          Android 版 Meltype のプレビューです。開発途中のため、不具合が残っている可能性があります。
+          Android 版 Nextype のプレビューです。開発途中のため、不具合が残っている可能性があります。
 
           対応機能・制限・使い方は、この版の [Android 版の説明]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/android/README.md) を確認してください。
 
-          添付の Meltype.apk を端末にダウンロードしてインストールしてください。
-          設定で Meltype をキーボードとして有効にし、入力方法に選んで使います。
+          添付の Nextype.apk を端末にダウンロードしてインストールしてください。
+          設定で Nextype をキーボードとして有効にし、入力方法に選んで使います。
 
           ソース: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA
           EOF
-          gh release create "$tag" Meltype.apk SHA256SUMS signature.txt source-commit.txt \
+          gh release create "$tag" Nextype.apk SHA256SUMS signature.txt source-commit.txt \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Meltype for Android $MELTYPE_VERSION_NAME（プレビュー）" \
+            --title "Nextype for Android $NEXTYPE_VERSION_NAME（プレビュー）" \
             --notes-file "$RUNNER_TEMP/android-release-notes.md" --prerelease --latest=false

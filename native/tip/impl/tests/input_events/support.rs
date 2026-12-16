@@ -94,7 +94,7 @@ pub(crate) struct Service {
 
 impl Service {
     pub(crate) fn create(pipe: &str) -> Service {
-        let processor = meltype_tip::create_with_pipe(pipe);
+        let processor = nextype_tip::create_with_pipe(pipe);
         Service { keys: processor.cast().unwrap(), documents: processor.cast().unwrap(), thread: processor.cast().unwrap(), processor }
     }
 
@@ -146,7 +146,7 @@ pub(crate) fn window(
         CreateWindowExW(
             if parent.is_none() { WS_EX_TOPMOST } else { WINDOW_EX_STYLE(0) },
             class,
-            w!("Meltype IME input event test"),
+            w!("Nextype IME input event test"),
             style,
             rect.0,
             rect.1,

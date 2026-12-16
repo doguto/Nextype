@@ -1,4 +1,4 @@
-# Meltype の GitHub bot。
+# Nextype の GitHub bot。
 #   Issue を作ったとき:「要トリアージ」を付ける。Issue を作った・直したとき: 誤判定の報告なら最新のコードで打ってみて結果を返す。
 #   コメントの行の先頭のコマンド (1 つのコメントに 1 つ。/repro だけは複数行):
 #     だれでも: /repro /explain /ca /jht /help (/learn・/context は /repro・/ca と同じコメントに書く。/learn は先に学習させる手順、/context は入力欄の前の文)
@@ -128,7 +128,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: bot-mozc
-          # mozc.data は Meltype の語を足した Mozc のデータ。Core は mozc_server の隣にあれば読ませる
+          # mozc.data は Nextype の語を足した Mozc のデータ。Core は mozc_server の隣にあれば読ませる
           path: |
             native/mozc/bin/linux/mozc_server
             native/mozc/bin/linux/mozc.data
@@ -172,20 +172,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ACTION: ${{ needs.parse.outputs.action }}
         run: |
-          # フォークにはリリースが無いことがあるので、upstream から取る。'Meltype-*-linux.zip' は端末版の zip にも当たるので、タグから名前を作る
+          # フォークにはリリースが無いことがあるので、upstream から取る。'Nextype-*-linux.zip' は端末版の zip にも当たるので、タグから名前を作る
           $tag = gh release view --repo meltype/Meltype --json tagName --jq .tagName
-          $zip = "Meltype-$($tag.TrimStart('v'))-linux.zip"
+          $zip = "Nextype-$($tag.TrimStart('v'))-linux.zip"
           gh release download $tag --repo meltype/Meltype --pattern $zip --dir $env:RUNNER_TEMP
-          unzip -q "$env:RUNNER_TEMP/$zip" 'Meltype-linux/mozc/*' 'Meltype-linux/zenzai/*' -d $env:RUNNER_TEMP
-          # ワークアラウンド: 1.8.0 までの zip の Mozc は変換ヘルパー (meltype_mozc_helper)。mozc_server を同梱したリリースが出たら meltype_mozc_helper を消す
-          $mozc = @('mozc_server', 'meltype_mozc_helper' | ForEach-Object { "$env:RUNNER_TEMP/Meltype-linux/mozc/$_" } | Where-Object { Test-Path $_ })
+          unzip -q "$env:RUNNER_TEMP/$zip" 'Nextype-linux/mozc/*' 'Nextype-linux/zenzai/*' -d $env:RUNNER_TEMP
+          # ワークアラウンド: 1.8.0 までの zip の Mozc は変換ヘルパー (nextype_mozc_helper)。mozc_server を同梱したリリースが出たら nextype_mozc_helper を消す
+          $mozc = @('mozc_server', 'nextype_mozc_helper' | ForEach-Object { "$env:RUNNER_TEMP/Nextype-linux/mozc/$_" } | Where-Object { Test-Path $_ })
           if ($mozc.Count -eq 0) { throw "$zip の mozc/ に Mozc がありません" }
           "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           "mozc=$($mozc[0])" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           if ($env:ACTION -eq 'repro') {
-            $zenzai = "$env:RUNNER_TEMP/Meltype-linux/zenzai"
-            "MELTYPE_ZENZAI_SERVER=$zenzai/llama-server" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-            "MELTYPE_ZENZAI_MODEL=$((Get-Item "$zenzai/*.gguf").FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+            $zenzai = "$env:RUNNER_TEMP/Nextype-linux/zenzai"
+            "NEXTYPE_ZENZAI_SERVER=$zenzai/llama-server" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+            "NEXTYPE_ZENZAI_MODEL=$((Get-Item "$zenzai/*.gguf").FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           }
       - name: Run
         env:
@@ -195,17 +195,17 @@ jobs:
           VERSIONS: ${{ needs.parse.outputs.versions }}
           RELEASE_TAG: ${{ steps.release.outputs.tag }}
           RELEASE_MOZC: ${{ steps.release.outputs.mozc }}
-          MELTYPE_UTF8: '1'
+          NEXTYPE_UTF8: '1'
         run: |
           [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
           New-Item -ItemType Directory -Force results | Out-Null
           if ($env:ACTION -eq 'explain') {
-            dotnet run --project src/Meltype.Core.DevTools -c Release -- --explain "$env:KEYS" | Out-File results/explain.txt
+            dotnet run --project src/Nextype.Core.DevTools -c Release -- --explain "$env:KEYS" | Out-File results/explain.txt
             exit 0
           }
           if ($env:ACTION -eq 'jht') {
             # KEYS は「出てほしい文」または「文 / 読み」(空白付きでも 1 引数)
-            dotnet run --project src/Meltype.Core.DevTools -c Release -- --jht "$env:KEYS" | Out-File results/jht.json -Encoding utf8NoBOM
+            dotnet run --project src/Nextype.Core.DevTools -c Release -- --jht "$env:KEYS" | Out-File results/jht.json -Encoding utf8NoBOM
             exit 0
           }
           # repro と ca (Mozc があれば漢字も。ca も repro と同じく打つ。last は space)。REPROS の i 番目の結果は results/<i>/repro-<版の名前>.json
@@ -229,8 +229,8 @@ jobs:
               git fetch --quiet --no-tags origin $v.sha
               git worktree add --quiet --detach $root $v.sha
             }
-            # src/Meltype.Core.DevTools に分ける前の commit (/repro <SHA> の、古い main から分かれた PR の merge base) は、--repro が src/Meltype.Core.Tests にある
-            $devTools = if (Test-Path "$root/src/Meltype.Core.DevTools") { "$root/src/Meltype.Core.DevTools" } else { "$root/src/Meltype.Core.Tests" }
+            # src/Nextype.Core.DevTools に分ける前の commit (/repro <SHA> の、古い main から分かれた PR の merge base) は、--repro が src/Nextype.Core.Tests にある
+            $devTools = if (Test-Path "$root/src/Nextype.Core.DevTools") { "$root/src/Nextype.Core.DevTools" } else { "$root/src/Nextype.Core.Tests" }
             $i = 0
             foreach ($r in ($env:REPROS | ConvertFrom-Json)) {
               $build = if ($i -gt 0) { '--no-build' }
@@ -281,13 +281,13 @@ jobs:
         run: |
           [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
           New-Item -ItemType Directory -Force results | Out-Null
-          dotnet build Meltype.sln -c Release *> results/build.txt
-          if (Test-Path src/Meltype.Core.DevTools) {
-            dotnet test --solution Meltype.sln -c Release --no-build *> results/test.txt
+          dotnet build Nextype.sln -c Release *> results/build.txt
+          if (Test-Path src/Nextype.Core.DevTools) {
+            dotnet test --solution Nextype.sln -c Release --no-build *> results/test.txt
           } else {
             # テストを xUnit に移す前の PR は、Windows のテストの実行ファイルが Core のテストもまとめて流す。
-            # src/Meltype.Windows.Tests に名前を変える前の PR は、Windows のテストが src/Meltype.Tests にある
-            $windowsTests = if (Test-Path src/Meltype.Windows.Tests) { 'src/Meltype.Windows.Tests' } else { 'src/Meltype.Tests' }
+            # src/Nextype.Windows.Tests に名前を変える前の PR は、Windows のテストが src/Nextype.Tests にある
+            $windowsTests = if (Test-Path src/Nextype.Windows.Tests) { 'src/Nextype.Windows.Tests' } else { 'src/Nextype.Tests' }
             dotnet run --project $windowsTests -c Release --no-build *> results/test.txt
           }
       - name: test-jht / test-explain
@@ -295,14 +295,14 @@ jobs:
         env:
           ACTION: ${{ needs.parse.outputs.action }}
           KEYS: ${{ needs.parse.outputs.keys }}
-          MELTYPE_UTF8: '1'
+          NEXTYPE_UTF8: '1'
         run: |
           [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
           New-Item -ItemType Directory -Force results | Out-Null
           if ($env:ACTION -eq 'test-explain') {
-            dotnet run --project src/Meltype.Core.DevTools -c Release -- --explain "$env:KEYS" | Out-File results/explain.txt -Encoding utf8
+            dotnet run --project src/Nextype.Core.DevTools -c Release -- --explain "$env:KEYS" | Out-File results/explain.txt -Encoding utf8
           } else {
-            dotnet run --project src/Meltype.Core.DevTools -c Release -- --jht "$env:KEYS" | Out-File results/jht.json -Encoding utf8NoBOM
+            dotnet run --project src/Nextype.Core.DevTools -c Release -- --jht "$env:KEYS" | Out-File results/jht.json -Encoding utf8NoBOM
           }
       # テストの失敗も結果として返すので、step が失敗しても上げる
       - if: ${{ !cancelled() }}

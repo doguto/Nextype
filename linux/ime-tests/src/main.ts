@@ -126,7 +126,7 @@ element("export").addEventListener("click", () => {
   );
   const link = document.createElement("a");
   link.href = url;
-  link.download = "meltype-events.json";
+  link.download = "nextype-events.json";
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 0);
 });

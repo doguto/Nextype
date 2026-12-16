@@ -5,7 +5,7 @@
 //!   角丸 (DWM)、ライト / ダークは Windows の設定に合わせる、縦 1 列で番号 + 候補、
 //!   選んでいる行は背景を薄く塗って左端にアクセントの縦線、9 個ずつのページ。
 //! 打ったキーと「もしかして」は一覧の上に、候補の意味は少し止まったら一覧の右に出す。
-//! Meltype キーボードの変換ボックス (src/Meltype.Windows の CompositionWindow) は別の実装なので、見た目を変えたら両方を直す。
+//! Nextype キーボードの変換ボックス (src/Nextype.Windows の CompositionWindow) は別の実装なので、見た目を変えたら両方を直す。
 //!
 //! 候補の一覧は、TSF の UI Element (ITfCandidateListUIElement) として ITfUIElementMgr にも知らせる。
 //! 候補を自分で描くアプリ (UILess。ゲームなど) は、GUID_TFCAT_TIPCAP_UIELEMENTENABLED の IME だけを有効にし (stub の Dll.cpp)、
@@ -67,8 +67,8 @@ use draw::*;
 use element::*;
 use window::*;
 
-const CLASS: PCWSTR = w!("MeltypeCandidateWindow");
-const MEANING_CLASS: PCWSTR = w!("MeltypeMeaningWindow");
+const CLASS: PCWSTR = w!("NextypeCandidateWindow");
+const MEANING_CLASS: PCWSTR = w!("NextypeMeaningWindow");
 const PAGE: usize = 9;
 const MEANING_TIMER: usize = 1;
 
@@ -88,7 +88,7 @@ const MIN_WIDTH: f32 = 168.0;
 const MAX_WIDTH: f32 = 520.0;
 const MEANING_MAX_WIDTH: f32 = 320.0;
 
-/// 出すもの。どれを出すかは Meltype.exe が決める
+/// 出すもの。どれを出すかは Nextype.exe が決める
 #[derive(Clone, Debug, PartialEq)]
 pub struct CandidateView {
     pub candidates: Vec<Wide>,
@@ -164,14 +164,14 @@ struct Shared {
 enum Drawer {
     /// この impl の窓
     #[default]
-    Meltype,
+    Nextype,
     /// 候補を自分で描くアプリ (UILess。BeginUIElement の show が FALSE・ITfUIElement::Show(FALSE))
     App,
 }
 
 impl Drawer {
     fn from_show(show: BOOL) -> Drawer {
-        if show.as_bool() { Drawer::Meltype } else { Drawer::App }
+        if show.as_bool() { Drawer::Nextype } else { Drawer::App }
     }
 }
 
@@ -219,7 +219,7 @@ impl CandidateWindow {
         if let (Some(id), Some(elements)) = (id, &self.0.elements) {
             let _ = unsafe { elements.EndUIElement(id) };
         }
-        self.0.state.borrow_mut().drawer = Drawer::Meltype;
+        self.0.state.borrow_mut().drawer = Drawer::Nextype;
         self.0.hide_windows();
     }
 
@@ -245,12 +245,12 @@ impl CandidateWindow {
                         log!("候補の一覧はアプリが描きます (UI Element)");
                     }
                 }
-                if self.0.state.borrow().drawer == Drawer::Meltype {
+                if self.0.state.borrow().drawer == Drawer::Nextype {
                     self.0.render(view, anchor);
                 }
             }
             (Some(elements), Some(_)) => {
-                if self.0.state.borrow().drawer == Drawer::Meltype {
+                if self.0.state.borrow().drawer == Drawer::Nextype {
                     self.0.render(view, anchor);
                 } else {
                     self.0.set_view(view, anchor);

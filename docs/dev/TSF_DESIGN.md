@@ -1,22 +1,22 @@
-# Meltype IME (TSF) の設計
+# Nextype IME (TSF) の設計
 
-Windows 版の Meltype を、Windows 正規の IME の仕組み (TSF, Text Services Framework) でも動くようにしたもの。
+Windows 版の Nextype を、Windows 正規の IME の仕組み (TSF, Text Services Framework) でも動くようにしたもの。
 打った文字が入力欄そのものに下線付きで入り、変換の候補だけを入力位置の下に一覧で出す。
-判定・変換のロジック (Meltype.Core) は書き直さず、Mac 版・Linux 版と同じく `ImeHost` を使う。
+判定・変換のロジック (Nextype.Core) は書き直さず、Mac 版・Linux 版と同じく `ImeHost` を使う。
 
-使い方は [WINDOWS.md](../WINDOWS.md#meltype-ime-で入力する)、セキュリティの考え方は [SECURITY.md](../../SECURITY.md)。
+使い方は [WINDOWS.md](../WINDOWS.md#nextype-ime-で入力する)、セキュリティの考え方は [SECURITY.md](../../SECURITY.md)。
 
 ## 全体の形
 
 ```mermaid
 flowchart TD
     subgraph app["入力先のアプリ"]
-        stub["MeltypeTip.dll"]
-        impl["MeltypeTipImpl.dll"]
+        stub["NextypeTip.dll"]
+        impl["NextypeTipImpl.dll"]
         stub --> impl
     end
     impl <-->|"名前付きパイプ / JSON"| server
-    subgraph resident["Meltype.exe"]
+    subgraph resident["Nextype.exe"]
         server["TipServer"]
         host["接続ごとの ImeHost"]
         runtime["共有の辞書・学習・エンジン"]
@@ -27,25 +27,25 @@ flowchart TD
 
 | 場所 | 中身 |
 |---|---|
-| `native/tip/` | TSF のテキストサービス。stub (`MeltypeTip.dll`) は C++、impl (`MeltypeTipImpl.dll`) は Rust (`impl/`)。`build.ps1` で x64・ARM64X (`arm64`)・x86 をビルド、`Register-Tip.ps1` で登録 |
-| `src/Meltype.Windows/Tip/TipServer.cs` | Meltype.exe の中のパイプのサーバー。DLL が読めない入力欄の事実 (アプリ・ウィンドウのタイトル・UI Automation の要素・ゲームらしさ) を足して `ImeHost` に渡す |
-| `src/Meltype.Windows/Keyboard/KeyboardFront.cs` | もう 1 つのフロント (Meltype キーボード)。キーボードフックのキーを同じ `ImeHost` に渡し、確定を SendInput で入れ、変換ボックスを自分の窓に出す |
-| `packaging/meltype-ime.ps1`・`packaging/setup-ime.ps1` | IME を登録する / 外す。setup.exe・uninstall.exe (`src/Meltype.Setup`)・Meltype.exe (設定アプリで動作モードを Meltype IME にしたとき) が setup-ime.ps1 を実行する |
-| `src/Meltype.Core/Ime/` | フロント (TSF・Meltype キーボード・Mac・IBus・fcitx5・TTY・Android) と本体の境目 (`ImeEvent` / `ImeOutput`)。入力モードとモードを切り替えるキーの意味は `ImeSession` が決める |
-| `src/Meltype.Core.Tests/Contract/ImeContractTests.cs` | 境目の契約テスト。判断を持たないフロントで出来事を送り、確定・表示・モード・受け取るキーを確かめる (どの OS でも流れる) |
-| `src/Meltype.Windows.DevTools/TipHarness.cs` | `--tip-server` (サーバーだけ動かす)、`--tip-client <打鍵>` (パイプに打鍵を送って応答を出す) |
-| `src/Meltype.Windows.DevTools/TipEndToEnd.cs` | `--tip-e2e [画像の保存先]` (登録した DLL を RichEdit の入力欄で動かす。数秒間ウィンドウが前面に出る。Meltype.exe は止めておく。`MELTYPE_E2E_EXTERNAL_SERVER=1` なら常駐している Meltype.exe につなぐ) |
+| `native/tip/` | TSF のテキストサービス。stub (`NextypeTip.dll`) は C++、impl (`NextypeTipImpl.dll`) は Rust (`impl/`)。`build.ps1` で x64・ARM64X (`arm64`)・x86 をビルド、`Register-Tip.ps1` で登録 |
+| `src/Nextype.Windows/Tip/TipServer.cs` | Nextype.exe の中のパイプのサーバー。DLL が読めない入力欄の事実 (アプリ・ウィンドウのタイトル・UI Automation の要素・ゲームらしさ) を足して `ImeHost` に渡す |
+| `src/Nextype.Windows/Keyboard/KeyboardFront.cs` | もう 1 つのフロント (Nextype キーボード)。キーボードフックのキーを同じ `ImeHost` に渡し、確定を SendInput で入れ、変換ボックスを自分の窓に出す |
+| `packaging/nextype-ime.ps1`・`packaging/setup-ime.ps1` | IME を登録する / 外す。setup.exe・uninstall.exe (`src/Nextype.Setup`)・Nextype.exe (設定アプリで動作モードを Nextype IME にしたとき) が setup-ime.ps1 を実行する |
+| `src/Nextype.Core/Ime/` | フロント (TSF・Nextype キーボード・Mac・IBus・fcitx5・TTY・Android) と本体の境目 (`ImeEvent` / `ImeOutput`)。入力モードとモードを切り替えるキーの意味は `ImeSession` が決める |
+| `src/Nextype.Core.Tests/Contract/ImeContractTests.cs` | 境目の契約テスト。判断を持たないフロントで出来事を送り、確定・表示・モード・受け取るキーを確かめる (どの OS でも流れる) |
+| `src/Nextype.Windows.DevTools/TipHarness.cs` | `--tip-server` (サーバーだけ動かす)、`--tip-client <打鍵>` (パイプに打鍵を送って応答を出す) |
+| `src/Nextype.Windows.DevTools/TipEndToEnd.cs` | `--tip-e2e [画像の保存先]` (登録した DLL を RichEdit の入力欄で動かす。数秒間ウィンドウが前面に出る。Nextype.exe は止めておく。`NEXTYPE_E2E_EXTERNAL_SERVER=1` なら常駐している Nextype.exe につなぐ) |
 
-設定「入力モードをカーソルの近くに表示」(`ModeIndicator`。どのフロントも同じ設定) で、明示的に入力モードを切り替えたとき (と入力欄に入ったとき)、入力位置の近くに「あ / A」を表示します。既定 (`Default`) は、Meltype IME では表示しません (`Settings.EffectiveModeIndicator`)。
-出すかと表示する時間 (応答の `state.modeIndicatorMs`) は本体が決め、表示は Meltype.exe (`TipServer`) が出します。DLL は、入力モードのキーとタスクバーのボタンの出来事に、入力スレッドの ID と TSF の選択範囲の位置 (`GetTextExt`) を付けます。
+設定「入力モードをカーソルの近くに表示」(`ModeIndicator`。どのフロントも同じ設定) で、明示的に入力モードを切り替えたとき (と入力欄に入ったとき)、入力位置の近くに「あ / A」を表示します。既定 (`Default`) は、Nextype IME では表示しません (`Settings.EffectiveModeIndicator`)。
+出すかと表示する時間 (応答の `state.modeIndicatorMs`) は本体が決め、表示は Nextype.exe (`TipServer`) が出します。DLL は、入力モードのキーとタスクバーのボタンの出来事に、入力スレッドの ID と TSF の選択範囲の位置 (`GetTextExt`) を付けます。
 位置が分からなければ常駐側でキャレットを探し、それも分からなければマウス位置へ戻します (Terminal の入力欄の左上を入力位置と推測しません)。入力欄に入ったときの表示は、DLL が位置を付けたときだけ出します (常駐側でキャレットを探さず、マウス位置にも出しません)。入力欄でない所 (IME を使わない文書) からも入ったという知らせは来て、そこへ UI Automation と MSAA で問い合わせるとアプリが応答しなくなることがあるためです (#2083)。`FocusInspector` の結果では入力欄か決められません。`FocusInspector` はフォーカスの移動を知らせより遅れて知ることがあり、そのときは直前の欄の結果が残っているためです。表示時に別の入力先へ移っていたら表示しません。
 アプリ・Windows による自動的な開閉やパスワード欄への移動だけでは表示されません。
 
 impl を更新した後の確認では、入力先アプリの再起動は要りません (下の「stub と impl」)。stub (`Dll.cpp`・`Stub.cpp`・`Common.cpp`) を変更したときは、入力先アプリのプロセスを再起動します。Windows Terminal は複数ウィンドウでプロセスを共有するため、新しいウィンドウを作るだけでは古い stub が残ることがあります。
 
-自動開閉の検証は次で行えます (`native/tip/impl/tests/input_events/`)。短時間テスト画面が前面に出ます。Windows の実際の TSF コンパートメントと通常欄・パスワード欄を使い、プログラムからの開閉は明示的な切り替え (`ModeToggleRequested`) として送らず、タスクバーのボタンでは 1 回ずつ送ることを確認します。テストのプロセスがテスト専用の名前のパイプのサーバーになり、impl とは実際のパイプでやり取りします。通常の Meltype 本体・設定・学習データには接続しないので、Meltype.exe やインストール済みの Meltype IME を動かしたまま流せます。テストのウィンドウを前面に出せない (ssh のセッションから直接流した) 場合は失敗します。ssh からは、対話型のログオン (`New-ScheduledTaskPrincipal -LogonType Interactive`) のスケジュールされたタスクで流します。
+自動開閉の検証は次で行えます (`native/tip/impl/tests/input_events/`)。短時間テスト画面が前面に出ます。Windows の実際の TSF コンパートメントと通常欄・パスワード欄を使い、プログラムからの開閉は明示的な切り替え (`ModeToggleRequested`) として送らず、タスクバーのボタンでは 1 回ずつ送ることを確認します。テストのプロセスがテスト専用の名前のパイプのサーバーになり、impl とは実際のパイプでやり取りします。通常の Nextype 本体・設定・学習データには接続しないので、Nextype.exe やインストール済みの Nextype IME を動かしたまま流せます。テストのウィンドウを前面に出せない (ssh のセッションから直接流した) 場合は失敗します。ssh からは、対話型のログオン (`New-ScheduledTaskPrincipal -LogonType Interactive`) のスケジュールされたタスクで流します。
 
-同じテストで、タスクバーと同じクラス名のウィンドウにフォーカスを移し、最初の打鍵から英数字と Space をメニューに通すこと、タスクバーの Edit (アドレス ツールバー) とタスクバーから出た後は通常どおり受け取ることも確かめます。IME を使わない文書 (`GUID_COMPARTMENT_KEYBOARD_DISABLED`) では、受け取るキーに設定した Space も Meltype.exe に送らずにアプリに通すことも確かめます。
+同じテストで、タスクバーと同じクラス名のウィンドウにフォーカスを移し、最初の打鍵から英数字と Space をメニューに通すこと、タスクバーの Edit (アドレス ツールバー) とタスクバーから出た後は通常どおり受け取ることも確かめます。IME を使わない文書 (`GUID_COMPARTMENT_KEYBOARD_DISABLED`) では、受け取るキーに設定した Space も Nextype.exe に送らずにアプリに通すことも確かめます。
 
 ```powershell
 cd native/tip/impl
@@ -58,45 +58,45 @@ IME を変えたときは、このテストに加えて、メモ帳などで実�
 
 ### なぜ DLL に本体を入れないか
 
-TSF の IME は、入力するアプリ全部のプロセスに読み込まれる。本体 (Meltype.Core) を DLL に入れると、アプリごとに辞書を読み込んでメモリを食い、
+TSF の IME は、入力するアプリ全部のプロセスに読み込まれる。本体 (Nextype.Core) を DLL に入れると、アプリごとに辞書を読み込んでメモリを食い、
 学習データ・ユーザー辞書を複数のプロセスが同時に書き換えて壊し、Mozc (mozc_server) をアプリのプロセスから起動して管理することになる。
-そのため、Google 日本語入力 (Mozc) と同じく、本体は 1 つのプロセス (Meltype.exe) に置き、DLL は薄い殻にして通信する。
+そのため、Google 日本語入力 (Mozc) と同じく、本体は 1 つのプロセス (Nextype.exe) に置き、DLL は薄い殻にして通信する。
 
 ### stub と impl
 
-DLL は、COM に登録する stub (`MeltypeTip.dll`) と、TSF の処理を持つ impl (`MeltypeTipImpl.dll`) に分割する。プロセスがロードした DLL はプロセスの終了まで残るので、
-stub が impl をロードし、Meltype の更新後は、アプリを再起動せずに impl を差し替える (#1670)。
+DLL は、COM に登録する stub (`NextypeTip.dll`) と、TSF の処理を持つ impl (`NextypeTipImpl.dll`) に分割する。プロセスがロードした DLL はプロセスの終了まで残るので、
+stub が impl をロードし、Nextype の更新後は、アプリを再起動せずに impl を差し替える (#1670)。
 
 - stub は、TSF が IME のオブジェクトに QueryInterface して impl の差し替えをまたいで持ち続ける `ITfTextInputProcessorEx`・`ITfDisplayAttributeProvider` を、今の impl の `TextService` に委譲するだけ。
   それ以外のインターフェース (ほかのアプリが設定画面を開くときの `ITfFnConfigure` など) は、stub の QueryInterface が impl の `TextService` のものを返すので、impl に足すだけで stub は変えない。
   下の表のシンクは、impl の `TextService` が TSF に直接 Advise する
-- impl は `C:\Program Files\Meltype\tip\<x64|arm64|x86>\impl\<SHA-256>\MeltypeTipImpl.dll` に配置する。フォルダー名は署名前のバイナリの SHA-256。
+- impl は `C:\Program Files\Nextype\tip\<x64|arm64|x86>\impl\<SHA-256>\NextypeTipImpl.dll` に配置する。フォルダー名は署名前のバイナリの SHA-256。
   SHA-256 をファイル名にすると、Gecko (Firefox・Thunderbird など) がロードを拒否する (ファイル名の `.` より前が 16 桁以上の 16 進数の DLL を拒否する)。
   stub は impl の中身の SHA-256 を照合しない。改竄は置き場所 (Program Files) の ACL で防ぐので、管理者以外が書けるフォルダーに移すなら、中身も照合する。
-  stub がロードする impl は、stub と同じフォルダーの `MeltypeTipImpl.dll.sha256` で指定する。Meltype.exe からパイプで指定する形にはしない
+  stub がロードする impl は、stub と同じフォルダーの `NextypeTipImpl.dll.sha256` で指定する。Nextype.exe からパイプで指定する形にはしない
   (パイプのサーバーを偽装したプロセスによる、残っている古い impl へのダウングレードを防ぐ)。
-  `Register-Tip.ps1` は、stub を登録できてから `MeltypeTipImpl.dll.sha256` を書き換える (stub の登録に失敗して前の stub に戻したときは、前の impl を指したまま)
-- impl は要求に自分の SHA-256 (`impl`) を付ける。Meltype.exe は、同梱の `tip\<x64|arm64|x86>\MeltypeTipImpl.dll.sha256` (この PC に登録するもの) と一致しなければ `{"stale":true}` を返す (`TipBuild`)。
-  impl は stub のウィンドウに `kStubImplStale` を PostMessage し、stub は `MeltypeTipImpl.dll.sha256` を読み直して、変わっていたら前の impl を `Deactivate` し、
+  `Register-Tip.ps1` は、stub を登録できてから `NextypeTipImpl.dll.sha256` を書き換える (stub の登録に失敗して前の stub に戻したときは、前の impl を指したまま)
+- impl は要求に自分の SHA-256 (`impl`) を付ける。Nextype.exe は、同梱の `tip\<x64|arm64|x86>\NextypeTipImpl.dll.sha256` (この PC に登録するもの) と一致しなければ `{"stale":true}` を返す (`TipBuild`)。
+  impl は stub のウィンドウに `kStubImplStale` を PostMessage し、stub は `NextypeTipImpl.dll.sha256` を読み直して、変わっていたら前の impl を `Deactivate` し、
   新しい impl を同じ `ITfThreadMgr`・`TfClientId` で `ActivateEx` する (未確定文字列は、前の impl の `Deactivate` が確定する)。
-  差し替わるまでのキーは、Meltype.exe の応答がタイムアウトしたときと同じ扱いになる
-- `Register-Tip.ps1` は、登録した Meltype IME を同梱した Meltype の版 (`tip\version.txt`。`Build-Package.ps1` が Meltype.exe の版を書く) を `C:\Program Files\Meltype\tip\version.txt` に置く。
-  登録済みの impl が別ビルドのとき、Meltype.exe はこの版を「ばーじょん」の候補に出す (`TipServer.OtherRegisteredVersion`)。
-  DLL に版を埋め込まないのは、DLL が同じなら登録し直さない (UAC を出さない) ため (`MeltypeTip.rc`)
+  差し替わるまでのキーは、Nextype.exe の応答がタイムアウトしたときと同じ扱いになる
+- `Register-Tip.ps1` は、登録した Nextype IME を同梱した Nextype の版 (`tip\version.txt`。`Build-Package.ps1` が Nextype.exe の版を書く) を `C:\Program Files\Nextype\tip\version.txt` に置く。
+  登録済みの impl が別ビルドのとき、Nextype.exe はこの版を「ばーじょん」の候補に出す (`TipServer.OtherRegisteredVersion`)。
+  DLL に版を埋め込まないのは、DLL が同じなら登録し直さない (UAC を出さない) ため (`NextypeTip.rc`)
 - 別ビルドの impl とは通信しないので、パイプのプロトコルに後方互換性は要らない。
-  互換性が要るのは stub と impl の ABI (`Globals.h` の `MeltypeTipCreateFn`・`kStubImplStale`) で、変更したら `kStubImplAbi` を上げる。
-  stub は impl の `MeltypeTipAbi` が自分の `kStubImplAbi` と一致しなければロードした impl を使わないので、ABI を変更した更新は、アプリを再起動するまでそのアプリに反映されない
+  互換性が要るのは stub と impl の ABI (`Globals.h` の `NextypeTipCreateFn`・`kStubImplStale`) で、変更したら `kStubImplAbi` を上げる。
+  stub は impl の `NextypeTipAbi` が自分の `kStubImplAbi` と一致しなければロードした impl を使わないので、ABI を変更した更新は、アプリを再起動するまでそのアプリに反映されない
 - 前の impl は `FreeLibrary` しない (プロセスの終了まで残る)。ファイルは、どのプロセスもロードしていなければ次の登録で削除する
-- 差し替えられないアプリ (stub と impl に分割する前の DLL が残っている・古い stub が今の impl をロードできない) は、登録済みの impl が Meltype.exe と同じビルドになってから 3 秒たっても、同じ接続から別ビルドの要求が届くことで検出する。
-  分割前の DLL は更新前から開いているアプリすべてに残るので、Meltype.exe は PC の再起動を求める通知を 1 回だけ出す。通知を見逃しても打てない理由が分かるように、そのアプリで打っている間は、入力モードの表示と同じ所にアプリの再起動を求める表示も出す (届いた要求から決めるので、覚えておく状態は持たない)。分割前の DLL には今までの形式で応答しない (後方互換レイヤーを持たない)
-- 登録済みの impl が Meltype.exe と別ビルドのときは、Meltype キーボードで動かす (`TipServer.IsUsable`)。setup.exe は Meltype IME を先に登録し、登録できなければ本体を入れ替えない (下の「インストール」) ので、
-  更新ではこうならない。残るのは、同じ PC のほかのユーザーが別の版の Meltype IME を登録したときと、Meltype IME を登録したあとに setup.exe がファイルのコピーに失敗して本体を戻したとき。
-  動作モードが Meltype IME なら、Meltype.exe が起動のたびに再登録するかを聞く (聞いたことを覚える状態は持たない)
-- `tip` フォルダーが無い Meltype.exe (`dotnet run`・テスト・ポータブル版) は、impl を照合しない
+- 差し替えられないアプリ (stub と impl に分割する前の DLL が残っている・古い stub が今の impl をロードできない) は、登録済みの impl が Nextype.exe と同じビルドになってから 3 秒たっても、同じ接続から別ビルドの要求が届くことで検出する。
+  分割前の DLL は更新前から開いているアプリすべてに残るので、Nextype.exe は PC の再起動を求める通知を 1 回だけ出す。通知を見逃しても打てない理由が分かるように、そのアプリで打っている間は、入力モードの表示と同じ所にアプリの再起動を求める表示も出す (届いた要求から決めるので、覚えておく状態は持たない)。分割前の DLL には今までの形式で応答しない (後方互換レイヤーを持たない)
+- 登録済みの impl が Nextype.exe と別ビルドのときは、Nextype キーボードで動かす (`TipServer.IsUsable`)。setup.exe は Nextype IME を先に登録し、登録できなければ本体を入れ替えない (下の「インストール」) ので、
+  更新ではこうならない。残るのは、同じ PC のほかのユーザーが別の版の Nextype IME を登録したときと、Nextype IME を登録したあとに setup.exe がファイルのコピーに失敗して本体を戻したとき。
+  動作モードが Nextype IME なら、Nextype.exe が起動のたびに再登録するかを聞く (聞いたことを覚える状態は持たない)
+- `tip` フォルダーが無い Nextype.exe (`dotnet run`・テスト・ポータブル版) は、impl を照合しない
 
 プロトコルの版の番号 (`ImeEvent.version`) では照合しない。項目名を変更しても番号が `1` のままで、不一致を検出できていなかった。
 
-## MeltypeTip.dll・MeltypeTipImpl.dll
+## NextypeTip.dll・NextypeTipImpl.dll
 
 | インターフェース | やること |
 |---|---|
@@ -106,12 +106,12 @@ stub が impl をロードし、Meltype の更新後は、アプリを再起動�
 | ITfThreadMgrEventSink / ITfTextEditSink | 別の入力欄へ移った・キャレットが変換中の文字の外に出た → 確定する。同じ未確定範囲へ戻る一時的な文書フォーカスの切り替えでは入力を続ける。変換していないときにキャレットが動いた・文字が変わった → `CaretMoved` ですぐ伝える (コードの行か・前の語を確定し直すかは本体がキャレットの前の文字で決め、タスクバーの「あ / A」も応答で合わせる) |
 | ITfCompositionSink | アプリの側が変換中の文字を確定したとき (打っている途中で、キャレットがその後ろのままなら、次のキーで変換中に戻して続ける。空のノートに最初の文字を入れたときに、アプリが入力欄を作り直して確定することがあるため) |
 | ITfDisplayAttributeProvider | 下線の種類 (打っている途中は点線、変換した文節は細線、選んでいる文節は太線) |
-| ITfCompartmentEventSink | 日本語 ⇔ 英数 (IME の ON/OFF)。半角/全角 と、タスクバーの「あ / A」のボタン (ITfLangBarItemButton) のクリックで切り替える。右クリックでは切り替えず、`{"openSettings":true}` で Meltype.exe に「Meltype」を開かせる |
+| ITfCompartmentEventSink | 日本語 ⇔ 英数 (IME の ON/OFF)。半角/全角 と、タスクバーの「あ / A」のボタン (ITfLangBarItemButton) のクリックで切り替える。右クリックでは切り替えず、`{"openSettings":true}` で Nextype.exe に「Nextype」を開かせる |
 | ITfCandidateListUIElement | 候補の一覧を UI Element として `ITfUIElementMgr` に知らせる (`impl/src/tip/candidates/`)。アプリが自分で描くと答えたら (`BeginUIElement` の show が FALSE) 窓は出さない |
 
 ゲームなど、候補を自分で描くアプリ (UILess) は、スレッドを `TF_TMAE_UIELEMENTENABLEDONLY` で始め、`GUID_TFCAT_TIPCAP_UIELEMENTENABLED` に登録した IME だけを有効にする。
 登録していないと、そのアプリでは IME が動かず、打ったキーがそのまま入る。そのため、このカテゴリに登録し、候補の一覧は必ず `ITfUIElementMgr` を通して出す。
-アプリが自分で描くときに渡すのは候補の一覧だけで、「もしかして」・打ったキー・案内・候補の意味は出ない。ページの区切りは Meltype が決める (`SetPageIndex` は受け付けない)。
+アプリが自分で描くときに渡すのは候補の一覧だけで、「もしかして」・打ったキー・案内・候補の意味は出ない。ページの区切りは Nextype が決める (`SetPageIndex` は受け付けない)。
 
 ### 入力欄のフォーカスと未確定文字
 
@@ -166,8 +166,8 @@ Excel はセルを選択した状態から文字を打ち始めると、同じ `
 
 ### 何もしない場面
 
-- Meltype.exe より高い権限で動いているアプリ (ふつうは管理者として動いているアプリ)、サインインや UAC の画面 (Meltype.exe の権限より上の入力を扱わない。
-  UAC を切っていて、アプリも Meltype.exe も管理者として動く PC では使える)。
+- Nextype.exe より高い権限で動いているアプリ (ふつうは管理者として動いているアプリ)、サインインや UAC の画面 (Nextype.exe の権限より上の入力を扱わない。
+  UAC を切っていて、アプリも Nextype.exe も管理者として動く PC では使える)。
   入力モードのキー (半角/全角・US 配列の Alt + `・英数・かな) だけは受け取って、DLL が IME の開閉だけを切り替える (アプリに通すと、PowerShell (PSReadLine) は文字の無いキーを @ として入れる)
 - パスワード・暗証番号の入力欄。InputScope は Windows が持つもの (`GetProperty`) とアプリが知らせるもの (`GetAppProperty`) を読む。
   Chromium 系では、アプリが知らせるパスワード属性や `IS_PRIVATE` は、同じ TSF コンテキストで IME が無効な場合にパスワード欄として扱う。
@@ -178,14 +178,14 @@ Excel はセルを選択した状態から文字を打ち始めると、同じ `
   別のパスワード欄に移った場合は、変換中の文字を元の通常欄で確定する。IME が無効なコンテキストではキーを通す。
   元の欄をすぐに編集できず `Password` の通知が先になる場合は、元の欄に表示済みの文字を残し、編集できるようになった時点で TSF の変換だけを終了する。
   `IS_PRIVATE` のみを受け取った欄では、`Private` を送って学習を抑止し、変換は継続する。
-- Meltype.exe が動いていない・一時停止中・動作モードが Meltype IME でない・アプリ別設定で OFF のアプリ (応答の `state.handlesInput` が false)
+- Nextype.exe が動いていない・一時停止中・動作モードが Nextype IME でない・アプリ別設定で OFF のアプリ (応答の `state.handlesInput` が false)
 - タスクバーの XAML メニュー (Win+X など) やボタンにフォーカスしているときの、修飾キー (Shift を含む) なしで入力される英数字・記号 (ASCII の `!` から `~` の範囲) と Space。Space を入力モードのキーに割り当てていても、メニューに通す。
   Win32 のメニューフラグが立たないため、TIP がキーを処理するときに、このスレッドのフォーカスのルート HWND のクラスが `Shell_TrayWnd` / `Shell_SecondaryTrayWnd` かを調べる。打鍵と同時に調べるので、メニューを開いた直後の 1 打目にも間に合う。
   タスクバーで文字を入力する Windows 10 のアドレス ツールバー (`Edit`) は除く。
 
 ## 通信
 
-状態は応答ごとに置き換え、確定・表示などの結果はその応答の分だけ適用します。JSON の項目は [ImeProtocol.cs](../../src/Meltype.Core/Ime/ImeProtocol.cs)、外側の要求は [TipServer.cs の TipRequest](../../src/Meltype.Windows/Tip/TipServer.cs) が定義します。
+状態は応答ごとに置き換え、確定・表示などの結果はその応答の分だけ適用します。JSON の項目は [ImeProtocol.cs](../../src/Nextype.Core/Ime/ImeProtocol.cs)、外側の要求は [TipServer.cs の TipRequest](../../src/Nextype.Windows/Tip/TipServer.cs) が定義します。
 
 ```mermaid
 sequenceDiagram
@@ -206,25 +206,25 @@ sequenceDiagram
     end
 ```
 
-- 名前付きパイプ `\\.\pipe\Meltype.Tip.<ユーザーの SID>`。メッセージ単位で、1 メッセージが 1 JSON。
-  要求は `{"impl":impl の SHA-256,"thread":入力スレッド,"x":…,"y":…,"event":{ImeEvent}}` (`TipRequest`)。`thread`・`x`・`y` は Meltype.exe が入力モードの表示と、自分の UI スレッドからの要求を見分けるのに使い、本体には渡さない。
+- 名前付きパイプ `\\.\pipe\Nextype.Tip.<ユーザーの SID>`。メッセージ単位で、1 メッセージが 1 JSON。
+  要求は `{"impl":impl の SHA-256,"thread":入力スレッド,"x":…,"y":…,"event":{ImeEvent}}` (`TipRequest`)。`thread`・`x`・`y` は Nextype.exe が入力モードの表示と、自分の UI スレッドからの要求を見分けるのに使い、本体には渡さない。
   応答は `ImeOutput` (`{"version":…,"state":{…},"result":{…}}`)。別ビルドの impl には `{"stale":true}` (上の「stub と impl」)、パースできない要求には `{"active":false,…}` を返し、DLL はどちらもキーを消費しない
 - キャレットの通知 (`CaretMoved`) には、直前にアプリへ通したキー (`caret.passedKey`) を含める。印字文字はキャレット直前の文字が更新された最初の通知にだけ文字コード (`caret.passedChar`) を添える。Esc・Enter などの制御キーは文字の更新がなくてもキー番号を伝える。Core は、英数入力中の語が続くかをその文字で判断する。
 - 状態 (`StateRequested`) は、起動したとき・前面に戻ったとき・アプリや Windows が IME を開閉したとき・受け持たない間に設定が変わったとき (`TipServer.NotifySettingsChanged` が前面の入力スレッドに知らせる) に受け取り直す (待つのは最大 100ms)。変換中だけ、背景の変換の結果を別のつながりの `{"wait":世代}` で待つ
-- `{"openSettings":true}` (タスクバーの「あ / A」の右クリックと、ほかのアプリが IME を起動せずに設定を開くときの `ITfFnConfigure::Show`) には、「Meltype」を開くのを待たずに `{}` を返す。アプリのプロセスからは設定アプリを起動できない (ストアアプリ) ので、Meltype.exe が起動する。DLL は前面のアプリのプロセスから、パイプの相手の Meltype.exe にだけ `AllowSetForegroundWindow` で前に出す権利を渡す。
+- `{"openSettings":true}` (タスクバーの「あ / A」の右クリックと、ほかのアプリが IME を起動せずに設定を開くときの `ITfFnConfigure::Show`) には、「Nextype」を開くのを待たずに `{}` を返す。アプリのプロセスからは設定アプリを起動できない (ストアアプリ) ので、Nextype.exe が起動する。DLL は前面のアプリのプロセスから、パイプの相手の Nextype.exe にだけ `AllowSetForegroundWindow` で前に出す権利を渡す。
   DLL は、応答が `{}` (空のオブジェクト) のときだけ受け付けたとみなし (`parse_accepted`)、`{"stale":true}`・`{"active":false,…}`・応答なしでは `Show` から失敗を返す (呼んだ側が代わりの画面を出せる)。この応答に項目を足すと、設定画面が開いても `Show` は失敗を返すので、変えるときは両方を直す
-- impl は、TSF・Windows から呼ばれる入口 (COM のメソッドとウィンドウプロシージャ。`impl/src/tip/guard.rs`) で panic を止め、その呼び出しだけを失敗にして動き続ける (入力先のアプリを落とさない)。panic の場所と内容は、tip-log の設定にかかわらず `tip.log` に書き、`{"panic":"…"}` で Meltype.exe に送る。Meltype.exe はログに書き、アプリごとに 1 回通知を出す
+- impl は、TSF・Windows から呼ばれる入口 (COM のメソッドとウィンドウプロシージャ。`impl/src/tip/guard.rs`) で panic を止め、その呼び出しだけを失敗にして動き続ける (入力先のアプリを落とさない)。panic の場所と内容は、tip-log の設定にかかわらず `tip.log` に書き、`{"panic":"…"}` で Nextype.exe に送る。Nextype.exe はログに書き、アプリごとに 1 回通知を出す
 - 1 キーごとに同期で 1 往復。待つのは最大 800ms。応答が無ければ、変換中の文字はそのまま確定し、打った文字はその場で入れる。
-  書き込み・読み取りが時間内に終わらなかったら、閉じて、次の要求でつなぎ直す。5 秒以内にまた時間切れになったら、そのあと 3 秒はつながない (応答しない Meltype.exe を、どのアプリでも打鍵のたびに待たないように)。
-  1 回の時間切れで 3 秒つながないと、Meltype.exe の画面のスレッドが少しふさがっただけで、その間に打ったキーが打った文字のまま入る。`StateRequested`・`CaretMoved` など、待つ時間の短い要求の時間切れは数えない。
-  Meltype.exe を起動し直して前のつながりが切れていたら (書き込みが ERROR_NO_DATA などで失敗する)、つなぎ直して 1 回だけ送り直す
+  書き込み・読み取りが時間内に終わらなかったら、閉じて、次の要求でつなぎ直す。5 秒以内にまた時間切れになったら、そのあと 3 秒はつながない (応答しない Nextype.exe を、どのアプリでも打鍵のたびに待たないように)。
+  1 回の時間切れで 3 秒つながないと、Nextype.exe の画面のスレッドが少しふさがっただけで、その間に打ったキーが打った文字のまま入る。`StateRequested`・`CaretMoved` など、待つ時間の短い要求の時間切れは数えない。
+  Nextype.exe を起動し直して前のつながりが切れていたら (書き込みが ERROR_NO_DATA などで失敗する)、つなぎ直して 1 回だけ送り直す
 - 入力の本体は、パイプのつながりごとに持つ (つなぎ直した DLL が古い入力の続きを拾わない。ほかのアプリの入力を読めない)
 - アクセス権: 本人・SYSTEM・管理者と、ストアアプリ (AppContainer) には読み書きだけ。整合性レベル Low の印を付ける (ストアアプリは Low で動く)
 - 最初のパイプは FirstPipeInstance で作り、先に作られていたらサーバーを始めない
-- DLL は、つないだ相手が自分と同じユーザーの、整合性レベル Medium 以上のプロセスかを確かめる (Meltype.exe が止まっている間に、権限の低いプログラムが同じ名前のパイプを作って打鍵を受け取るのを防ぐ)。
+- DLL は、つないだ相手が自分と同じユーザーの、整合性レベル Medium 以上のプロセスかを確かめる (Nextype.exe が止まっている間に、権限の低いプログラムが同じ名前のパイプを作って打鍵を受け取るのを防ぐ)。
   相手が自分 (IME を読み込んだアプリ) より低い権限 (整合性レベル) なら、つながない。相手を調べられない (ほかのユーザーのプロセスなど) ときもつながない。
-  ただし自分が Low (ストアアプリなど) で相手のプロセスを開けないときは、パイプの所有者が自分と同じユーザーかだけを確かめる (Meltype.exe もパイプの印を Low にしているので、印では見分けられない)
-  そのため、UAC が有効な PC で Meltype.exe を管理者として動かすと、ふつうのアプリからはつながらない (Meltype.exe はふつうの権限で動かす)
+  ただし自分が Low (ストアアプリなど) で相手のプロセスを開けないときは、パイプの所有者が自分と同じユーザーかだけを確かめる (Nextype.exe もパイプの印を Low にしているので、印では見分けられない)
+  そのため、UAC が有効な PC で Nextype.exe を管理者として動かすと、ふつうのアプリからはつながらない (Nextype.exe はふつうの権限で動かす)
 - つなぎかけて切れたパイプは DisconnectNamedPipe で戻して待ち直す (閉じると、ほかにつながりが無いときに独占と印が外れる)
 
 ## 候補の一覧
@@ -234,10 +234,10 @@ DLL の中で、Direct2D + DirectWrite で描く (絵文字もカラーで出る
 1 ページ 9 個 (2 ページ以上なら下に「3 / 27」)、「もしかして」は一覧の上、候補で 1.5 秒止まったら意味を右に出す、英訳の候補は右端に「英訳」。
 出す位置は、選んでいる文節の左下 (`ITfContextView::GetTextExt`)。画面の下にはみ出すなら上に出す。
 
-## Meltype.exe 側
+## Nextype.exe 側
 
-- 動作モードは `Tsf` (Meltype IME) と `Keyboard` (Meltype キーボード)。どちらのフロントも事実を同じ `ImeHost` に送るだけで、入力の判断は Core がする。
-  `MeltypeEngine` はアプリの部分 (設定・キーボードフックの取り込み・Ctrl + 半角/全角 の一時停止・打鍵数) だけを持ち、動作モードが Keyboard のときだけフックのキーを `KeyboardFront` に渡す
+- 動作モードは `Tsf` (Nextype IME) と `Keyboard` (Nextype キーボード)。どちらのフロントも事実を同じ `ImeHost` に送るだけで、入力の判断は Core がする。
+  `NextypeEngine` はアプリの部分 (設定・キーボードフックの取り込み・Ctrl + 半角/全角 の一時停止・打鍵数) だけを持ち、動作モードが Keyboard のときだけフックのキーを `KeyboardFront` に渡す
 - Core が `Password` を受け取ると、そのインスタンスの変換状態・候補・文脈をリセットし、以後のキーを変換や学習に使わずアプリに通す。
   アプリに表示済みの文字の確定は、上記のとおりフロントが扱う。すでに入力の本体がある場合、後続の出来事で `field` が省略されても、最後に通知された `Password` を適用する。
   `Private` の欄で扱った未確定入力は変換でき、通常欄に移った後で確定しても学習しない。
@@ -251,42 +251,42 @@ DLL の中で、Direct2D + DirectWrite で描く (絵文字もカラーで出る
   フックは本体の答えを待てないので最後の応答で決める。フォーカスが入ったときの応答より先に押すと、その 1 回はロックが切り替わる
   DLL は `KeyPressed` で送り、Core が使わなければ送り直す (送り直した CapsLock でロックが切り替わる)。押したままの繰り返しと解放は、押下を止めたなら止める。
   DLL のキーのシンクと PreserveKey は CapsLock を受け取らない。管理者として動くアプリには知らせを送れない (UIPI) ので、止めずにふつうの CapsLock として通す
-- Meltype IME が登録されていて、このユーザーのキーボードの一覧にも入っていれば、一度だけ自動で Tsf にする。
-  そのとき (と動作モードを Meltype IME に変えたとき) は、いま使う入力方式も Meltype IME にする (ITfInputProcessorProfileMgr::ActivateProfile の TF_IPPMF_FORSESSION)
-- Meltype.exe 自身の画面 (はじめに・設定など) でも使える。そこでは UI スレッドが DLL の中で応答を待って止まるので、
+- Nextype IME が登録されていて、このユーザーのキーボードの一覧にも入っていれば、一度だけ自動で Tsf にする。
+  そのとき (と動作モードを Nextype IME に変えたとき) は、いま使う入力方式も Nextype IME にする (ITfInputProcessorProfileMgr::ActivateProfile の TF_IPPMF_FORSESSION)
+- Nextype.exe 自身の画面 (はじめに・設定など) でも使える。そこでは UI スレッドが DLL の中で応答を待って止まるので、
   UI スレッドからの要求 (要求の `thread` で見分ける) は、UI スレッドに移さずにパイプのスレッドで処理する (UI スレッドは止まっているので、ほかの処理と同時には動かない)
 - つながりごとの `ImeHost` は `CompositionService.CreateHost` で作り、辞書・学習データ・変換エンジンを変換ボックスと共有する。すべて UI スレッドで動かす
 
 ## インストール
 
-- IME の登録は HKLM に要る (HKCU だけでは ActivateProfile が失敗した) ので、登録するときだけ UAC で管理者権限を求める。本体 (`%LOCALAPPDATA%\Programs\Meltype`) の入れ替えには要らない
-- 本体を入れるのは setup.exe (`src/Meltype.Setup`。入れる処理は `src/Meltype.Setup.Core` の `Installer`) だけ。新規インストール・アプリ内の自動更新 (`Updater.Apply` が `/VERYSILENT` で実行)・winget・`Install-Meltype.ps1` が同じ経路を通る。
-  1.6.0 以前の Meltype の自動更新は、リリースの `Meltype-<版>-windows.zip` の `install.ps1` を実行するので、その zip にはインストーラーと、それを同じ引数で実行するだけの `install.ps1` を入れる
-- setup.exe は、展開した新しい版で、本体を入れ替える前に Meltype IME を登録する。このユーザーが使っている (PC に登録されていて、このユーザーの言語の一覧にある) なら必ず登録し直し、
-  UAC を断られたり失敗したりしたら、本体も入れ替えずにインストールを止め、前の版の Meltype.exe を起動し直す (本体だけ新しくすると、別ビルドの impl と通信できない)。
-  使っていなければ、ウィザードの「Meltype IME を登録する」を選んだときだけ登録し、断られても本体は入れる。
+- IME の登録は HKLM に要る (HKCU だけでは ActivateProfile が失敗した) ので、登録するときだけ UAC で管理者権限を求める。本体 (`%LOCALAPPDATA%\Programs\Nextype`) の入れ替えには要らない
+- 本体を入れるのは setup.exe (`src/Nextype.Setup`。入れる処理は `src/Nextype.Setup.Core` の `Installer`) だけ。新規インストール・アプリ内の自動更新 (`Updater.Apply` が `/VERYSILENT` で実行)・winget・`Install-Nextype.ps1` が同じ経路を通る。
+  1.6.0 以前の Nextype の自動更新は、リリースの `Nextype-<版>-windows.zip` の `install.ps1` を実行するので、その zip にはインストーラーと、それを同じ引数で実行するだけの `install.ps1` を入れる
+- setup.exe は、展開した新しい版で、本体を入れ替える前に Nextype IME を登録する。このユーザーが使っている (PC に登録されていて、このユーザーの言語の一覧にある) なら必ず登録し直し、
+  UAC を断られたり失敗したりしたら、本体も入れ替えずにインストールを止め、前の版の Nextype.exe を起動し直す (本体だけ新しくすると、別ビルドの impl と通信できない)。
+  使っていなければ、ウィザードの「Nextype IME を登録する」を選んだときだけ登録し、断られても本体は入れる。
   登録は PC で 1 つなので、ほかのユーザーが登録しただけの PC で、管理者でないユーザーのインストール・更新を止めないように、「登録済み」でなく「使っている」で分ける。
   止めたインストールは、自動更新が ON なら次のサインインでもう一度試す (断った版を覚えて聞き直さないことはしない)
-- ウィザードを出さない実行 (自動更新・`winget upgrade`) では、UAC の前に setup-ime.ps1 (`-Explain`) が Meltype からの確認だと分かる説明を出す。UAC には「Windows PowerShell」と読めない `-EncodedCommand` しか出ないため (#970)
-- 未登録の人が後から登録するのは、設定アプリで動作モードを Meltype IME にしたとき (`MeltypeEngine.TsfUnavailable`) と、Meltype IME が無かった版から更新して初めて起動したとき (一度だけ聞く: `TsfOffered`)。
-  初めて起動したとき (インストーラーが聞いている)・前に Meltype IME を使っていたとき (`TsfIntroduced`) は聞かない
-- 入れ直すたびに UAC を出さないように、stub と impl が同じ (署名する前の中身のハッシュ `MeltypeTip.dll.sha256`・`MeltypeTipImpl.dll.sha256` が同じ) なら登録し直さない。
+- ウィザードを出さない実行 (自動更新・`winget upgrade`) では、UAC の前に setup-ime.ps1 (`-Explain`) が Nextype からの確認だと分かる説明を出す。UAC には「Windows PowerShell」と読めない `-EncodedCommand` しか出ないため (#970)
+- 未登録の人が後から登録するのは、設定アプリで動作モードを Nextype IME にしたとき (`NextypeEngine.TsfUnavailable`) と、Nextype IME が無かった版から更新して初めて起動したとき (一度だけ聞く: `TsfOffered`)。
+  初めて起動したとき (インストーラーが聞いている)・前に Nextype IME を使っていたとき (`TsfIntroduced`) は聞かない
+- 入れ直すたびに UAC を出さないように、stub と impl が同じ (署名する前の中身のハッシュ `NextypeTip.dll.sha256`・`NextypeTipImpl.dll.sha256` が同じ) なら登録し直さない。
   登録できてからハッシュを置くので、途中で失敗したら次に入れ直したときに登録し直す。新しい DLL を登録できなければ、前の DLL に戻して登録し直す。
   TIP のキーだけ残り、COM の登録 (`InprocServer32`) か DLL が無いとき (セキュリティソフトが登録を途中で止めたとき) も、DLL が同じでも登録し直す
-- 動作モードが Meltype IME なのに、ポータブル版か、登録されていないか (登録を外した・ほかのユーザーがアンインストールした・TIP のキーだけ残り、64 ビットの `InprocServer32` か DLL が無い)、
-  このユーザーのキーボードの一覧に無ければ、Meltype キーボードで動かす。起動したとき・config.json を読み直したとき・設定画面で変えたときのどれでも同じ。
-  config.json は書き換えない (動かしている動作モードは `MeltypeEngine.Mode`)。Meltype IME を入れ直したら、Meltype.exe を起動し直すか、設定アプリで動作モードを Meltype IME に選び直すと Meltype IME で動く
-- 「言語と地域」のキーボードの一覧に Meltype を足す (今のユーザー)。既定の入力方式を自分で決めていなければ、Meltype にする (アンインストールで、Meltype のままなら戻す)
+- 動作モードが Nextype IME なのに、ポータブル版か、登録されていないか (登録を外した・ほかのユーザーがアンインストールした・TIP のキーだけ残り、64 ビットの `InprocServer32` か DLL が無い)、
+  このユーザーのキーボードの一覧に無ければ、Nextype キーボードで動かす。起動したとき・config.json を読み直したとき・設定画面で変えたときのどれでも同じ。
+  config.json は書き換えない (動かしている動作モードは `NextypeEngine.Mode`)。Nextype IME を入れ直したら、Nextype.exe を起動し直すか、設定アプリで動作モードを Nextype IME に選び直すと Nextype IME で動く
+- 「言語と地域」のキーボードの一覧に Nextype を足す (今のユーザー)。既定の入力方式を自分で決めていなければ、Nextype にする (アンインストールで、Nextype のままなら戻す)
 - アンインストールでは、一覧から外し、登録を外して DLL を消す。画面の無いアンインストール (winget uninstall) でも、インストールと同じく UAC の前に説明を出して外す。UAC を断られたら、一覧から外すだけで登録は残す。アプリが使っていて消せない DLL は、次に Windows を起動したときに消す。
   PC 全体の登録を外すスクリプトは Program Files に置いたものだけを使う。無ければこのユーザーの一覧から外すだけで、PC 全体の登録は残す。昇格した処理の結果は終了コードで返し、元のユーザーの TEMP には書かない。
-  IME の登録は PC 全体なので、同じ PC のほかのユーザーも Meltype を使っていると、そのユーザーの Meltype IME も使えなくなる
+  IME の登録は PC 全体なので、同じ PC のほかのユーザーも Nextype を使っていると、そのユーザーの Nextype IME も使えなくなる
 
 ## セキュリティ上の制限
 
-- 同じユーザーの権限で動くほかのプログラムが Meltype.exe より先に同じ名前のパイプを作ると、Meltype IME はそのプログラムにつながり、打鍵とキャレットの前後の文字がそのプログラムに渡り、返ってきた文字が入力欄に入る。同じユーザーの権限で動くプログラムはもともとキーボードの入力を読めるので、それ以上の被害にはならない
+- 同じユーザーの権限で動くほかのプログラムが Nextype.exe より先に同じ名前のパイプを作ると、Nextype IME はそのプログラムにつながり、打鍵とキャレットの前後の文字がそのプログラムに渡り、返ってきた文字が入力欄に入る。同じユーザーの権限で動くプログラムはもともとキーボードの入力を読めるので、それ以上の被害にはならない
 - ストアアプリ (自分も Low で、相手のプロセスを調べられない) は、パイプの所有者が同じユーザーかだけを確かめる。同じユーザーの Low のプログラムが先に作ったパイプにはつながってしまう
 - ストアアプリは自分で入力の本体を作って変換を頼めるので、変換の候補の順番 (学習した結果)・ユーザー辞書の語・定型文を間接的に知り、学習データに書き込める。ほかのアプリの入力やファイルは読めない
-- クリップボードの文字を候補に加えるときは、読み取りの前後に、前面のスレッドのキーボードフォーカスがパイプをつないだプロセスにあることを確かめる (`TipConnection.ClipboardText`)。フォーカスが分からなければ候補に加えない。ストアアプリは Windows の上でも前面でないとクリップボードを読めないので、Meltype.exe が代わりに読むときも同じ条件にする
+- クリップボードの文字を候補に加えるときは、読み取りの前後に、前面のスレッドのキーボードフォーカスがパイプをつないだプロセスにあることを確かめる (`TipConnection.ClipboardText`)。フォーカスが分からなければ候補に加えない。ストアアプリは Windows の上でも前面でないとクリップボードを読めないので、Nextype.exe が代わりに読むときも同じ条件にする
 - 登録のときに管理者として動くスクリプトと DLL は、ユーザーが書き換えられるインストール先から読み、中身を確かめない。同じユーザーの権限で動くプログラムが書き換えていれば、UAC で「はい」を選んだときに書き換えたものが登録される。インストール先にハッシュを置いても、同じプログラムがハッシュも書き換えられるので防げない (インストーラーをユーザーのフォルダーに置く作りに共通の制限)
 
 ## 未対応・確かめていないこと
@@ -300,9 +300,9 @@ DLL の中で、Direct2D + DirectWrite で描く (絵文字もカラーで出る
 
 | 層 | テスト | CI | 確かめること |
 |---|---|---|---|
-| 入力の本体 (ImeSession) | `src/Meltype.Core.Tests/Contract/SessionFacadeTests.cs`・`src/Meltype.Core.Tests/Typing/InputRegressionTests.cs` など | Windows・Linux・Mac | 打鍵ごとの確定・表示、予測の候補と Tab、変換中のショートカット、コードの行、英数の自動判定 |
-| フロントと本体の境目 (ImeHost の JSON) | `src/Meltype.Core.Tests/Contract/ImeContractTests.cs` | Windows・Linux・Mac | 入力 → 変換 → 確定 → 続けて入力、BackSpace・Esc、確定で変換を終える、キャレットを動かしたら前の確定を直さない、入力欄 (instance) ごとに分ける・閉じる、つなぎ直したフロントの続きを受け持たない、受け持たなくなったときの確定、入力モードのキー、受け取るキー、選んだ文字の再変換、コードの行 |
-| TipServer の要求と入力モードの表示 | `src/Meltype.Windows.Tests/TipIndicatorTests.cs` | Windows (`windows.yml` の `test`) | 要求の位置の読み取り、明示的な切り替えで設定が ON のときだけ表示する |
+| 入力の本体 (ImeSession) | `src/Nextype.Core.Tests/Contract/SessionFacadeTests.cs`・`src/Nextype.Core.Tests/Typing/InputRegressionTests.cs` など | Windows・Linux・Mac | 打鍵ごとの確定・表示、予測の候補と Tab、変換中のショートカット、コードの行、英数の自動判定 |
+| フロントと本体の境目 (ImeHost の JSON) | `src/Nextype.Core.Tests/Contract/ImeContractTests.cs` | Windows・Linux・Mac | 入力 → 変換 → 確定 → 続けて入力、BackSpace・Esc、確定で変換を終える、キャレットを動かしたら前の確定を直さない、入力欄 (instance) ごとに分ける・閉じる、つなぎ直したフロントの続きを受け持たない、受け持たなくなったときの確定、入力モードのキー、受け取るキー、選んだ文字の再変換、コードの行 |
+| TipServer の要求と入力モードの表示 | `src/Nextype.Windows.Tests/TipIndicatorTests.cs` | Windows (`windows.yml` の `test`) | 要求の位置の読み取り、明示的な切り替えで設定が ON のときだけ表示する |
 | パイプ | `--tip-client` | 手で流す | 実際のパイプでのやり取り |
 | DLL を含めた全体 | `--tip-e2e` | 手で流す (人が操作しているデスクトップが要る) | 登録した DLL で、RichEdit の入力欄に実際に打つ |
 
@@ -315,4 +315,4 @@ DLL の中で、Direct2D + DirectWrite で描く (絵文字もカラーで出る
 ## ビルドに要るもの
 
 - .NET 11 SDK
-- Visual Studio Build Tools の「C++ によるデスクトップ開発」(MSVC と Windows SDK) と rustup。通常版の `Build-Package.ps1` は x64・ARM64X・x86 の DLL を必ず作り、1 つでも失敗したら止まる。手元の `Install-Meltype.ps1` は、その PC に必要なアーキテクチャを作る。必要なコンポーネントは [DEVELOPMENT.md](DEVELOPMENT.md#windows-でビルドして試す) を参照。ポータブル版は DLL を作らない
+- Visual Studio Build Tools の「C++ によるデスクトップ開発」(MSVC と Windows SDK) と rustup。通常版の `Build-Package.ps1` は x64・ARM64X・x86 の DLL を必ず作り、1 つでも失敗したら止まる。手元の `Install-Nextype.ps1` は、その PC に必要なアーキテクチャを作る。必要なコンポーネントは [DEVELOPMENT.md](DEVELOPMENT.md#windows-でビルドして試す) を参照。ポータブル版は DLL を作らない

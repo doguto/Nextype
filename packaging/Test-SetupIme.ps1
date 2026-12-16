@@ -1,11 +1,11 @@
 ﻿# SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Meltype Contributors
 
-# setup-ime.ps1 が、meltype-ime.ps1 の結果を終了コードで返すか (setup.exe は、登録済みの Meltype IME を更新できなければ本体を入れ替えない)。
-# meltype-ime.ps1 は、引数と結果を確かめるダミーにする。
+# setup-ime.ps1 が、nextype-ime.ps1 の結果を終了コードで返すか (setup.exe は、登録済みの Nextype IME を更新できなければ本体を入れ替えない)。
+# nextype-ime.ps1 は、引数と結果を確かめるダミーにする。
 
 $ErrorActionPreference = 'Stop'
-$testRoot = Join-Path ([IO.Path]::GetTempPath()) ('meltype-setup-test-' + [guid]::NewGuid())
+$testRoot = Join-Path ([IO.Path]::GetTempPath()) ('nextype-setup-test-' + [guid]::NewGuid())
 $fixture = Join-Path $testRoot "app with spaces and 'quotes'"
 $originalTemp = $env:TEMP
 $powershell = Join-Path ([Environment]::GetFolderPath('Windows')) 'System32\WindowsPowerShell\v1.0\powershell.exe'
@@ -13,8 +13,8 @@ New-Item -ItemType Directory -Path $fixture -Force | Out-Null
 try {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'setup-ime.ps1') -Destination $fixture
     $env:TEMP = $testRoot
-    $helper = Join-Path $fixture 'meltype-ime.ps1'
-    $log = Join-Path $testRoot 'Meltype-setup-ime.log'
+    $helper = Join-Path $fixture 'nextype-ime.ps1'
+    $log = Join-Path $testRoot 'Nextype-setup-ime.log'
     $source = Join-Path $fixture 'tip'
     foreach ($case in @(
         @{ Explain = $false; Result = '$true'; Code = 0 },
@@ -22,13 +22,13 @@ try {
         @{ Explain = $false; Result = '$false'; Code = 1 }
     )) {
         $stub = @'
-function Install-MeltypeIme([string]$Source, [switch]$Explain) {
+function Install-NextypeIme([string]$Source, [switch]$Explain) {
     if ($Source -ne SOURCE) { throw "Incorrect source directory: $Source" }
     if ([bool]$Explain -ne EXPLAIN) { throw 'Incorrect -Explain value' }
     Write-Host 'Registration attempted'
     return RESULT
 }
-function Uninstall-MeltypeIme { throw 'Uninstall-MeltypeIme called during install' }
+function Uninstall-NextypeIme { throw 'Uninstall-NextypeIme called during install' }
 '@
         $explain = if ($case.Explain) { '$true' } else { '$false' }
         Set-Content -LiteralPath $helper -Value $stub.Replace('SOURCE', "'" + $source.Replace("'", "''") + "'").Replace('EXPLAIN', $explain).Replace('RESULT', $case.Result) -Encoding UTF8
@@ -41,8 +41,8 @@ function Uninstall-MeltypeIme { throw 'Uninstall-MeltypeIme called during instal
     }
     foreach ($case in @(@{ Result = '$true'; Code = 0 }, @{ Result = '$false'; Code = 1 })) {
         $stub = @'
-function Install-MeltypeIme { throw 'Install-MeltypeIme called during uninstall' }
-function Uninstall-MeltypeIme([switch]$Explain) {
+function Install-NextypeIme { throw 'Install-NextypeIme called during uninstall' }
+function Uninstall-NextypeIme([switch]$Explain) {
     if ($Explain) { throw 'Unexpected -Explain value' }
     Write-Host 'Unregistration attempted'
     return RESULT
@@ -67,24 +67,24 @@ function Uninstall-MeltypeIme([switch]$Explain) {
 
     & {
         # 実際のユーザー設定も UAC も触らず、PC 全体の登録を外す経路だけを確かめる。
-        $sourceHelper = Join-Path $fixture 'meltype-ime.ps1'
-        Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'meltype-ime.ps1') -Destination $sourceHelper
+        $sourceHelper = Join-Path $fixture 'nextype-ime.ps1'
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'nextype-ime.ps1') -Destination $sourceHelper
         . $sourceHelper
-        function Remove-MeltypeImeFromLanguageList { }
+        function Remove-NextypeImeFromLanguageList { }
         function Remove-Item { }
-        function Test-MeltypeImeRegistered { return $true }
+        function Test-NextypeImeRegistered { return $true }
         function Invoke-Elevated([string]$Source, [string]$Mode) {
             if ($Source -or $Mode -ne 'Unregister') { throw 'Unexpected elevation arguments' }
             return 'ok'
         }
         New-Item -ItemType Directory -Path $source | Out-Null
         Set-Content -LiteralPath (Join-Path $source 'Register-Tip.ps1') -Value '# fixture'
-        $MeltypeProgramFiles = Join-Path $testRoot 'Program Files'
-        if (Uninstall-MeltypeIme) { throw 'Missing Program Files script should leave machine registration in place' }
-        $installedTip = Join-Path $MeltypeProgramFiles 'Meltype\tip'
+        $NextypeProgramFiles = Join-Path $testRoot 'Program Files'
+        if (Uninstall-NextypeIme) { throw 'Missing Program Files script should leave machine registration in place' }
+        $installedTip = Join-Path $NextypeProgramFiles 'Nextype\tip'
         New-Item -ItemType Directory -Path $installedTip -Force | Out-Null
         Set-Content -LiteralPath (Join-Path $installedTip 'Register-Tip.ps1') -Value '# fixture'
-        if (-not (Uninstall-MeltypeIme)) { throw 'The installed script should allow machine unregistration' }
+        if (-not (Uninstall-NextypeIme)) { throw 'The installed script should allow machine unregistration' }
         Write-Host 'PASS: machine unregistration requires the Program Files script'
     }
 
@@ -96,7 +96,7 @@ finally {
     $resolvedRoot = [IO.Path]::GetFullPath($testRoot)
     $tempRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())
     if (-not $resolvedRoot.StartsWith($tempRoot, [StringComparison]::OrdinalIgnoreCase) -or
-        [IO.Path]::GetFileName($resolvedRoot) -notlike 'meltype-setup-test-*') {
+        [IO.Path]::GetFileName($resolvedRoot) -notlike 'nextype-setup-test-*') {
         throw 'Refusing to remove an unexpected test directory'
     }
     Remove-Item -LiteralPath $resolvedRoot -Recurse -Force

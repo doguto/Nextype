@@ -3,7 +3,7 @@
 # 英字の語と記号は、かなで打っても最初の候補にしないので入れない (候補辞書から候補の後ろに出る)。
 # 形式は語の辞書。CLASS は Mozc の品詞にして渡す (make-meltype-dictionary.py の POS_OF_CLASS・UserDictionary.MozcPos)。動詞・形容詞は終止形を CLASS と一緒に書く (Mozc が活用した形を作る)。
 # Mozc のユーザー辞書は、語の数が増えるとユーザーの語を含むすべての語のコストが上がる (#3047)。Mozc のデータの語も同じ読みの語と取り合うので、どちらも Mozc が間違える語句だけを入れる。
-# 報告された例は src/Meltype.Core.DevTools/data/issue-cases.tsv にも書く。Mozc を更新して例が辞書なしで通るようになった語句は消す。
+# 報告された例は src/Nextype.Core.DevTools/data/issue-cases.tsv にも書く。Mozc を更新して例が辞書なしで通るようになった語句は消す。
 白馬の王子様	CLASS NOUN	READING はくばのおうじさま
 灰かぶり	CLASS NOUN	READING はいかぶり
 灰かぶり姫	CLASS NOUN	READING はいかぶりひめ

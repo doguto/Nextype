@@ -3,14 +3,14 @@
 # Copyright (C) 2026 Meltype Contributors
 
 # Run from any directory:
-#   bash "$HOME/Documents/github/other/Meltype/mac/update.sh"
+#   bash "$HOME/Documents/github/other/Nextype/mac/update.sh"
 # Show help without starting the input method:
-#   bash "$HOME/Documents/github/other/Meltype/mac/update.sh" --help
-# This updates and starts Meltype. Avoid running while investigating crashes.
+#   bash "$HOME/Documents/github/other/Nextype/mac/update.sh" --help
+# This updates and starts Nextype. Avoid running while investigating crashes.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
-app="$HOME/Library/Input Methods/Meltype.app"
+app="$HOME/Library/Input Methods/Nextype.app"
 
 case "${1:-}" in
     -h|--help)
@@ -26,6 +26,6 @@ esac
 # --check-inputs runs in a separate process and exits before creating IMKServer.
 # File replacement restores the old session itself if it fails.
 bash "$here/build-cli.sh" --test --install
-"$app/Contents/MacOS/Meltype" --check-inputs "$here/Resources/InputChecks.tsv"
-"$app/Contents/MacOS/MeltypeInstallSupport" --select "$app"
-echo "Meltype update and input checks completed."
+"$app/Contents/MacOS/Nextype" --check-inputs "$here/Resources/InputChecks.tsv"
+"$app/Contents/MacOS/NextypeInstallSupport" --select "$app"
+echo "Nextype update and input checks completed."

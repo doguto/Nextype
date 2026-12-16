@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Meltype Contributors
 #
-# NixOS と、home-manager で nixpkgs の fcitx5 を使う人向けの Meltype。このコミットのソースからビルドする。
+# NixOS と、home-manager で nixpkgs の fcitx5 を使う人向けの Nextype。このコミットのソースからビルドする。
 # Nix 式は nix/ (構成は nix/AGENTS.md)。
 {
-  description = "Meltype: 半角/全角 を押さずに日本語と英語を打ち分ける日本語入力";
+  description = "Nextype: 半角/全角 を押さずに日本語と英語を打ち分ける日本語入力";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
@@ -30,15 +30,15 @@
 
       packages = forAllSystems (
         pkgs:
-        lib.filterAttrs (_: lib.isDerivation) pkgs.meltypePackages
+        lib.filterAttrs (_: lib.isDerivation) pkgs.nextypePackages
         // {
-          default = pkgs.meltypePackages.meltype;
+          default = pkgs.nextypePackages.nextype;
         }
       );
 
-      # パッケージのビルドで upstream のテスト (fcitx5-meltype は fcitx5 の ctest、meltype は IBus の linux/tests) が走る
+      # パッケージのビルドで upstream のテスト (fcitx5-nextype は fcitx5 の ctest、nextype は IBus の linux/tests) が走る
       checks = forAllSystems (pkgs: {
-        inherit (pkgs.meltypePackages) meltype fcitx5-meltype;
+        inherit (pkgs.nextypePackages) nextype fcitx5-nextype;
       });
 
       formatter = forAllSystems (pkgs: pkgs.nixfmt-tree);

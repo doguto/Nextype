@@ -1,21 +1,21 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Meltype Contributors
 #
-# リリースの .deb・.rpm・.pkg.tar.zst・.flatpak から署名付きの apt・dnf・pacman・Flatpak リポジトリを作り、Cloudflare R2 の bucket meltype-packages
+# リリースの .deb・.rpm・.pkg.tar.zst・.flatpak から署名付きの apt・dnf・pacman・Flatpak リポジトリを作り、Cloudflare R2 の bucket nextype-packages
 # (https://pkg.meltype.moe) の /apt・/rpm・/arch・/flatpak に公開する。
 #
 # 使う人が登録する URL。登録した人の手元に残るので変えない:
-#   https://pkg.meltype.moe/apt                          meltype.sources の URIs (Suites: stable・Components: main も変えない)
-#   https://pkg.meltype.moe/apt/meltype-archive-key.asc  登録の手順 (docs/LINUX.md) で取得する公開鍵
-#   https://pkg.meltype.moe/rpm/meltype.repo             登録の手順で取得する .repo
-#   https://pkg.meltype.moe/rpm                          meltype.repo の baseurl
-#   https://pkg.meltype.moe/rpm/meltype-archive-key.asc  meltype.repo の gpgkey
+#   https://pkg.meltype.moe/apt                          nextype.sources の URIs (Suites: stable・Components: main も変えない)
+#   https://pkg.meltype.moe/apt/nextype-archive-key.asc  登録の手順 (docs/LINUX.md) で取得する公開鍵
+#   https://pkg.meltype.moe/rpm/nextype.repo             登録の手順で取得する .repo
+#   https://pkg.meltype.moe/rpm                          nextype.repo の baseurl
+#   https://pkg.meltype.moe/rpm/nextype-archive-key.asc  nextype.repo の gpgkey
 #   https://pkg.meltype.moe/arch/$arch                   pacman.conf の Server
-#   https://pkg.meltype.moe/arch/meltype-archive-key.asc 登録の手順で pacman-key に取り込む公開鍵
-#   https://pkg.meltype.moe/flatpak/meltype.flatpakrepo 登録の手順で flatpak remote-add に渡す .flatpakrepo
-#   https://pkg.meltype.moe/flatpak                      meltype.flatpakrepo の Url
-# dnf は登録のときに meltype.repo を /etc/yum.repos.d/ に一度コピーするだけなので、meltype.repo の中身を変えても登録済みの人には届かない。
-# flatpak remote-add も meltype.flatpakrepo の Url と公開鍵を一度読むだけなので、同じく届かない。
+#   https://pkg.meltype.moe/arch/nextype-archive-key.asc 登録の手順で pacman-key に取り込む公開鍵
+#   https://pkg.meltype.moe/flatpak/nextype.flatpakrepo 登録の手順で flatpak remote-add に渡す .flatpakrepo
+#   https://pkg.meltype.moe/flatpak                      nextype.flatpakrepo の Url
+# dnf は登録のときに nextype.repo を /etc/yum.repos.d/ に一度コピーするだけなので、nextype.repo の中身を変えても登録済みの人には届かない。
+# flatpak remote-add も nextype.flatpakrepo の Url と公開鍵を一度読むだけなので、同じく届かない。
 # ほかのパス (apt の pool/・rpm の packages/) は索引からたどるので、変えてよい。
 # 置き場所 (R2) を移すときは、pkg.meltype.moe の向き先を新しい置き場所に変える (github.io で配っていたときは、org の移管で URL が変わり、登録した人全員に書き換えてもらうことになった)。
 # パッケージの種類を足すときは、同じドメインの /<種類> に置き、上の一覧に足す。
@@ -96,8 +96,8 @@ jobs:
           APT_SIGNING_KEY_B64: ${{ secrets.APT_SIGNING_KEY_B64 }}
           APT_SIGNING_KEY_PASSPHRASE: ${{ secrets.APT_SIGNING_KEY_PASSPHRASE }}
         run: |
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'meltype_*_amd64.deb' --pattern 'meltype_*_arm64.deb' --dir "$RUNNER_TEMP/release"
-          bash linux/build-apt-repository.sh "$RUNNER_TEMP"/release/meltype_*_amd64.deb "$RUNNER_TEMP"/release/meltype_*_arm64.deb "$RUNNER_TEMP/pkg"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'nextype_*_amd64.deb' --pattern 'nextype_*_arm64.deb' --dir "$RUNNER_TEMP/release"
+          bash linux/build-apt-repository.sh "$RUNNER_TEMP"/release/nextype_*_amd64.deb "$RUNNER_TEMP"/release/nextype_*_arm64.deb "$RUNNER_TEMP/pkg"
       # 先に新しい .deb を置き、次に索引 (dists/) を置き換え、最後に古い .deb を消す。
       # 逆の順だと、索引だけ新しい間に apt update した人が、まだ無い .deb を取りに行って失敗する。
       # 索引は no-cache で置く: pkg.meltype.moe は Cloudflare のキャッシュを通り、Cache-Control の無い .gz は既定でエッジに残る。
@@ -112,9 +112,9 @@ jobs:
             echo "::error::environment packages に R2_ENDPOINT・R2_PACKAGES_ACCESS_KEY_ID・R2_PACKAGES_SECRET_ACCESS_KEY を登録してください (docs/dev/RELEASE.md の apt)"
             exit 1
           fi
-          aws s3 sync "$RUNNER_TEMP/pkg/apt" s3://meltype-packages/apt --exclude 'dists/*'
-          aws s3 sync "$RUNNER_TEMP/pkg/apt/dists" s3://meltype-packages/apt/dists --delete --cache-control no-cache
-          aws s3 sync "$RUNNER_TEMP/pkg/apt" s3://meltype-packages/apt --exclude 'dists/*' --delete
+          aws s3 sync "$RUNNER_TEMP/pkg/apt" s3://nextype-packages/apt --exclude 'dists/*'
+          aws s3 sync "$RUNNER_TEMP/pkg/apt/dists" s3://nextype-packages/apt/dists --delete --cache-control no-cache
+          aws s3 sync "$RUNNER_TEMP/pkg/apt" s3://nextype-packages/apt --exclude 'dists/*' --delete
 
   rpm:
     runs-on: ubuntu-24.04
@@ -142,8 +142,8 @@ jobs:
           APT_SIGNING_KEY_B64: ${{ secrets.APT_SIGNING_KEY_B64 }}
           APT_SIGNING_KEY_PASSPHRASE: ${{ secrets.APT_SIGNING_KEY_PASSPHRASE }}
         run: |
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'meltype-*.rpm' --dir "$RUNNER_TEMP/release"
-          bash linux/build-rpm-repository.sh "$RUNNER_TEMP/pkg" "$RUNNER_TEMP"/release/meltype-*.rpm
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'nextype-*.rpm' --dir "$RUNNER_TEMP/release"
+          bash linux/build-rpm-repository.sh "$RUNNER_TEMP/pkg" "$RUNNER_TEMP"/release/nextype-*.rpm
       # apt と同じ理由で、repomd.xml (索引の入口) を最後に no-cache で置き換え、最後に古いものを消す。
       # repodata/ のほかのファイルは名前にハッシュが入るので、キャッシュされても食い違わない。
       - name: Upload dnf repository to R2
@@ -153,11 +153,11 @@ jobs:
             echo "::error::environment packages に R2_ENDPOINT・R2_PACKAGES_ACCESS_KEY_ID・R2_PACKAGES_SECRET_ACCESS_KEY を登録してください (docs/dev/RELEASE.md の apt)"
             exit 1
           fi
-          aws s3 sync "$RUNNER_TEMP/pkg/rpm" s3://meltype-packages/rpm --exclude 'repodata/repomd.xml*'
+          aws s3 sync "$RUNNER_TEMP/pkg/rpm" s3://nextype-packages/rpm --exclude 'repodata/repomd.xml*'
           for f in repomd.xml.asc repomd.xml; do
-            aws s3 cp "$RUNNER_TEMP/pkg/rpm/repodata/$f" "s3://meltype-packages/rpm/repodata/$f" --cache-control no-cache
+            aws s3 cp "$RUNNER_TEMP/pkg/rpm/repodata/$f" "s3://nextype-packages/rpm/repodata/$f" --cache-control no-cache
           done
-          aws s3 sync "$RUNNER_TEMP/pkg/rpm" s3://meltype-packages/rpm --exclude 'repodata/repomd.xml*' --delete
+          aws s3 sync "$RUNNER_TEMP/pkg/rpm" s3://nextype-packages/rpm --exclude 'repodata/repomd.xml*' --delete
 
   # repo-add は Arch Linux の pacman に入っているので、Arch Linux のコンテナで作る。
   # コンテナの中は root で動き、sudo が環境変数を消す区切りが無いので、secret は使う step の env にだけ渡す
@@ -186,9 +186,9 @@ jobs:
           APT_SIGNING_KEY_B64: ${{ secrets.APT_SIGNING_KEY_B64 }}
           APT_SIGNING_KEY_PASSPHRASE: ${{ secrets.APT_SIGNING_KEY_PASSPHRASE }}
         run: |
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'meltype-*.pkg.tar.zst' --dir "$RUNNER_TEMP/release"
-          bash linux/build-pacman-repository.sh "$RUNNER_TEMP/pkg" "$RUNNER_TEMP"/release/meltype-*.pkg.tar.zst
-      # dnf と同じ理由で、索引 (meltype.db・meltype.files とその署名) を新しいパッケージの後に no-cache で置き換え、最後に古いものを消す
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'nextype-*.pkg.tar.zst' --dir "$RUNNER_TEMP/release"
+          bash linux/build-pacman-repository.sh "$RUNNER_TEMP/pkg" "$RUNNER_TEMP"/release/nextype-*.pkg.tar.zst
+      # dnf と同じ理由で、索引 (nextype.db・nextype.files とその署名) を新しいパッケージの後に no-cache で置き換え、最後に古いものを消す
       - name: Upload pacman repository to R2
         env: *r2
         run: |
@@ -196,14 +196,14 @@ jobs:
             echo "::error::environment packages に R2_ENDPOINT・R2_PACKAGES_ACCESS_KEY_ID・R2_PACKAGES_SECRET_ACCESS_KEY を登録してください (docs/dev/RELEASE.md の apt)"
             exit 1
           fi
-          aws s3 sync "$RUNNER_TEMP/pkg/arch" s3://meltype-packages/arch --exclude '*/meltype.db*' --exclude '*/meltype.files*'
+          aws s3 sync "$RUNNER_TEMP/pkg/arch" s3://nextype-packages/arch --exclude '*/nextype.db*' --exclude '*/nextype.files*'
           for dir in "$RUNNER_TEMP"/pkg/arch/*/; do
             a="$(basename "$dir")"
-            for f in meltype.db.sig meltype.db meltype.files.sig meltype.files; do
-              aws s3 cp "$dir$f" "s3://meltype-packages/arch/$a/$f" --cache-control no-cache
+            for f in nextype.db.sig nextype.db nextype.files.sig nextype.files; do
+              aws s3 cp "$dir$f" "s3://nextype-packages/arch/$a/$f" --cache-control no-cache
             done
           done
-          aws s3 sync "$RUNNER_TEMP/pkg/arch" s3://meltype-packages/arch --exclude '*/meltype.db*' --exclude '*/meltype.files*' --delete
+          aws s3 sync "$RUNNER_TEMP/pkg/arch" s3://nextype-packages/arch --exclude '*/nextype.db*' --exclude '*/nextype.files*' --delete
 
   # fcitx5 の Flatpak (org.fcitx.Fcitx5) の extension の OSTree リポジトリ。リリースの x86_64 と aarch64 の bundle を取り込む
   flatpak:
@@ -232,8 +232,8 @@ jobs:
           APT_SIGNING_KEY_B64: ${{ secrets.APT_SIGNING_KEY_B64 }}
           APT_SIGNING_KEY_PASSPHRASE: ${{ secrets.APT_SIGNING_KEY_PASSPHRASE }}
         run: |
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'meltype-*.flatpak' --dir "$RUNNER_TEMP/release"
-          bash linux/build-flatpak-repository.sh "$RUNNER_TEMP/pkg" "$RUNNER_TEMP"/release/meltype-*.flatpak
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'nextype-*.flatpak' --dir "$RUNNER_TEMP/release"
+          bash linux/build-flatpak-repository.sh "$RUNNER_TEMP/pkg" "$RUNNER_TEMP"/release/nextype-*.flatpak
       # dnf と同じ理由で、索引 (summary・summary.idx とその署名) を新しい objects/ の後に no-cache で置き換え、最後に古いものを消す。
       # objects/ と summaries/ のファイルは名前にハッシュが入るので、キャッシュされても食い違わない
       - name: Upload Flatpak repository to R2
@@ -243,8 +243,8 @@ jobs:
             echo "::error::environment packages に R2_ENDPOINT・R2_PACKAGES_ACCESS_KEY_ID・R2_PACKAGES_SECRET_ACCESS_KEY を登録してください (docs/dev/RELEASE.md の apt)"
             exit 1
           fi
-          aws s3 sync "$RUNNER_TEMP/pkg/flatpak" s3://meltype-packages/flatpak --exclude 'summary*'
+          aws s3 sync "$RUNNER_TEMP/pkg/flatpak" s3://nextype-packages/flatpak --exclude 'summary*'
           for f in summary.sig summary summary.idx.sig summary.idx; do
-            aws s3 cp "$RUNNER_TEMP/pkg/flatpak/$f" "s3://meltype-packages/flatpak/$f" --cache-control no-cache
+            aws s3 cp "$RUNNER_TEMP/pkg/flatpak/$f" "s3://nextype-packages/flatpak/$f" --cache-control no-cache
           done
-          aws s3 sync "$RUNNER_TEMP/pkg/flatpak" s3://meltype-packages/flatpak --exclude 'summary*' --delete
+          aws s3 sync "$RUNNER_TEMP/pkg/flatpak" s3://nextype-packages/flatpak --exclude 'summary*' --delete

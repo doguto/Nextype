@@ -27,17 +27,17 @@ impl Attribute {
 
     pub fn guid(self) -> GUID {
         match self {
-            Attribute::Input => GUID::from_u128(0xc8107d36_2806_4d8f_a183_fd0aeb8ed862),
-            Attribute::Converted => GUID::from_u128(0xe17aa399_c5eb_42e6_be45_c44f0651f2e2),
-            Attribute::Target => GUID::from_u128(0xcef94813_c47f_48c1_b4ef_d4582d5d4054),
+            Attribute::Input => GUID::from_u128(0xef34aa46_0900_4a1e_b653_e4a0d777e82b),
+            Attribute::Converted => GUID::from_u128(0xba6d78b9_63c8_43e9_b2c9_efe7b63dff2b),
+            Attribute::Target => GUID::from_u128(0x67c378db_44ce_4ab7_8b08_8110dc396563),
         }
     }
 
     fn description(self) -> &'static str {
         match self {
-            Attribute::Input => "Meltype: 入力中",
-            Attribute::Converted => "Meltype: 変換した文節",
-            Attribute::Target => "Meltype: 選んでいる文節",
+            Attribute::Input => "Nextype: 入力中",
+            Attribute::Converted => "Nextype: 変換した文節",
+            Attribute::Target => "Nextype: 選んでいる文節",
         }
     }
 

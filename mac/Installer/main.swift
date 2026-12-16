@@ -13,7 +13,7 @@ private final class Installer: NSObject, NSApplicationDelegate, NSWindowDelegate
     )
     private let status = NSTextField(wrappingLabelWithString: """
         この Mac のアカウントに入力ソースと設定アプリを追加します。
-        途中で macOS が Meltype の有効化を確認したら、「許可」を押してください。
+        途中で macOS が Nextype の有効化を確認したら、「許可」を押してください。
         """)
     private let progress = NSProgressIndicator()
     private let keyboard = NSButton(title: "キーボード設定…", target: nil, action: nil)
@@ -23,14 +23,14 @@ private final class Installer: NSObject, NSApplicationDelegate, NSWindowDelegate
     // 取り出す DMG のマウント先。インストールが完了し、自分が入っているディスクイメージを確かに特定できたときだけ入る。
     private var volumeToEject: String?
     private let installedApp = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent("Library/Input Methods/Meltype.app", isDirectory: true)
+        .appendingPathComponent("Library/Input Methods/Nextype.app", isDirectory: true)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        window.title = "Meltype インストーラー"
+        window.title = "Nextype インストーラー"
         window.delegate = self
         window.isReleasedWhenClosed = false
 
-        let heading = NSTextField(labelWithString: "Meltype をインストール")
+        let heading = NSTextField(labelWithString: "Nextype をインストール")
         heading.font = .systemFont(ofSize: 22, weight: .semibold)
         status.font = .systemFont(ofSize: 14)
         progress.style = .spinning
@@ -89,8 +89,8 @@ private final class Installer: NSObject, NSApplicationDelegate, NSWindowDelegate
 
     @objc private func install() {
         // アプリのバンドルには必ず Resources があり、無ければ壊れた DMG なので止める。
-        let script = Bundle.main.resourceURL!.appendingPathComponent("Meltype-mac/install.sh")
-        status.stringValue = "Meltype を配置して入力ソースに登録しています…"
+        let script = Bundle.main.resourceURL!.appendingPathComponent("Nextype-mac/install.sh")
+        status.stringValue = "Nextype を配置して入力ソースに登録しています…"
         isWorking = true
         primary.isEnabled = false
         close.isEnabled = false
@@ -114,7 +114,7 @@ private final class Installer: NSObject, NSApplicationDelegate, NSWindowDelegate
     // 有効化の確認はシステム設定がこの画面より手前に出し、許可されるまで install.sh は待たない。
     // この画面のプロセスからは有効な入力ソースの一覧が古いままなので、確かめるたびに補助ツールを新しく起動する。
     private func checkEnabled(waited: Bool) {
-        launch(installedApp.appendingPathComponent("Contents/MacOS/MeltypeInstallSupport"), ["--enabled", installedApp.path]) { exitCode, details in
+        launch(installedApp.appendingPathComponent("Contents/MacOS/NextypeInstallSupport"), ["--enabled", installedApp.path]) { exitCode, details in
             switch exitCode {
             case 0:
                 self.complete(waited: waited)
@@ -123,7 +123,7 @@ private final class Installer: NSObject, NSApplicationDelegate, NSWindowDelegate
                 // 補助ツールは毎回すぐ終わるので、1 秒ごとに確かめても負担にならない。閉じればアプリごと終わる。
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.checkEnabled(waited: true) }
             default:
-                self.status.stringValue = "Meltype が有効になったか確かめられませんでした。入力メニューから Meltype を選んでください。"
+                self.status.stringValue = "Nextype が有効になったか確かめられませんでした。入力メニューから Nextype を選んでください。"
                 self.showDetails(details)
             }
         }
@@ -132,7 +132,7 @@ private final class Installer: NSObject, NSApplicationDelegate, NSWindowDelegate
     private func showWaiting() {
         status.stringValue = """
             システム設定に出た確認で「許可」を押してください。許可すると、この画面でお知らせします。
-            確認が出ないときや「許可しない」を押したときは、「キーボード設定…」の入力ソース「編集…」→「+」→ 日本語 → Meltype で追加してください。
+            確認が出ないときや「許可しない」を押したときは、「キーボード設定…」の入力ソース「編集…」→「+」→ 日本語 → Nextype で追加してください。
             """
         keyboard.isHidden = false
         progress.startAnimation(nil)
@@ -142,8 +142,8 @@ private final class Installer: NSObject, NSApplicationDelegate, NSWindowDelegate
         progress.stopAnimation(nil)
         keyboard.isHidden = true
         status.stringValue = """
-            Meltype を使えるようになりました。メニューバーの入力メニューが Meltype になっていれば、そのまま使えます。
-            なっていないときは、入力メニューから Meltype を選んでください。
+            Nextype を使えるようになりました。メニューバーの入力メニューが Nextype になっていれば、そのまま使えます。
+            なっていないときは、入力メニューから Nextype を選んでください。
             """
         volumeToEject = diskImageVolume()
         if volumeToEject != nil { close.title = "取り出して閉じる" }
@@ -154,8 +154,8 @@ private final class Installer: NSObject, NSApplicationDelegate, NSWindowDelegate
         NSApp.requestUserAttention(.informationalRequest)
         activate()
         guard waited else { return }
-        // 許可のあとで macOS が Meltype に切り替えるとは限らないので、待っていた初回だけ一度選ぶ。選べなくても案内で対処できる。
-        launch(installedApp.appendingPathComponent("Contents/MacOS/MeltypeInstallSupport"), ["--select", installedApp.path]) { _, _ in }
+        // 許可のあとで macOS が Nextype に切り替えるとは限らないので、待っていた初回だけ一度選ぶ。選べなくても案内で対処できる。
+        launch(installedApp.appendingPathComponent("Contents/MacOS/NextypeInstallSupport"), ["--select", installedApp.path]) { _, _ in }
     }
 
     private func activate() {
@@ -189,7 +189,7 @@ private final class Installer: NSObject, NSApplicationDelegate, NSWindowDelegate
 
     private func showDetails(_ details: String) {
         let alert = NSAlert()
-        alert.messageText = "Meltype のインストール"
+        alert.messageText = "Nextype のインストール"
         alert.informativeText = details.split(whereSeparator: \.isNewline).suffix(5).joined(separator: "\n")
         alert.addButton(withTitle: "OK")
         alert.beginSheetModal(for: window)

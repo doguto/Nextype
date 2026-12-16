@@ -18,7 +18,7 @@ pub const VK_GRAVE: u8 = 0xC0;
 pub const VK_KANA: u8 = 0x15;
 pub const VK_EISU: u8 = 0xF0;
 
-/// 押している修飾キー。JSON では Meltype.Input.ShortcutModifiers のビット (Shift=1, Ctrl=2, Alt=4, Win=8)
+/// 押している修飾キー。JSON では Nextype.Input.ShortcutModifiers のビット (Shift=1, Ctrl=2, Alt=4, Win=8)
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(try_from = "u8")]
 pub struct Modifiers {
@@ -144,7 +144,7 @@ impl PreservedKey {
 pub fn preserved_keys(shortcuts: &[Shortcut], grave_key: Option<u8>) -> Vec<PreservedKey> {
     let mut keys: Vec<PreservedKey> = Vec::new();
     // TSF は Win を表す修飾キーを持たないので、Win を含む組み合わせは通常のキーの通知で受け取る。
-    // CapsLock は Meltype.exe のフックが止めて知らせる (TSF に届いた時点で OS がロックを切り替えている)
+    // CapsLock は Nextype.exe のフックが止めて知らせる (TSF に届いた時点で OS がロックを切り替えている)
     for shortcut in shortcuts.iter().filter(|s| s.modifiers != Modifiers::NONE && !s.modifiers.win && !is_modifier(s.vk) && s.vk != VK_CAPS_LOCK) {
         let mut codes = vec![shortcut.vk];
         if normalize(shortcut.vk) == VK_HANKAKU || (shortcut.vk == VK_GRAVE && grave_key == Some(VK_GRAVE)) {
@@ -219,7 +219,7 @@ pub struct KeyFacts {
     pub focus: Focus,
 }
 
-/// Meltype.exe がこの入力欄を受け持つか
+/// Nextype.exe がこの入力欄を受け持つか
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Server {
     /// まだ応答が無い・つながらない

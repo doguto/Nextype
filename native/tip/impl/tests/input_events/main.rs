@@ -3,8 +3,8 @@
 
 //! 実際の TSF のコンパートメント・入力欄・composition で、自動開閉・明示的な切り替え・キーの受け渡し・キャレットの通知・
 //! 未確定入力のフォーカスの切り替えを確かめる。impl は create_with_pipe で作り、シンクを TSF と同じ順番で呼ぶ。
-//! Meltype.exe の代わりに、このプロセスがテスト専用の名前のパイプのサーバーになる (impl とは本物のパイプとプロトコルでやり取りする。
-//! 通常の Meltype・辞書・設定には接続しないので、Meltype.exe を止めなくていい)。タスクバーは、このプロセスに同じクラス名のウィンドウを作って再現する。
+//! Nextype.exe の代わりに、このプロセスがテスト専用の名前のパイプのサーバーになる (impl とは本物のパイプとプロトコルでやり取りする。
+//! 通常の Nextype・辞書・設定には接続しないので、Nextype.exe を止めなくていい)。タスクバーは、このプロセスに同じクラス名のウィンドウを作って再現する。
 //! 前面に出せるデスクトップ (ssh からは対話型のログオンのタスク) が要るので、CI では流さない:
 //!   cargo test --test input_events -- --ignored --nocapture
 #![cfg(windows)]
@@ -106,8 +106,8 @@ fn input_events() {
     let no_document = Rc::new(std::cell::Cell::new(false));
     let focus_manager: ITfThreadMgr = FocusManager(Local((manager.clone(), no_document.clone()))).into();
     let service = Service::create(&name);
-    // テストのウィンドウを作った時点で、このスレッドの TSF は PC にインストールしてある IME (Meltype IME も) を読み込んでいる。
-    // Meltype IME は同じ名前のパイプ (このテスト) につなぎ、入力モードのボタンもテストの impl と同じ CLSID・GUID で出す
+    // テストのウィンドウを作った時点で、このスレッドの TSF は PC にインストールしてある IME (Nextype IME も) を読み込んでいる。
+    // Nextype IME は同じ名前のパイプ (このテスト) につなぎ、入力モードのボタンもテストの impl と同じ CLSID・GUID で出す
     // (同じボタンがあると、テストの impl のボタンは足されない) ので、このスレッドだけ英語 (US) のキーボードに切り替えて外す
     let us = unsafe { LoadKeyboardLayoutW(w!("00000409"), ACTIVATE_KEYBOARD_LAYOUT_FLAGS(0)) }.unwrap();
     let profiles: ITfInputProcessorProfileMgr = unsafe { CoCreateInstance(&CLSID_TF_InputProcessorProfiles, None, CLSCTX_INPROC_SERVER) }.unwrap();
@@ -122,7 +122,7 @@ fn input_events() {
     let automatic = |checks: &mut Checks, open: bool| {
         set_compartment(&compartments, &GUID_COMPARTMENT_KEYBOARD_OPENCLOSE, client, i32::from(open));
         pump();
-        checks.check(japanese(&button) == open, "automatic change reaches the real OnChange callback and Meltype.exe");
+        checks.check(japanese(&button) == open, "automatic change reaches the real OnChange callback and Nextype.exe");
     };
     automatic(&mut checks, false);
     automatic(&mut checks, true);
@@ -144,13 +144,13 @@ fn input_events() {
     let Env { service, .. } = env;
 
     // ---- 明示的な切り替え (タスクバーのボタン) ----
-    // 入力欄にフォーカスがあるときだけ Meltype.exe に送る (無ければ IME の開閉だけを切り替える) ので、文書を外す前に押す
+    // 入力欄にフォーカスがあるときだけ Nextype.exe に送る (無ければ IME の開閉だけを切り替える) ので、文書を外す前に押す
     for i in 1..=5 {
         let was = japanese(&button);
         let _ = unsafe { button.OnClick(TF_LBI_CLK_LEFT, POINT::default(), &RECT::default()) };
         pump();
         checks.check(japanese(&button) != was, "explicit toggle changes the input mode");
-        checks.check(f().toggle_requests == i, "each explicit toggle is sent once (Meltype.exe shows the indicator)");
+        checks.check(f().toggle_requests == i, "each explicit toggle is sent once (Nextype.exe shows the indicator)");
     }
     let _ = unsafe { document.Pop(TF_POPF_ALL) };
     unsafe { service.processor.Deactivate() }.unwrap();

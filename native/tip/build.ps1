@@ -1,11 +1,11 @@
 ﻿# SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Meltype Contributors
 #
-# Meltype IME (TSF の DLL) をビルドする。Visual Studio Build Tools (C++) と rustup が要る (Rust の版は impl\rust-toolchain.toml で固定し、rustup が入れる)。
+# Nextype IME (TSF の DLL) をビルドする。Visual Studio Build Tools (C++) と rustup が要る (Rust の版は impl\rust-toolchain.toml で固定し、rustup が入れる)。
 #   powershell -ExecutionPolicy Bypass -File native\tip\build.ps1 [-Configuration Release|Debug]
 #   PowerShell の中から: .\native\tip\build.ps1 -Architectures x64,x86 (-File 経由では、カンマ区切りが配列にならない)
 # -Architectures を省くと、配布用に 3 つともビルドし、1 つでも失敗したら止める
-# 出力: native\tip\bin\x64・native\tip\bin\arm64・native\tip\bin\x86 (32bit のアプリ用) に、MeltypeTip.dll (stub・C++) と MeltypeTipImpl.dll (impl・Rust)
+# 出力: native\tip\bin\x64・native\tip\bin\arm64・native\tip\bin\x86 (32bit のアプリ用) に、NextypeTip.dll (stub・C++) と NextypeTipImpl.dll (impl・Rust)
 # arm64 は ARM64X (ARM64 と ARM64EC のコードを 1 つの DLL に入れたもの)。ARM64 の Windows では、ARM64 のアプリと x64 のアプリが
 # 64 ビットの同じレジストリ (InprocServer32) を見るので、どちらのプロセスにも読み込める DLL を 1 つ登録する。
 # impl は cargo で ARM64 と ARM64EC の静的ライブラリを 1 つずつ作り、stub と同じく MSVC の link でまとめる
@@ -19,8 +19,8 @@ $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 $crate = Join-Path $here 'impl'
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
-if (-not (Test-Path -LiteralPath $vswhere)) { throw 'Visual Studio (Build Tools) の C++ ビルドツールが見つかりません。Meltype IME をビルドするには、Visual Studio Build Tools の「C++ によるデスクトップ開発」(arm64 もビルドするなら「MSVC ARM64 ビルド ツール」も) を入れてください。' }
-if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) { throw 'cargo が見つかりません。Meltype IME をビルドするには、rustup (https://rustup.rs) を入れてください。' }
+if (-not (Test-Path -LiteralPath $vswhere)) { throw 'Visual Studio (Build Tools) の C++ ビルドツールが見つかりません。Nextype IME をビルドするには、Visual Studio Build Tools の「C++ によるデスクトップ開発」(arm64 もビルドするなら「MSVC ARM64 ビルド ツール」も) を入れてください。' }
+if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) { throw 'cargo が見つかりません。Nextype IME をビルドするには、rustup (https://rustup.rs) を入れてください。' }
 # ARM64 のビルドツールは、arm64 をビルドするときだけ求める (x64 の PC でソースから入れるときは要らない)
 $components = @('Microsoft.VisualStudio.Component.VC.Tools.x86.x64') + @(if ($Architectures -contains 'arm64') { 'Microsoft.VisualStudio.Component.VC.Tools.ARM64' })
 $vs = & $vswhere -latest -products * -requires $components -property installationPath
@@ -46,7 +46,7 @@ function Build-Impl([string]$target) {
         # Windows PowerShell 5.1 は、ネイティブのコマンドの標準エラーを例外にするので cmd に渡す
         # 出力は画面に流す。流さないと関数の戻り値に混ざり、リンクの引数に空の "" が入る
         # (rustup を入れた直後は、最初の cargo が rust-toolchain.toml の版をダウンロードする進捗を出す)
-        cmd /c "cargo clean --quiet -p meltype-tip --target $target $profileArgs 2>&1" | Write-Host
+        cmd /c "cargo clean --quiet -p nextype-tip --target $target $profileArgs 2>&1" | Write-Host
         if ($LASTEXITCODE -ne 0) { throw "$target の impl を消せません。" }
         $output = cmd /c "cargo rustc --locked --lib --target $target $profileArgs -- --print=native-static-libs 2>&1"
         $output | Write-Host
@@ -54,7 +54,7 @@ function Build-Impl([string]$target) {
     } finally { Pop-Location }
     $libs = @($output | Select-String -Pattern 'native-static-libs: (.*)$' | ForEach-Object { $_.Matches[0].Groups[1].Value }) | Select-Object -Last 1
     if (-not $libs) { throw "$target の impl のリンクに要るライブラリが分かりません。" }
-    return @{ Lib = Join-Path $crate "target\$target\$profileDir\meltype_tip.lib"; NativeLibs = $libs }
+    return @{ Lib = Join-Path $crate "target\$target\$profileDir\nextype_tip.lib"; NativeLibs = $libs }
 }
 
 # /Brepro: 同じソースからは同じ DLL にする (日時を埋め込まない)。入れ直したときに、変わっていない DLL を登録し直さない (UAC を出さない) ため
@@ -89,16 +89,16 @@ foreach ($arch in $Architectures) {
     $cmd = @(
         "`"$vcvars`" $vcarch >nul",
         "cd /d `"$here`"",
-        "rc /nologo /fo `"$obj\MeltypeTip.res`" MeltypeTip.rc"
+        "rc /nologo /fo `"$obj\NextypeTip.res`" NextypeTip.rc"
     ) + @($passes | ForEach-Object { "$cl $($_.Flag) /Fo`"$($_.Dir)\\`" /Fd`"$($_.Dir)\\`" $($stubSources -join ' ')" }) + @(
-        "link /nologo /DLL /Brepro $linkDebug $machine $(& $def 'MeltypeTip') /IMPLIB:`"$obj\MeltypeTip.lib`" /OUT:`"$out\MeltypeTip.dll`" $($stubObjects -join ' ') `"$obj\MeltypeTip.res`" $stubLibs",
-        "link /nologo /DLL /Brepro $linkDebug $machine $(& $def 'MeltypeTipImpl') /IMPLIB:`"$obj\MeltypeTipImpl.lib`" /OUT:`"$out\MeltypeTipImpl.dll`" $implLibs `"$obj\MeltypeTip.res`""
+        "link /nologo /DLL /Brepro $linkDebug $machine $(& $def 'NextypeTip') /IMPLIB:`"$obj\NextypeTip.lib`" /OUT:`"$out\NextypeTip.dll`" $($stubObjects -join ' ') `"$obj\NextypeTip.res`" $stubLibs",
+        "link /nologo /DLL /Brepro $linkDebug $machine $(& $def 'NextypeTipImpl') /IMPLIB:`"$obj\NextypeTipImpl.lib`" /OUT:`"$out\NextypeTipImpl.dll`" $implLibs `"$obj\NextypeTip.res`""
     ) -join ' && '
     cmd /c $cmd
     if ($LASTEXITCODE -ne 0) { throw "$arch のビルドに失敗しました。" }
     # 署名する前の中身のハッシュ。インストールのとき、登録済みの DLL と同じかを比べるのに使う (署名には毎回違う時刻が入るため)。
-    # impl のハッシュは、インストール先での impl のフォルダー名にもなり、Meltype.exe が要求の impl と照合する
-    foreach ($name in 'MeltypeTip', 'MeltypeTipImpl') {
+    # impl のハッシュは、インストール先での impl のフォルダー名にもなり、Nextype.exe が要求の impl と照合する
+    foreach ($name in 'NextypeTip', 'NextypeTipImpl') {
         $dll = Join-Path $out "$name.dll"
         [IO.File]::WriteAllText("$dll.sha256", (Get-Sha256 $dll))
     }

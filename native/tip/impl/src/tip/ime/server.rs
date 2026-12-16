@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Meltype Contributors
 
-//! Meltype.exe とのやり取りと、入力欄の種類・IME の開閉。
+//! Nextype.exe とのやり取りと、入力欄の種類・IME の開閉。
 
 use super::*;
 
@@ -84,7 +84,7 @@ impl Ime {
         if !open && self.composing().is_some() {
             self.commit_async(Trigger::Key);
         }
-        // アプリ・Windows・Meltype.exe のキーボードフック (左右の Alt) が開閉を変えた: 次のキーを受け取るかが変わるので、すぐに伝える
+        // アプリ・Windows・Nextype.exe のキーボードフック (左右の Alt) が開閉を変えた: 次のキーを受け取るかが変わるので、すぐに伝える
         if !self.setting_open.get() && !self.secure {
             self.sync(Sync::State);
         }
@@ -152,7 +152,7 @@ impl Ime {
             self.own_edit.set(false);
             sent.unwrap_or(false)
         });
-        // Meltype.exe につながらない (管理者として動くアプリなど): 開閉だけを切り替える
+        // Nextype.exe につながらない (管理者として動くアプリなど): 開閉だけを切り替える
         if !sent {
             if self.holds_input() {
                 self.commit_on_focus_loss();
@@ -162,9 +162,9 @@ impl Ime {
         self.flush_open();
     }
 
-    // ---- Meltype.exe とのやり取り ----
+    // ---- Nextype.exe とのやり取り ----
 
-    /// 出来事を送って応答を読む。読めなければ None (つながらない・時間切れ・別ビルドの Meltype.exe)
+    /// 出来事を送って応答を読む。読めなければ None (つながらない・時間切れ・別ビルドの Nextype.exe)
     pub(super) fn send(&self, kind: EventKind, field: Option<&Field>, wait: Wait, anchor: Option<Rect>) -> Option<Output> {
         // Password を送ると Core は未確定入力を捨てる。応答を待つ前に変換を切り離し、
         // 遅れて動く旧欄の確定が空の応答で表示済みの文字を消したり、旧欄の属性を送り直したりしないようにする
@@ -185,7 +185,7 @@ impl Ime {
                 Some(*output)
             }
             Some(Response::Stale) => {
-                // この impl は Meltype.exe と別ビルド: stub に差し替えを求める (差し替わるまでは、時間切れと同じ扱い)
+                // この impl は Nextype.exe と別ビルド: stub に差し替えを求める (差し替わるまでは、時間切れと同じ扱い)
                 if !self.stub.is_invalid() {
                     let _ = unsafe { PostMessageW(Some(self.stub), STUB_IMPL_STALE, WPARAM(0), LPARAM(0)) };
                 }
@@ -211,7 +211,7 @@ impl Ime {
         };
         let previous = self.server.borrow().handling();
         if previous.is_none_or(|p| (p == Handling::Active) != (handling == Handling::Active)) {
-            log!("Meltype.exe: {}", if handling == Handling::Active { "受け持ちます" } else { "受け持ちません" });
+            log!("Nextype.exe: {}", if handling == Handling::Active { "受け持ちます" } else { "受け持ちません" });
         }
         self.server.replace(Server::Known(Known { handling, mode: state.language_mode, capture: state.capture.clone() }));
         self.refresh_preserved_keys();

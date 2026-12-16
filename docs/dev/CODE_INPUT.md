@@ -1,7 +1,7 @@
 # コード入力の設計
 
 アプリの種類が「コード」の入力欄 (コードエディター・ターミナル) では、コードは英数のままアプリに通し、コメント・文字列の中など日本語を書く位置だけ日英を判定する。
-判断はすべて `src/Meltype.Core` にあり、どの OS のフロントエンドも同じ動きになる。
+判断はすべて `src/Nextype.Core` にあり、どの OS のフロントエンドも同じ動きになる。
 
 使い方は [USAGE.md](../USAGE.md#コードエディターとターミナル)。
 
@@ -10,7 +10,7 @@
 | 層 | 決めること | 場所 | 仕様を確かめるテスト |
 | --- | --- | --- | --- |
 | キャレットの前 | 位置の判断に使う、キャレットより前の文字列 | `CodeLines.LineBefore`・`TrackLine` | `CodeInput_TerminalWithoutSurroundingText*` |
-| 位置の分類 | フォーカスの種類と、キャレットの位置の種類 | `CodeLines.CodeFocusOf`・`LineContext` (フォーカス)・`CodeText` (位置) | `CodeProfileTests`・`src/Meltype.Core.DevTools/Quality.cs` の `CodeLines` |
+| 位置の分類 | フォーカスの種類と、キャレットの位置の種類 | `CodeLines.CodeFocusOf`・`LineContext` (フォーカス)・`CodeText` (位置) | `CodeProfileTests`・`src/Nextype.Core.DevTools/Quality.cs` の `CodeLines` |
 | キーの扱い | 位置の種類から、キーを英数のまま通すか・判定するか | `CodeLines.PassesKey`・`ClosesString`・`CodeEnglishAt` | `SessionFacadeTests` の `CodeInput_*` |
 | コードの行の日本語 | コードの行を、利用者の操作で日本語にする状態 | `CodeField.JapaneseLine` | `SessionFacadeTests` の `CodeInput_*` |
 
@@ -18,7 +18,7 @@
 
 フロントが渡すキャレットの前の文字列 (`ImeField.Before`) を使う。前の行も届いたときは、前の行から続く複数行のコメント・文字列も調べる。
 
-ワークアラウンド (#1687): Windows Terminal (TSF は文書を持たない)・iTerm2 (日本語を出したあとは読めない) などは、キャレットの前を渡さない。コードの入力欄でキャレットの前が届かない (ターミナルでは空のときも) ときだけ、Meltype が確定・通過させた文字から今の行 (`ImeSessionState.Line`) を作って使う。キャレットが打つ以外で動いたら、`Line` を空にする。
+ワークアラウンド (#1687): Windows Terminal (TSF は文書を持たない)・iTerm2 (日本語を出したあとは読めない) などは、キャレットの前を渡さない。コードの入力欄でキャレットの前が届かない (ターミナルでは空のときも) ときだけ、Nextype が確定・通過させた文字から今の行 (`ImeSessionState.Line`) を作って使う。キャレットが打つ以外で動いたら、`Line` を空にする。
 `Line` を使ったキャレットの前は、位置の判断のほか、変換の文脈・/command・文字列を閉じる引用符の判断にも使う。定型文と確定し直しは本物の文字が要るので、`ImeField.Before` を使う。
 
 キャレットの前がまったく分からない (null) ときは、コードの行とみなす。
@@ -30,7 +30,7 @@
 `CodeFocus` (`None`・`Editor`・`Terminal`)。`None` なら一般のアプリと同じに扱う。
 
 - ゲームと判定した入力欄 ([TEXT_ENTRY.md](TEXT_ENTRY.md)) は `None`
-- アプリ別設定の種類が「コード」でなければ `None`。ターミナルの OS の知らせ (`ImeTrait.Terminal`。IBus・fcitx5・meltype-tty が送る) は、種類が「一般」でなければ `Terminal`
+- アプリ別設定の種類が「コード」でなければ `None`。ターミナルの OS の知らせ (`ImeTrait.Terminal`。IBus・fcitx5・nextype-tty が送る) は、種類が「一般」でなければ `Terminal`
 - タイトルが文章のファイル (`.md`・`.txt` など) なら `None`
 - 要素の名前がチャット・AI の入力欄なら `None`。ターミナルのアプリか、要素の名前・クラスがターミナルなら `Terminal`
 - Electron のエディター (VS Code など) は、要素の名前がエディター・検索でなければ `None` (設定の画面など)

@@ -3,8 +3,8 @@
 //
 // 公開版のリリースから、パッケージマネージャーに出すマニフェストを作る (winget・Homebrew)。
 //   node packaging/make-manifests.ts <版> [Mac の zip] [Windows のインストーラー (setup.exe)]
-//   例: node packaging/make-manifests.ts 1.2.0 dist/Meltype-1.2.0-mac.zip dist/Meltype-1.2.0-setup.exe
-//   Homebrew だけ: node packaging/make-manifests.ts 1.2.0 dist/Meltype-1.2.0-mac.zip (release.yml がタグのときに作る)
+//   例: node packaging/make-manifests.ts 1.2.0 dist/Nextype-1.2.0-mac.zip dist/Nextype-1.2.0-setup.exe
+//   Homebrew だけ: node packaging/make-manifests.ts 1.2.0 dist/Nextype-1.2.0-mac.zip (release.yml がタグのときに作る)
 // ファイルは名前で見分ける (-mac.zip は Mac、-setup.exe は Windows のインストーラー)。
 // zip・setup.exe は GitHub のリリース (v<版>) に同じ名前で上げたもの。SHA-256 をここで計算する。
 // できたものは dist/manifests/ に置く。出し方は docs/dev/RELEASE.md。
@@ -36,8 +36,8 @@ const write = (file: string, text: string) => {
 
 if (windowsSetup) {
   // --- winget (microsoft/winget-pkgs に Pull Request で出す) ---
-  const id = "Yukishiro.Meltype";
-  const wingetDir = `winget/manifests/y/Yukishiro/Meltype/${version}`;
+  const id = "Yukishiro.Nextype";
+  const wingetDir = `winget/manifests/y/Yukishiro/Nextype/${version}`;
   write(
     `${wingetDir}/${id}.yaml`,
     `PackageIdentifier: ${id}
@@ -47,7 +47,7 @@ ManifestType: version
 ManifestVersion: 1.6.0
 `,
   );
-  // インストーラー (src/Meltype.Setup。このユーザーだけに入れる・管理者権限なし)。Meltype の自動更新と同じインストーラーを使う (issue #367)。
+  // インストーラー (src/Nextype.Setup。このユーザーだけに入れる・管理者権限なし)。Nextype の自動更新と同じインストーラーを使う (issue #367)。
   // 独自のインストーラー (InstallerType: exe) なので、引数を書く。ProductCode は「設定 → アプリ」の項目の名前 (Installer.UninstallKey)
   write(
     `${wingetDir}/${id}.installer.yaml`,
@@ -64,7 +64,7 @@ InstallerSwitches:
   SilentWithProgress: /SILENT
   Log: /LOG="<LOGPATH>"
 UpgradeBehavior: install
-ProductCode: Meltype
+ProductCode: Nextype
 Installers:
   - Architecture: x64
     InstallerUrl: ${release}/${path.basename(windowsSetup)}
@@ -80,7 +80,7 @@ PackageVersion: ${version}
 PackageLocale: ja-JP
 Publisher: Yukishiro
 PublisherUrl: https://github.com/yksr-melt
-PackageName: Meltype
+PackageName: Nextype
 PackageUrl: ${repo}
 License: GPL-3.0-or-later
 LicenseUrl: ${repo}/blob/main/LICENSE
@@ -97,7 +97,7 @@ ManifestVersion: 1.6.0
 }
 
 // --- Homebrew Cask (このリポジトリを URL 指定の tap として使う) ---
-// installer script で zip の中 (Meltype-mac/) の install.sh を動かし、手動インストールと同じこと
+// installer script で zip の中 (Nextype-mac/) の install.sh を動かし、手動インストールと同じこと
 // (~/Library/Input Methods に入れる・隔離属性を外す・入力ソースに登録・LaunchServices に登録・GUI のセッションで起動) をする。
 // postflight は Homebrew 7.0.0 で非推奨になり、代わりの postflight_steps はサンドボックスの中で動くため、
 // 入力ソースへの登録や GUI のセッションでの起動ができない。installer script はサンドボックスの外で動く (#1397)。
@@ -105,17 +105,17 @@ ManifestVersion: 1.6.0
 // uninstall delete: は常に sudo で消すので、ホームの下のアプリは uninstall script で利用者の権限のまま消す。
 // --homebrew で、入力ソースを切り替えず、手動で入れたアプリがあれば止め、配置したあとの登録・起動の失敗は
 // 警告にする (Homebrew は失敗した installer script が置いたアプリを戻さないため。くわしくは install.sh)。
-// 設定アプリ (Meltype Settings.app) は Launchpad に出すので、app で /Applications に入れる (--homebrew の install.sh は入れない)。
+// 設定アプリ (Nextype Settings.app) は Launchpad に出すので、app で /Applications に入れる (--homebrew の install.sh は入れない)。
 if (macZip) {
   const macName = path.basename(macZip);
   write(
-    "homebrew/Casks/meltype.rb",
-    `cask "meltype" do
+    "homebrew/Casks/nextype.rb",
+    `cask "nextype" do
   version "${version}"
   sha256 "${sha256(macZip)}"
 
   url "${release}/${macName.replace(version, "#{version}")}"
-  name "Meltype"
+  name "Nextype"
   desc "${description}"
   homepage "${repo}"
 
@@ -127,30 +127,30 @@ if (macZip) {
   depends_on arch: :arm64
   depends_on macos: :ventura
 
-  app "Meltype-mac/Meltype Settings.app"
+  app "Nextype-mac/Nextype Settings.app"
 
   installer script: {
-    executable: "Meltype-mac/install.sh",
+    executable: "Nextype-mac/install.sh",
     args:       ["--homebrew"],
   }
 
-  uninstall launchctl: "io.github.yksr-melt.Meltype.manual",
-            quit:      "io.github.yksr-melt.inputmethod.Meltype",
+  uninstall launchctl: "io.github.yksr-melt.Nextype.manual",
+            quit:      "io.github.yksr-melt.inputmethod.Nextype",
             script:    {
               executable: "/bin/rm",
-              args:       ["-rf", "#{Dir.home}/Library/Input Methods/Meltype.app"],
+              args:       ["-rf", "#{Dir.home}/Library/Input Methods/Nextype.app"],
             }
 
   zap trash: [
-    "~/Library/Application Support/Meltype",
-    "~/Library/Logs/Meltype.stderr.log",
-    "~/Library/Logs/Meltype.stdout.log",
+    "~/Library/Application Support/Nextype",
+    "~/Library/Logs/Nextype.stderr.log",
+    "~/Library/Logs/Nextype.stdout.log",
   ]
 
   caveats <<~EOS
-    初めてのときは、システム設定 → キーボード → 入力ソース →「編集…」→「+」→ 日本語 → Meltype を追加してください
+    初めてのときは、システム設定 → キーボード → 入力ソース →「編集…」→「+」→ 日本語 → Nextype を追加してください
     (出てこないときは、ログアウトしてログインし直してください)。
-    設定と学習データも消すときは brew uninstall --zap --cask meltype です。
+    設定と学習データも消すときは brew uninstall --zap --cask nextype です。
   EOS
 end
 `,

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
-    <string name="app_name">Meltype</string>
+    <string name="app_name">Nextype</string>
     <string name="settings_title">設定</string>
     <string name="toggle_input">トグル入力</string>
     <string name="toggle_wait">トグル入力の待ち時間</string>

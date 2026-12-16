@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Windows 版 (Nextype.Windows) のテスト。OS に依存しない部分のテストは Nextype.Core.Tests。 -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Nextype.Windows\Nextype.Windows.csproj" />
+    <ProjectReference Include="..\Nextype.Windows.DevTools\Nextype.Windows.DevTools.csproj" />
+    <ProjectReference Include="..\Nextype.Setup.Core\Nextype.Setup.Core.csproj" />
+    <PackageReference Include="xunit.v3" Version="4.0.3" />
+    <PackageReference Include="Xunit.StaFact" Version="4.0.24" />
+    <Using Include="Xunit" />
+    <Using Include="Nextype.DevTools" />
+  </ItemGroup>
+</Project>

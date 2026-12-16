@@ -30,7 +30,7 @@ jobs:
         with:
           dotnet-version: '11.0.x'
       - name: Run desktop shared Core regression tests
-        run: dotnet test --project src/Meltype.Core.Tests -c Release
+        run: dotnet test --project src/Nextype.Core.Tests -c Release
       - name: Install Android NDK and source-build prerequisites
         run: |
           sudo apt-get -o Acquire::Retries=3 update
@@ -39,11 +39,11 @@ jobs:
       - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - name: Rebuild pinned Mozc JNI and dictionary from source
         run: bash android/tools/build-mozc.sh
-      - name: Rebuild shared C# Meltype.Core for Android
+      - name: Rebuild shared C# Nextype.Core for Android
         env:
           ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/28.2.13676358
         run: |
-          bash android/tools/build-meltype-native.sh
+          bash android/tools/build-nextype-native.sh
       - name: Compile current Android source and run JVM tests
         working-directory: android
         env:
@@ -59,17 +59,17 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p android/build/preview
-          cp android/app/build/outputs/apk/debug/app-debug.apk android/build/preview/Meltype-debug-ephemeral.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk android/build/preview/Nextype-debug-ephemeral.apk
           cd android
           ./gradlew --no-daemon :app:assembleRelease
           git -C .. rev-parse HEAD > build/preview/source-commit.txt
           printf '%s\n' 'NOT FOR DISTRIBUTION: debug APK uses an ephemeral CI key; release APK is unsigned.' > build/preview/README.txt
-          sha256sum build/preview/Meltype-debug-ephemeral.apk > build/preview/apk-sha256.txt
+          sha256sum build/preview/Nextype-debug-ephemeral.apk > build/preview/apk-sha256.txt
       - name: Upload freshly compiled debug APK
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: meltype-android-debug-build-check
+          name: nextype-android-debug-build-check
           path: |
             android/build/preview/
             android/app/build/test-results/testDebugUnitTest/

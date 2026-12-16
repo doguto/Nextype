@@ -6,7 +6,7 @@
 # Signs the packages and repodata/repomd.xml with the same key as the apt repository.
 # Usage: APT_SIGNING_KEY_B64=... APT_SIGNING_KEY_PASSPHRASE=... \
 #        bash linux/build-rpm-repository.sh <site-root> <.rpm>...
-# Takes meltype and meltype-fcitx5 for both x86_64 and aarch64.
+# Takes nextype and nextype-fcitx5 for both x86_64 and aarch64.
 # Needs: rpm (rpmsign), createrepo_c, gpg
 set -euo pipefail
 
@@ -17,12 +17,12 @@ fi
 
 site_root="$1"
 shift
-expected=(meltype.x86_64 meltype.aarch64 meltype-fcitx5.x86_64 meltype-fcitx5.aarch64)
+expected=(nextype.x86_64 nextype.aarch64 nextype-fcitx5.x86_64 nextype-fcitx5.aarch64)
 declare -A packages_found=()
 rpm_root="$site_root/rpm"
 packages="$rpm_root/packages"
 mkdir -p "$packages"
-find "$packages" -maxdepth 1 -type f -name 'meltype-*.rpm' -delete
+find "$packages" -maxdepth 1 -type f -name 'nextype-*.rpm' -delete
 
 for rpm in "$@"; do
   if [[ ! -f "$rpm" ]]; then
@@ -65,7 +65,7 @@ if [[ -z "$fingerprint" ]]; then
   echo "Error: no private signing key was found in APT_SIGNING_KEY_B64." >&2
   exit 1
 fi
-gpg --batch --armor --export "$fingerprint" > "$rpm_root/meltype-archive-key.asc"
+gpg --batch --armor --export "$fingerprint" > "$rpm_root/nextype-archive-key.asc"
 
 # rpmsign runs gpg itself; pass the passphrase through a file because it cannot prompt in CI.
 # Ubuntu's rpm sets %__gpg to /usr/bin/gpg2, which does not exist there.
@@ -75,23 +75,23 @@ rpmsign --addsign \
   --define "__gpg $(command -v gpg)" \
   --define "_gpg_name $fingerprint" \
   --define "_gpg_sign_cmd_extra_args --batch --pinentry-mode loopback --passphrase-file $passphrase_file" \
-  "$packages"/meltype-*.rpm
+  "$packages"/nextype-*.rpm
 
 createrepo_c "$rpm_root"
 gpg --batch --yes --pinentry-mode loopback \
   --passphrase "${APT_SIGNING_KEY_PASSPHRASE:-}" --local-user "$fingerprint" \
   --armor --detach-sign --output "$rpm_root/repodata/repomd.xml.asc" "$rpm_root/repodata/repomd.xml"
 
-# Users add the repository with: sudo dnf config-manager addrepo --from-repofile=<site>/rpm/meltype.repo
+# Users add the repository with: sudo dnf config-manager addrepo --from-repofile=<site>/rpm/nextype.repo
 # Registered users depend on this file's URLs and some paths; .github/workflows/packages.yml lists them.
-cat > "$rpm_root/meltype.repo" << 'EOF'
-[meltype]
-name=Meltype
+cat > "$rpm_root/nextype.repo" << 'EOF'
+[nextype]
+name=Nextype
 baseurl=https://pkg.meltype.moe/rpm
 enabled=1
 gpgcheck=1
 repo_gpgcheck=1
-gpgkey=https://pkg.meltype.moe/rpm/meltype-archive-key.asc
+gpgkey=https://pkg.meltype.moe/rpm/nextype-archive-key.asc
 EOF
 
 echo "Signed dnf repository created at $rpm_root"

@@ -27,13 +27,13 @@ int testResult = 1;
 class SettingsFixture {
 public:
     bool create() {
-        char path[] = "/tmp/meltype-terminal-XXXXXX";
+        char path[] = "/tmp/nextype-terminal-XXXXXX";
         const auto *created = mkdtemp(path);
         if (!created) return false;
         directory_ = created;
         std::ofstream config(directory_ + "/config.json");
         config << R"({"LiveConversion":false,"LearningEnabled":false})";
-        return config.good() && setenv("MELTYPE_DATA_DIR", directory_.c_str(), 1) == 0;
+        return config.good() && setenv("NEXTYPE_DATA_DIR", directory_.c_str(), 1) == 0;
     }
 
     ~SettingsFixture() {
@@ -80,7 +80,7 @@ InputContext *terminal(Instance *instance, AddonInstance *frontend, ICUUID &uuid
     // foot advertises surrounding text, but a TUI may not supply valid text.
     flags |= CapabilityFlag::SurroundingText;
     ic->setCapabilityFlags(flags);
-    instance->setCurrentInputMethod(ic, "meltype", true);
+    instance->setCurrentInputMethod(ic, "nextype", true);
     return ic;
 }
 
@@ -191,9 +191,9 @@ bool triggerKeepsCode(Instance *instance, AddonInstance *frontend) {
     press(frontend, uuid, "Hankaku");
     if (!expect(press(frontend, uuid, "Control+space"), "Fcitx trigger disables current IM")) return false;
     frontend->call<ITestFrontend::sendKeyEvent>(uuid, Key("Control_L"), true);
-    if (!expect(press(frontend, uuid, "Control+space"), "Fcitx trigger enables Meltype")) return false;
+    if (!expect(press(frontend, uuid, "Control+space"), "Fcitx trigger enables Nextype")) return false;
     frontend->call<ITestFrontend::sendKeyEvent>(uuid, Key("Control_L"), true);
-    if (!expect(instance->inputMethod(ic) == "meltype", "Meltype is selected after the Fcitx trigger")) return false;
+    if (!expect(instance->inputMethod(ic) == "nextype", "Nextype is selected after the Fcitx trigger")) return false;
     if (!expect(passes(frontend, uuid, "kyouha"), "reactivation forgets the Japanese code line")) return false;
     frontend->call<ITestFrontend::destroyInputContext>(uuid);
     std::cout << "PASS: Fcitx reactivation returns the terminal to code keys\n";
@@ -216,17 +216,17 @@ bool modeKeys(Instance *instance, AddonInstance *frontend, const std::string &en
 }
 }
 
-// 入力欄に出した変換中の文字は、フォーカスが外れたときにクライアントが表示のまま確定する。Meltype は確定し直さない
+// 入力欄に出した変換中の文字は、フォーカスが外れたときにクライアントが表示のまま確定する。Nextype は確定し直さない
 bool focusOutLeavesClientPreedit(Instance *instance, AddonInstance *frontend) {
     // foot は既定で「コード」のアプリなので、文章を書くアプリにする
     ICUUID uuid = frontend->call<ITestFrontend::createInputContext>("gedit");
     auto *ic = instance->inputContextManager().findByUUID(uuid);
     if (!expect(ic != nullptr, "client preedit input context exists")) return false;
     ic->setCapabilityFlags(CapabilityFlags{CapabilityFlag::ClientUnfocusCommit, CapabilityFlag::Preedit});
-    instance->setCurrentInputMethod(ic, "meltype", true);
+    instance->setCurrentInputMethod(ic, "nextype", true);
     type(frontend, uuid, "kan");
     if (!expect(ic->inputPanel().clientPreedit().toString() == "かん", "client preedit shows what will be committed: " + ic->inputPanel().clientPreedit().toString())) return false;
-    // ここで Meltype が確定すると、testfrontend が期待していない確定として失敗する
+    // ここで Nextype が確定すると、testfrontend が期待していない確定として失敗する
     ic->focusOut();
     ic->focusIn();
     frontend->call<ITestFrontend::destroyInputContext>(uuid);
@@ -249,11 +249,11 @@ bool passwordPasses(Instance *instance, AddonInstance *frontend) {
 int main() {
     SettingsFixture settings;
     if (!expect(settings.create(), "test settings are created")) return 1;
-    setupTestingEnvironment(FCITX5_MELTYPE_BINARY_DIR,
-        {FCITX5_MELTYPE_BINARY_DIR, FCITX5_SYSTEM_ADDON_DIR}, {"test"});
+    setupTestingEnvironment(FCITX5_NEXTYPE_BINARY_DIR,
+        {FCITX5_NEXTYPE_BINARY_DIR, FCITX5_SYSTEM_ADDON_DIR}, {"test"});
     char arg0[] = "testterminal";
     char arg1[] = "--disable=all";
-    char arg2[] = "--enable=testfrontend,testui,testim,meltype";
+    char arg2[] = "--enable=testfrontend,testui,testim,nextype";
     char *argv[] = {arg0, arg1, arg2};
     Instance instance(FCITX_ARRAY_SIZE(argv), argv);
     instance.addonManager().registerDefaultLoader(nullptr);
@@ -261,12 +261,12 @@ int main() {
     dispatcher.attach(&instance.eventLoop());
     dispatcher.schedule([&]() {
         auto *frontend = instance.addonManager().addon("testfrontend");
-        bool loaded = frontend && instance.addonManager().addon("meltype", true);
+        bool loaded = frontend && instance.addonManager().addon("nextype", true);
         if (loaded) {
             auto group = instance.inputMethodManager().currentGroup();
             group.inputMethodList().clear();
             group.inputMethodList().push_back(InputMethodGroupItem("keyboard-us"));
-            group.inputMethodList().push_back(InputMethodGroupItem("meltype"));
+            group.inputMethodList().push_back(InputMethodGroupItem("nextype"));
             group.setDefaultInputMethod("");
             instance.inputMethodManager().setGroup(group);
             bool ok = explicitJapaneseWithoutSurrounding(&instance, frontend);

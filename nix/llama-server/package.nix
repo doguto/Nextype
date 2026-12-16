@@ -21,7 +21,7 @@ llama-cpp.overrideAttrs (old: {
     };
   };
 
-  # nixpkgs は Web UI を npm でビルドする。Meltype は Web UI を使わないので作らない
+  # nixpkgs は Web UI を npm でビルドする。Nextype は Web UI を使わないので作らない
   npmDeps = null;
   preConfigure = "";
   nativeBuildInputs = lib.subtractLists [

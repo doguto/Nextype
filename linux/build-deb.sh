@@ -2,23 +2,23 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Meltype Contributors
 #
-# linux/build.sh で組み立てたもの (または Meltype-<版>-linux.zip を展開したフォルダー) から、
+# linux/build.sh で組み立てたもの (または Nextype-<版>-linux.zip を展開したフォルダー) から、
 # Debian / Ubuntu の .deb パッケージを作る。apt で入れる・更新する・外すためのもの (#863)。
 #   linux/build-deb.sh [版] [組み立てたフォルダー] [出力先]
-#   例: linux/build-deb.sh 1.2.2-pre.2 linux/build/Meltype-linux linux/build
-#   使う人: sudo apt install ./meltype_1.2.2~pre.2_amd64.deb / sudo apt remove meltype
+#   例: linux/build-deb.sh 1.2.2-pre.2 linux/build/Nextype-linux linux/build
+#   使う人: sudo apt install ./nextype_1.2.2~pre.2_amd64.deb / sudo apt remove nextype
 # 中身の配置は linux/stage.sh が行う。fcitx5 のアドオンは Debian / Ubuntu の multiarch のフォルダーに置く。
 # 必要なもの: dpkg-deb (1.19 以降。--root-owner-group を使うので fakeroot は要らない)
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-target=/opt/meltype
+target=/opt/nextype
 
-src="${2:-$here/build/Meltype-linux}"
+src="${2:-$here/build/Nextype-linux}"
 out="${3:-$here/build}"
-# 版: 指定が無ければ meltype.xml の <version> を使う
+# 版: 指定が無ければ nextype.xml の <version> を使う
 version="${1:-}"
 if [[ -z "$version" ]]; then
-    version="$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p' "$src/meltype.xml" | head -n 1)"
+    version="$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p' "$src/nextype.xml" | head -n 1)"
 fi
 version="${version#v}"
 # Debian の版の決まり: 1.2.2-pre.2 は 1.2.2 より前なので「~」にする (1.2.2~pre.2 < 1.2.2)。
@@ -32,31 +32,31 @@ fi
 command -v dpkg-deb > /dev/null || { echo "dpkg-deb がありません (Debian / Ubuntu で実行してください)" >&2; exit 1; }
 
 # CPU と、fcitx5 のアドオンの置き場所 (Debian / Ubuntu の multiarch のフォルダー)。
-# libMeltypeNative.so (ELF) の e_machine (18 バイト目から 2 バイト) で見る
+# libNextypeNative.so (ELF) の e_machine (18 バイト目から 2 バイト) で見る
 # 中身の検査は stage.sh がするが、CPU を見るのはその前なので、ここで本体の有無だけ確かめて同じ案内を出す
-if [[ ! -f "$src/libMeltypeNative.so" ]]; then
-    echo "必要なファイルがありません: $src/libMeltypeNative.so (先に linux/build.sh を実行してください)" >&2
+if [[ ! -f "$src/libNextypeNative.so" ]]; then
+    echo "必要なファイルがありません: $src/libNextypeNative.so (先に linux/build.sh を実行してください)" >&2
     exit 1
 fi
-machine="$(od -An -tx1 -j18 -N2 "$src/libMeltypeNative.so" | tr -d ' \n')"
+machine="$(od -An -tx1 -j18 -N2 "$src/libNextypeNative.so" | tr -d ' \n')"
 case "$machine" in
     3e00) arch=amd64; multiarch=x86_64-linux-gnu ;;
     b700) arch=arm64; multiarch=aarch64-linux-gnu ;;
-    *) echo "libMeltypeNative.so の CPU が分かりません (e_machine: $machine)" >&2; exit 1 ;;
+    *) echo "libNextypeNative.so の CPU が分かりません (e_machine: $machine)" >&2; exit 1 ;;
 esac
-addondir="${MELTYPE_FCITX5_ADDONDIR:-/usr/lib/$multiarch/fcitx5}"
+addondir="${NEXTYPE_FCITX5_ADDONDIR:-/usr/lib/$multiarch/fcitx5}"
 
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
 root="$stage/root"
 
 echo "== 中身を並べる ($root)"
-"$here/stage.sh" --meltype-dir "$target" --fcitx5-addondir "$addondir" "$src" "$root"
-if [[ -f "$src/fcitx5/meltype.so" ]]; then with_fcitx5=true; else with_fcitx5=false; fi
-mkdir -p "$root/usr/share/doc/meltype" "$root/DEBIAN"
-cat > "$root/usr/share/doc/meltype/copyright" << 'EOF'
+"$here/stage.sh" --nextype-dir "$target" --fcitx5-addondir "$addondir" "$src" "$root"
+if [[ -f "$src/fcitx5/nextype.so" ]]; then with_fcitx5=true; else with_fcitx5=false; fi
+mkdir -p "$root/usr/share/doc/nextype" "$root/DEBIAN"
+cat > "$root/usr/share/doc/nextype/copyright" << 'EOF'
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
-Upstream-Name: Meltype
+Upstream-Name: Nextype
 Source: https://github.com/meltype/Meltype
 
 Files: *
@@ -64,7 +64,7 @@ Copyright: 2026 Yukishiro
 License: GPL-3.0-or-later
  On Debian systems, the full text of the GNU General Public License
  version 3 can be found in /usr/share/common-licenses/GPL-3.
- Third-party components: /opt/meltype/THIRD-PARTY-NOTICES.md
+ Third-party components: /opt/nextype/THIRD-PARTY-NOTICES.md
 EOF
 find "$root" -type d -exec chmod 755 {} +
 
@@ -75,7 +75,7 @@ find "$root" -type d -exec chmod 755 {} +
 # IBus は fcitx5 だけで使う人もいるので Recommends にする
 installed_size="$(du -sk --exclude=DEBIAN "$root" | cut -f1)"
 {
-    echo "Package: meltype"
+    echo "Package: nextype"
     echo "Version: $debversion"
     echo "Architecture: $arch"
     echo "Maintainer: Yukishiro <https://github.com/meltype/Meltype>"
@@ -87,7 +87,7 @@ installed_size="$(du -sk --exclude=DEBIAN "$root" | cut -f1)"
     echo "Priority: optional"
     echo "Homepage: https://github.com/meltype/Meltype"
     echo "Description: Japanese input method without the Hankaku/Zenkaku key"
-    echo " Meltype is a Japanese input method (IBus engine and fcitx5 addon)."
+    echo " Nextype is a Japanese input method (IBus engine and fcitx5 addon)."
     echo " English words typed while writing Japanese stay as English,"
     echo " and romaji becomes Japanese, without switching the input mode."
 } > "$root/DEBIAN/control"
@@ -99,7 +99,7 @@ cat > "$root/DEBIAN/postinst" << 'EOF'
 set -e
 if [ "$1" = configure ]; then
     if command -v ibus > /dev/null 2>&1; then ibus write-cache --system > /dev/null 2>&1 || true; fi
-    echo "Meltype を入れました。ログアウトしてログインし直してから、入力ソース (IBus) か fcitx5 の設定で Meltype を追加してください。"
+    echo "Nextype を入れました。ログアウトしてログインし直してから、入力ソース (IBus) か fcitx5 の設定で Nextype を追加してください。"
 fi
 exit 0
 EOF
@@ -109,12 +109,12 @@ cat > "$root/DEBIAN/prerm" << 'EOF'
 set -e
 case "$1" in
     remove|upgrade|deconfigure)
-        pkill -f /opt/meltype/ibus-engine-meltype > /dev/null 2>&1 || true
+        pkill -f /opt/nextype/ibus-engine-nextype > /dev/null 2>&1 || true
         ;;
 esac
 exit 0
 EOF
-# 外したあと: IBus の一覧から消す。設定と学習データ (~/.local/share/Meltype) は人ごとのものなので、purge でも消さない
+# 外したあと: IBus の一覧から消す。設定と学習データ (~/.local/share/Nextype) は人ごとのものなので、purge でも消さない
 cat > "$root/DEBIAN/postrm" << 'EOF'
 #!/bin/sh
 set -e
@@ -128,6 +128,6 @@ EOF
 chmod 755 "$root/DEBIAN/postinst" "$root/DEBIAN/prerm" "$root/DEBIAN/postrm"
 
 mkdir -p "$out"
-deb="$out/meltype_${debversion}_${arch}.deb"
+deb="$out/nextype_${debversion}_${arch}.deb"
 dpkg-deb --root-owner-group -Zxz --build "$root" "$deb"
 echo "作成しました: $deb"

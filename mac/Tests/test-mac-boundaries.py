@@ -3,7 +3,7 @@
 # Copyright (C) 2026 Meltype Contributors
 """Swift の実際のラッパーを NativeAOT と接続して検証する。IME はインストールしない。
 
-python3 mac/Tests/test-mac-boundaries.py path/to/libMeltypeNative.dylib
+python3 mac/Tests/test-mac-boundaries.py path/to/libNextypeNative.dylib
 """
 
 import argparse
@@ -22,19 +22,19 @@ def main():
     args = parser.parse_args()
     library = args.library.resolve(strict=True)
     repo = Path(__file__).resolve().parents[2]
-    with tempfile.TemporaryDirectory(prefix="meltype-swift-boundaries-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="nextype-swift-boundaries-") as temporary:
         root = Path(temporary)
         contents = root / "BoundaryTests.app" / "Contents"
         frameworks = contents / "Frameworks"
         executable = contents / "MacOS" / "BoundaryTests"
         frameworks.mkdir(parents=True)
         executable.parent.mkdir()
-        shutil.copy2(library, frameworks / "libMeltypeNative.dylib")
+        shutil.copy2(library, frameworks / "libNextypeNative.dylib")
         (contents / "Info.plist").write_bytes(plistlib.dumps({"CFBundleExecutable": executable.name,
                                                             "CFBundlePackageType": "APPL"}))
         subprocess.run(["xcrun", "swiftc", "-swift-version", "5",
                         str(repo / "mac/Tests/test-mac-boundaries.swift"),
-                        *[str(repo / "mac/Sources/MeltypeIME" / name)
+                        *[str(repo / "mac/Sources/NextypeIME" / name)
                           for name in ("NativeCore.swift", "InputController.swift", "KeyMapping.swift",
                                        "MacUserDictionary.swift", "ModeShortcuts.swift", "ModeIndicator.swift",
                                        "ModeServices.swift", "InputSourceRegistration.swift",
@@ -44,7 +44,7 @@ def main():
         data.mkdir()
         (data / "config.json").write_text(json.dumps({"SpaceAroundEnglish": True, "SigilWordsDirect": False}), encoding="utf-8")
         env = os.environ.copy()
-        env["MELTYPE_DATA_DIR"] = str(data)
+        env["NEXTYPE_DATA_DIR"] = str(data)
         subprocess.run([str(executable)], env=env, check=True)
 
 

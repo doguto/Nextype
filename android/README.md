@@ -1,6 +1,6 @@
-# Meltype for Android — 日英自動判別対応の試作版
+# Nextype for Android — 日英自動判別対応の試作版
 
-Android用の仮想キーボード（IME）。日本語QWERTYでは **日英自動判別が実装済み**。既存のC# `Meltype.Core` を **NativeAOT + JNI** で共有し、Kotlinで判別ロジックを再実装していません。現在提供する配列は QWERTY です。12キーのかな／英字フリック入力は選択できず、体験設計とCore統合を [Issue #1885](https://github.com/meltype/Meltype/issues/1885) で検討します。
+Android用の仮想キーボード（IME）。日本語QWERTYでは **日英自動判別が実装済み**。既存のC# `Nextype.Core` を **NativeAOT + JNI** で共有し、Kotlinで判別ロジックを再実装していません。現在提供する配列は QWERTY です。12キーのかな／英字フリック入力は選択できず、体験設計とCore統合を [Issue #1885](https://github.com/meltype/Meltype/issues/1885) で検討します。
 
 Android版は、[ninjin0802さんのAndroid試作PR #621](https://github.com/meltype/Meltype/pull/621) を土台に、[統合PR #1149](https://github.com/meltype/Meltype/pull/1149) で本家に取り込みました。元のAndroid実装への貢献・クレジットを維持しています。開発中のプレビュー版です。
 
@@ -22,7 +22,7 @@ Android版は、[ninjin0802さんのAndroid試作PR #621](https://github.com/mel
 
 | 対象 | 状態 |
 | --- | --- |
-| 日本語QWERTYでの日英自動判別 | **実装済み**。C# `Meltype.Core` を使用 |
+| 日本語QWERTYでの日英自動判別 | **実装済み**。C# `Nextype.Core` を使用 |
 | かな／英字12キーフリック | **未提供**。選択UIを撤去し、[Issue #1885](https://github.com/meltype/Meltype/issues/1885) で体験設計・Core統合を検討 |
 | 読みから英単語を直接推薦する独立機能（`ぐーぐる` → `Google` 等） | 未対応。QWERTYの日英自動判別とは別機能 |
 | 音声入力、カスタムテーマ | 未対応 |
@@ -46,7 +46,7 @@ Android版は、[ninjin0802さんのAndroid試作PR #621](https://github.com/mel
 ```sh
 cd android
 bash tools/build-mozc.sh
-ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358" bash tools/build-meltype-native.sh
+ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358" bash tools/build-nextype-native.sh
 ./gradlew :app:testDebugUnitTest :app:assembleDebug
 ```
 
@@ -60,15 +60,15 @@ MozcのJNI／辞書成果物やC# NativeAOTの生成物、配布署名鍵はソ�
 | --- | --- |
 | `android/app/` | Android IME・画面・設定・候補バー・C JNIブリッジ |
 | `android/mozc/` | ローカルMozcのJNIと辞書 |
-| `src/Meltype.Core/` | Windows等と共有するC#日英判別・未確定文字の処理 |
-| `android/tools/build-meltype-native.sh` | C# NativeAOTのAndroid向けビルド |
+| `src/Nextype.Core/` | Windows等と共有するC#日英判別・未確定文字の処理 |
+| `android/tools/build-nextype-native.sh` | C# NativeAOTのAndroid向けビルド |
 
 本家の既存ライセンス（GPL-3.0-or-later）と同梱物の著作権表示を維持します。統合時の実装・テスト・文書の作成には ChatGPT による AI 支援を使用しています。
 
 ## APK配布と署名
 
-- 配布用Application ID: `app.meltype.keyboard`（ユーザー名・元実装者名は含めない）
-- APK名: `Meltype.apk`
+- 配布用Application ID: `app.nextype.keyboard`（ユーザー名・元実装者名は含めない）
+- APK名: `Nextype.apk`
 - 公開先: [GitHub Releases の Android プレビュー](https://github.com/meltype/Meltype/releases)。[Android preview release](https://github.com/meltype/Meltype/actions/workflows/android-release.yml) を `main` で手動実行して公開する。
 - 更新時の互換性: **同じApplication ID、同じ秘密署名鍵、増加するversionCode** を維持する。毎回変わるCIデバッグ鍵は配布には使わない。
 - 設定・操作方法: [署名と配布手順](docs/SIGNING-DISTRIBUTION.md)。署名鍵はGitHub Secretsに登録し、Git履歴へは置かない。

@@ -9,7 +9,7 @@ import { at } from "./common.js";
 
 const VOWELS = ["a", "i", "u", "e", "o"];
 
-// 綴りは Meltype 本体 (src/Meltype.Core/Detection/RomajiDetector.cs の Table と CompositionTable) と同じにする。
+// 綴りは Meltype 本体 (src/Nextype.Core/Detection/RomajiDetector.cs の Table と CompositionTable) と同じにする。
 // 本体で打てる綴りがここで打てないと、Meltype の利用者がふだんどおり打っても間違いになるため。
 // biome-ignore format: 対応表は 1 行に複数の項目を並べる
 const BASE = {

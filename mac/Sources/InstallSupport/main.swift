@@ -59,7 +59,7 @@ do {
     }
 } catch let error as InputSelectionFailure {
     // 登録・起動済みで選択だけ失敗した場合は、呼び出し元で新版を維持できるよう区別する。
-    // --restore では戻す先が Meltype とは限らないので、選び直す入力ソースの案内は呼び出し元が出す。
+    // --restore では戻す先が Nextype とは限らないので、選び直す入力ソースの案内は呼び出し元が出す。
     fputs("入力ソースを切り替えられませんでした: \(error.localizedDescription)\n", stderr)
     exit(2)
 } catch {
@@ -68,7 +68,7 @@ do {
 }
 
 guard CommandLine.arguments.count == 3 else {
-    fputs("Usage: MeltypeInstallSupport directory directory | --lock file executable [arguments...] | --stop app reference state [manual-job-label] | --restore app state | --start app | --select app | --enabled app | --validate-bundle app\n", stderr)
+    fputs("Usage: NextypeInstallSupport directory directory | --lock file executable [arguments...] | --stop app reference state [manual-job-label] | --restore app state | --start app | --select app | --enabled app | --validate-bundle app\n", stderr)
     exit(1)
 }
 let paths = Array(CommandLine.arguments.dropFirst())

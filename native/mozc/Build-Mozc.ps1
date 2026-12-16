@@ -4,7 +4,7 @@
 # Mozc の変換サーバー (mozc_server.exe) に mozc.patch を当ててビルドし、native\mozc\bin に置く。
 # Meltype の語の辞書の語と Mozc-UT の辞書 (UT_DICTIONARIES に固定したもの) を足した Mozc のデータ (mozc.data) もビルドして置く。
 # Core は mozc_server を起動したら mozc.data を読ませる。取ってきた Mozc-UT の辞書は、MozcSource の ut-dictionaries\ に置いて使い回す。
-# Build-Package.ps1 / Install-Meltype.ps1 は、bin に mozc_server.exe があれば Meltype に同梱する (無ければ漢字に変換できない)。
+# Build-Package.ps1 / Install-Nextype.ps1 は、bin に mozc_server.exe があれば Meltype に同梱する (無ければ漢字に変換できない)。
 # GitHub Actions (.github/workflows/windows.yml の mozc) でも同じスクリプトでビルドする。
 #
 # 必要なもの (Mozc の docs/build_mozc_in_windows.md と同じ):
@@ -132,7 +132,7 @@ foreach ($name in @('dictionary_ut.txt', 'dictionary_meltype.txt')) {
     [IO.File]::WriteAllText((Join-Path $src "data\dictionary_oss\$name"), '')
 }
 
-# Core (src\Meltype.Core) が使う Mozc の命令と品詞の表の写し (native\mozc\src) が、この版の Mozc と同じか確かめる。
+# Core (src\Nextype.Core) が使う Mozc の命令と品詞の表の写し (native\mozc\src) が、この版の Mozc と同じか確かめる。
 # 違えば Core が Mozc と違う形でやり取りするので止める (build-mozc.sh と同じ)。
 $copies = Join-Path $here 'src'
 foreach ($copy in Get-ChildItem -LiteralPath $copies -File -Recurse) {
