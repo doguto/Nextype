@@ -182,4 +182,14 @@ internal abstract record LearningEffect
     {
         public override void Apply(CompositionLearning learning) => learning.RememberPrediction(Reading, Text);
     }
+
+    /// <summary>確定した、前の文章からの予測。打ったのは読みの先頭 (Typed) だけなので、全体の読みを変換エンジンに聞いて覚える。</summary>
+    public sealed record SentencePrediction(string Typed, string Text, Func<string, string?> ReadingOf) : LearningEffect
+    {
+        // 変換エンジンの応答を待つので、裏のスレッドで行う。違う読みで覚えると、打っていない語が候補に出るので、打った読みと合うときだけ覚える
+        public override void Apply(CompositionLearning learning) => ThreadPool.QueueUserWorkItem(_ =>
+        {
+            if (ReadingOf(Text) is { } reading && reading.StartsWith(Typed, StringComparison.Ordinal)) learning.RememberPhrase(reading, Text);
+        });
+    }
 }

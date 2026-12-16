@@ -321,6 +321,22 @@ public sealed class Settings
      Description("例: ぎっとは → GitHub")]
     public bool EnglishNamePredictions { get; set; }
 
+    [Category("変換"), DisplayName("文章の予測"),
+     Description("前の文章から続きを予測します。「予測変換の候補」が ON のときだけ。")]
+    public bool SentencePrediction { get; set; } = true;
+
+    [Category("変換"), DisplayName("文章の予測: 候補の数"),
+     Description("1〜5")]
+    public int SentencePredictionCount { get; set; } = 1;
+
+    [Category("変換"), DisplayName("文章の予測: 確信度の下限 (%)"),
+     Description("上げると、外れが減り、出る回数も減ります。")]
+    public int SentencePredictionConfidence { get; set; } = 40;
+
+    [Category("変換"), DisplayName("文章の予測: エンジンの場所"),
+     Description("nextoken の実行ファイル。空なら同梱のもの。")]
+    public string SentencePredictorPath { get; set; } = "";
+
     [Category("変換"), DisplayName("Zenzai を使う"),
      Description("文脈を見て変換するニューラル変換モデルです。")]
     public bool UseZenzai { get; set; } = true;
@@ -630,7 +646,7 @@ public sealed class Settings
     /// </summary>
     private static readonly ImmutableArray<string> LocalKeys =
     [
-        nameof(ZenzaiServerPath), nameof(ZenzaiModelPath),
+        nameof(ZenzaiServerPath), nameof(ZenzaiModelPath), nameof(SentencePredictorPath),
         nameof(FileLog), nameof(LogTypedText), nameof(AllowInjectedInput),
     ];
 

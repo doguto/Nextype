@@ -32,7 +32,7 @@ internal static class CompositionPredictions
         var raw = read.Raw;
         if (env.Services.Predictor is not { } predictor) return [];
         IEnumerable<string> PredictEnglish() => Predictor.PredictEnglish(raw).Select(w => RewriteRules.Word(w, env.Rewriting).Text);
-        var predictions = new List<Prediction>();
+        var predictions = SentencePredictions(input, env, read);
         void Add(IEnumerable<string> words, string before, string reading)
         {
             foreach (var word in words)
@@ -67,6 +67,29 @@ internal static class CompositionPredictions
         if (raw.Length >= 4 && raw.All(char.IsAsciiLetter)) Add(PredictEnglish(), "", raw);
         return predictions;
     }
+
+    /// <summary>
+    /// 前の文章と打ちかけから予測した続き。最後の文節から後ろを置き換える (前の文節は見えているとおりに残す)。
+    /// 答えは後から届く (届いたら <see cref="CompositionRefresh"/> が候補を作り直す)。
+    /// </summary>
+    private static List<Prediction> SentencePredictions(CompositionInput input, CompositionEnv env, TypedText read)
+    {
+        // 後から届く答えを受け取れないフロントでは、頼んでも出せない。カーソルの後ろに打ちかけがあるときは、続きを予測する場面ではない
+        if (!env.Settings.SentencePrediction || env.Services.SentencePredictor is not { } predictor || !env.LateResults || input.Text.HasTail || read.IsAlphanumeric()) return [];
+        var kana = read.AllKana(final: false);
+        var context = env.Context().PrecedingText ?? "";
+        // ローマ字の途中 (きょうh) は読みが決まらない。前の予測どおりに打っていれば、その続きを見せたままにする
+        var settled = kana.TrimEnd(RomajiLetters);
+        if (settled.Length < kana.Length)
+            return [.. predictor.Continue(new(context, "", settled, settled)).Select(p => new Prediction(p.Text, "", settled, FromSentence: true))];
+        var (before, reading, _) = PredictionStarts(input, env, kana)[^1];
+        if (reading.Length == 0 || !reading.All(KanaChars.IsHiraganaOrLongMark)) return [];
+        var count = Math.Clamp(env.Settings.SentencePredictionCount, 1, Predictor.MaxPredictions);
+        return [.. predictor.Predict(new(context, before, reading, kana), count, Math.Clamp(env.Settings.SentencePredictionConfidence, 1, 100) / 100f)
+            .Select(p => new Prediction(p.Text, before, reading, FromSentence: true))];
+    }
+
+    private static readonly char[] RomajiLetters = [.. "abcdefghijklmnopqrstuvwxyz"];
 
     /// <summary>
     /// 予測変換で続きを探す読み: 読み全体と、見えている文節の並び (<see cref="LiveConversion.AutoClauses"/>) の最後の文節。

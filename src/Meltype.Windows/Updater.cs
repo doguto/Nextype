@@ -16,6 +16,12 @@ internal sealed class Updater : IDisposable
     /// <summary>最初の確認は起動の 2 分後、その後は 6 時間ごと。</summary>
     private static readonly TimeSpan FirstCheck = TimeSpan.FromMinutes(2), Interval = TimeSpan.FromHours(6);
 
+    /// <summary>
+    /// 自動で更新するか。更新は本家のリリースを入れるので、フォークで ON にすると、フォークで足した機能が消える。
+    /// 設定ファイルは本家と同じ場所で、自動更新が ON のまま残っていることがあるので、設定の既定値ではなくここで止める。
+    /// </summary>
+    internal static bool Automatic => false;
+
     private static string Directory => Path.Combine(Config.AppPaths.DataDirectory, "update");
     private static string ReadyFile => Path.Combine(Directory, "ready.txt");
     private static string ApplyingFile => Path.Combine(Directory, "applying.txt");

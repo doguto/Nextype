@@ -263,7 +263,9 @@ internal static class CompositionCommit
     internal static void CommitPrediction(CompositionState state, CompositionInput input, CompositionEnv env, Prediction prediction)
     {
         if (!prediction.Text.All(c => c < 0x80) && CompositionLifecycle.Learning(input, env))
-            env.Output.Learned.Add(new LearningEffect.Prediction(PredictionReading(env, prediction.Text, prediction.Reading), prediction.Text));
+            env.Output.Learned.Add(prediction.FromSentence
+                ? new LearningEffect.SentencePrediction(prediction.Reading, prediction.Text, env.ReadingOf)
+                : new LearningEffect.Prediction(PredictionReading(env, prediction.Text, prediction.Reading), prediction.Text));
         // 最後の文節の続きの候補なら、前の文節 (見えているとおり) とつなげて確定する
         var text = CompositionPredictions.PredictionText(prediction);
         var english = text.Text.All(c => c < 0x80);

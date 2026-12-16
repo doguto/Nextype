@@ -70,7 +70,7 @@ internal static class Program
         }
 
         // ダウンロード済みの新しい版があれば、起動せずに更新する (インストーラーが新しい版を起動する)。
-        if (!AppPaths.IsPortable && Updater.ApplyStagedAtStartup(() => settings.AutoUpdate, settings.UpdatePrerelease)) return 0;
+        if (!AppPaths.IsPortable && Updater.ApplyStagedAtStartup(() => Updater.Automatic && settings.AutoUpdate, settings.UpdatePrerelease)) return 0;
 
         Microsoft.Win32.SystemEvents.SessionEnding += (_, _) => saves.FlushAll();
 

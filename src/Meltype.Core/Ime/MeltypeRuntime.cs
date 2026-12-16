@@ -143,18 +143,34 @@ public sealed class MeltypeRuntime : IDisposable
         var converter = CreateConverter(appDirectory, mozc);
         _converter = converter;
         converter.WarmUp();
+        _sentencePredictor = new SentencePredictor(SentencePredictorPath(Settings.Current.SentencePredictorPath, appDirectory), _time);
+        _converters.Add(_sentencePredictor);
+        if (Settings.Current is { PredictiveCandidates: true, SentencePrediction: true }) _sentencePredictor.WarmUp();
         return converter.MozcInstalled;
     }
 
+    /// <summary>予測エンジンの実行ファイル。設定が空なら、アプリのフォルダーの nextoken/ にあるもの。</summary>
+    private static string SentencePredictorPath(string configured, string appDirectory) =>
+        configured.Trim() is { Length: > 0 } path ? path : Path.Combine(appDirectory, "nextoken", OperatingSystem.IsWindows() ? "nextoken.exe" : "nextoken");
+
     private HybridConverter? _converter;
+    private SentencePredictor? _sentencePredictor;
 
     private HybridConverter Converter => _converter ?? throw new InvalidOperationException("変換エンジンを先に用意してください (StartConverter)");
 
     /// <summary>変換エンジンの答えが後から届いた (入力欄に refresh を送る)。ワーカーのスレッドで呼ぶ。<see cref="StartConverter"/> の後に登録する。</summary>
     public event Action? ConversionReady
     {
-        add => Converter.ResultReady += value;
-        remove => Converter.ResultReady -= value;
+        add
+        {
+            Converter.ResultReady += value;
+            if (_sentencePredictor is not null) _sentencePredictor.ResultReady += value;
+        }
+        remove
+        {
+            Converter.ResultReady -= value;
+            if (_sentencePredictor is not null) _sentencePredictor.ResultReady -= value;
+        }
     }
 
     /// <summary>
@@ -275,6 +291,7 @@ public sealed class MeltypeRuntime : IDisposable
         var services = _shared with
         {
             UserDictionary = UserDictionary,
+            SentencePredictor = _sentencePredictor,
             Predictor = new Predictor(Phrases, () => UserDictionary.Words.Select(w => (w.Reading, w.Word)), History),
         };
         return new SessionParts(Detector, new ConversionService(converter), services)

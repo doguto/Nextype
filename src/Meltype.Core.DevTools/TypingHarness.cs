@@ -297,7 +297,7 @@ internal static class TypingHarness
             Func<string, IReadOnlyList<string>>? moreCandidates = null, UserDictionary? userDictionary = null, LanguageMemory? languages = null,
             TranslationDictionary? translations = null, ChoiceCounts? translationHistory = null, ChoiceCounts? utilityFormats = null, Predictor? predictor = null,
             Func<DateTime>? now = null, Meltype.Config.TypedKeysStyle typedKeys = Meltype.Config.TypedKeysStyle.Off, bool tabConversion = false, bool englishNamePredictions = false,
-            CompositionDetector? detector = null, bool directAutoDetect = false)
+            CompositionDetector? detector = null, bool directAutoDetect = false, ISentencePredictor? sentencePredictor = null)
         {
             detector ??= CompositionDetector.CreateDefault();
             Settings = new Meltype.Config.Settings
@@ -325,6 +325,7 @@ internal static class TypingHarness
                 Lexicon = JapaneseLexicon.Load(detector.Romaji),
                 GitHubTitles = () => GitHubTitles,
                 Predictor = predictor,
+                SentencePredictor = sentencePredictor,
                 Now = now ?? (() => DateTime.Now),
             };
             MeltypeRuntime.Connect(detector, services);
@@ -336,6 +337,8 @@ internal static class TypingHarness
                 NowPlaying = () => Host.NowPlaying,
                 Time = _time,
                 Corrected = Corrections.Add,
+                // 文章の予測は、答えを後から受け取れるフロントだけで使う
+                LateResults = () => sentencePredictor is not null,
             }, () => Settings);
             if (direct) Direct = true;
         }

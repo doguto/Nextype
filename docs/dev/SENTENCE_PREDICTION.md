@@ -1,0 +1,41 @@
+# 文章の予測
+
+打っている途中に、前の文章から続きを予測して候補の先頭に出す。予測は別プロセスの予測エンジン (nextoken) が行い、Meltype は頼んで表示するだけ。
+
+```mermaid
+flowchart LR
+    core["Composition/CompositionPredictions"] -->|"前の文章・読み"| client["Conversion/Engines/SentencePredictor"]
+    client <-->|"標準入出力 / 1 行 JSON"| engine["nextoken"]
+    client -->|"ResultReady (後から届く)"| core
+```
+
+| 場所 | 役割 |
+|---|---|
+| `src/Meltype.Core/Conversion/SentencePrediction.cs` | 境目 (`ISentencePredictor`) |
+| `src/Meltype.Core/Conversion/Engines/SentencePredictor.cs` | エンジンの起動・やりとり・打ち進めたときの残りの計算 |
+| `src/Meltype.Core/Composition/CompositionPredictions.cs` | どこを置き換えるかを決めて頼む |
+
+## 決まり
+
+- キーを処理するスレッドでは待たない。答えは Mozc・Zenzai と同じく `ConversionReady` で後から届き、`CompositionRefresh` が候補を作り直す。
+- 置き換えるのは最後の文節から後ろだけ。前の文節は見えているとおりに残し、エンジンには前の文章として渡す。
+- 予測どおりに打っている間は、次の答えを待たずに残りを見せる。ローマ字の途中 (きょうh) では新しく頼まない。
+- エンジンに渡すのは、前の文章・読み・候補の数・確信度の下限だけ。受け取るのは、文字・読み・確信度だけ。Meltype の内部のデータは渡さない。
+- エンジンが無い・落ちた・版が合わないときは、予測が出ないだけで、入力はそのまま続く。1 分後から、間隔を延ばしながら起動し直す。
+
+## やりとり
+
+エンジンは起動してモデルを読み終えると `{"protocol":1}` を 1 行出す。その後は次の形。新しい依頼が届いたら、終わっていない前の依頼には答えない。
+
+```json
+{"id":1,"context":"お世話になっております。","reading":"よろ","count":1,"minConfidence":0.4}
+{"id":1,"predictions":[{"text":"よろしくお願い","reading":"よろしくおねがい","confidence":0.46}]}
+```
+
+## 使い方
+
+設定「文章の予測: エンジンの場所」(`SentencePredictorPath`) に nextoken の実行ファイルを書く。空なら、アプリのフォルダーの `nextoken\nextoken.exe` を使う。
+
+## 本家との違い
+
+本家の自動更新を入れると上書きされるので、自動更新は止めている (`Updater.Automatic`)。
