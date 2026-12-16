@@ -331,7 +331,7 @@ public sealed class Settings
 
     [Category("変換"), DisplayName("文章の予測: 確信度の下限 (%)"),
      Description("上げると、外れが減り、出る回数も減ります。")]
-    public int SentencePredictionConfidence { get; set; } = 40;
+    public int SentencePredictionConfidence { get; set; } = 30;
 
     [Category("変換"), DisplayName("文章の予測: エンジンの場所"),
      Description("nextoken の実行ファイル。空なら同梱のもの。")]
@@ -501,7 +501,7 @@ public sealed class Settings
     public CompositionOpacity CompositionOpacity { get; set; } = CompositionOpacity.Opaque;
 
     [Category("表示"), DisplayName("打ったキーを表示"), Platforms(Platform.Windows)]
-    public TypedKeysStyle TypedKeys { get; set; } = TypedKeysStyle.Keys;
+    public TypedKeysStyle TypedKeys { get; set; } = TypedKeysStyle.Off;
 
     [Category("表示"), DisplayName("スムーズカーソル"), Platforms(Platform.Windows),
      Description("Nextype IME のみ。")]

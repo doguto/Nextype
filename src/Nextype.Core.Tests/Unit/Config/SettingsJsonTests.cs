@@ -131,7 +131,7 @@ public static class SettingsJsonTests
         {
             ("{\"SettingsVersion\":12,\"ShowTypedKeys\":false}", TypedKeysStyle.Off),
             ("{\"SettingsVersion\":12,\"ShowTypedKeys\":true}", TypedKeysStyle.Keys),
-            ("{\"SettingsVersion\":12}", TypedKeysStyle.Keys),
+            ("{\"SettingsVersion\":12}", TypedKeysStyle.Off),
         })
         {
             File.WriteAllText(path, json);
