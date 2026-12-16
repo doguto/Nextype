@@ -10,7 +10,7 @@
 # 予測エンジンは、先に隣の Nextoken フォルダーで ./setup.sh を実行しておく。場所が違うときは NEXTOKEN に nextoken.exe の場所を入れる。
 #
 # 設定と学習データは .local/data に置き、インストールした Meltype のものには触らない。
-# IME の登録は PC に 1 つなので、インストールした Meltype があれば置き換わる。
+# IME の登録は PC に 1 つなので、インストールした Meltype があれば置き換わる (動いていれば終了する)。
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -46,9 +46,15 @@ case "${1:-}" in
     exit 0
     ;;
 esac
-# 後から起動した Meltype は、何も言わずに終わってしまう
+# 後から起動した Meltype は、何も言わずに終わってしまう。インストールした Meltype などが動いていれば、先に終了する
+running() { ps1 -Command '(Get-Process Meltype -ErrorAction SilentlyContinue).Path' | tr -d '\r'; }
+while IFS= read -r other; do
+  [ -n "$other" ] || continue
+  echo "動いている Meltype を終了します: $other"
+  "$(cygpath -u "$other")" --exit < /dev/null || true
+done <<< "$(running)"
 if [[ $(tasklist.exe //FI "IMAGENAME eq Meltype.exe" //NH) == *Meltype.exe* ]]; then
-  die "ほかの Meltype が動いています。タスクトレイから終了してから、もう一度実行してください"
+  die "Meltype を終了できませんでした。タスクトレイかタスクマネージャーから終了してください: $(running)"
 fi
 case "${1:-}" in
   start)
