@@ -68,7 +68,7 @@ internal static class EmojiGenerator
         }
 
         var builder = new StringBuilder();
-        builder.AppendLine("# Meltype 絵文字の辞書 (Unicode CLDR の日本語の名前・キーワードから自動生成)");
+        builder.AppendLine("# Nextype 絵文字の辞書 (Unicode CLDR の日本語の名前・キーワードから自動生成)");
         builder.AppendLine("# 形式: 語の辞書 (表記<Tab>CLASS SYMBOL<Tab>READING 読み …)。手で書いた emoji.txt の候補の後に並ぶ");
         builder.AppendLine("# 元データ: Unicode CLDR common/annotations/ja.xml, common/annotationsDerived/ja.xml");
         builder.AppendLine("# Copyright © 1991-2026 Unicode, Inc. Unicode License v3 (SPDX: Unicode-3.0)。全文は THIRD-PARTY-NOTICES.md。");

@@ -9,8 +9,7 @@
 #   ./dev.sh unregister   終了して、IME の登録を外す
 # 予測エンジンは、先に隣の Nextoken フォルダーで ./setup.sh を実行しておく。場所が違うときは NEXTOKEN に nextoken.exe の場所を入れる。
 #
-# 設定と学習データは .local/data に置き、インストールした Meltype のものには触らない。
-# IME の登録は PC に 1 つなので、インストールした Meltype があれば置き換わる (動いていれば終了する)。
+# 設定と学習データは %LOCALAPPDATA%\Nextype に置く。
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -24,38 +23,31 @@ case "$(uname -s)" in
 esac
 
 app=.local/app
-data=.local/data
-exe=$app/Meltype.exe
+data=$(cygpath -u "$LOCALAPPDATA")/Nextype
+exe=$app/Nextype.exe
 
 start() {
   # 端末を閉じても残るように、切り離して起動する
-  MELTYPE_DATA_DIR=$(cygpath -aw "$data") ps1 -Command "Start-Process -FilePath '$(cygpath -aw "$exe")'"
-  echo "起動しました。Win + Space で Meltype を選ぶと使えます (設定はタスクトレイのアイコンから)"
+  ps1 -Command "Start-Process -FilePath '$(cygpath -aw "$exe")'"
+  echo "起動しました。Win + Space で Nextype を選ぶと使えます (設定はタスクトレイのアイコンから)"
 }
 
-# 動いている間は exe を上書きできない。終了コードは AppSignal.ExitResult (1 = 動いていない、3 = ほかの場所の Meltype だけが動いている)
+# 動いている間は exe を上書きできない。終了コードは AppSignal.ExitResult (1 = 動いていない、2 = 終了しない、3 = ほかの場所の Nextype だけが動いている)
 if [ -f "$exe" ]; then
   code=0
   "$exe" --exit || code=$?
-  [ "$code" -ne 2 ] || die "Meltype が終了しません。タスクトレイから終了してください"
+  case "$code" in
+    2) die "Nextype が終了しません。タスクトレイから終了してください" ;;
+    3) die "ほかの場所でビルドした Nextype が動いています。タスクトレイから終了してください" ;;
+  esac
 fi
 case "${1:-}" in
   stop) exit 0 ;;
   unregister)
-    ps1 -File packaging/setup-ime.ps1 -Uninstall || die "登録を外せませんでした。記録: %TEMP%\\Meltype-setup-ime.log"
+    ps1 -File packaging/setup-ime.ps1 -Uninstall || die "登録を外せませんでした。記録: %TEMP%\\Nextype-setup-ime.log"
     exit 0
     ;;
 esac
-# 後から起動した Meltype は、何も言わずに終わってしまう。インストールした Meltype などが動いていれば、先に終了する
-running() { ps1 -Command '(Get-Process Meltype -ErrorAction SilentlyContinue).Path' | tr -d '\r'; }
-while IFS= read -r other; do
-  [ -n "$other" ] || continue
-  echo "動いている Meltype を終了します: $other"
-  "$(cygpath -u "$other")" --exit < /dev/null || true
-done <<< "$(running)"
-if [[ $(tasklist.exe //FI "IMAGENAME eq Meltype.exe" //NH) == *Meltype.exe* ]]; then
-  die "Meltype を終了できませんでした。タスクトレイかタスクマネージャーから終了してください: $(running)"
-fi
 case "${1:-}" in
   start)
     [ -f "$exe" ] || die "まだビルドしていません。./dev.sh を実行してください"
@@ -73,7 +65,7 @@ nextoken=${NEXTOKEN:-../Nextoken/publish/nextoken.exe}
 [ -f "$nextoken" ] || die "予測エンジンがありません: $nextoken (Nextoken で ./setup.sh を実行してください)"
 
 dotnet publish src/Meltype.Windows -c Release -o "$app"
-# 設定アプリは Meltype.exe の隣に置く。手元で使うだけなので、ビルドの遅い NativeAOT にしない
+# 設定アプリは Nextype.exe の隣に置く。手元で使うだけなので、ビルドの遅い NativeAOT にしない
 dotnet publish src/Meltype.Settings -c Release -r win-x64 --no-self-contained -p:PublishAot=false -o "$app"
 
 # 漢字変換 (mozc_server) は本家のリリースから取ってくる
@@ -108,5 +100,5 @@ JSON
 fi
 
 # 登録済みの DLL と同じなら何もしない。違えば管理者権限の確認が出る
-ps1 -File "$app/setup-ime.ps1" -Source "$(cygpath -aw "$app/tip")" || die "IME を登録できませんでした。記録: %TEMP%\\Meltype-setup-ime.log"
+ps1 -File "$app/setup-ime.ps1" -Source "$(cygpath -aw "$app/tip")" || die "IME を登録できませんでした。記録: %TEMP%\\Nextype-setup-ime.log"
 start

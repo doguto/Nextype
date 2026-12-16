@@ -105,7 +105,7 @@ internal static class SnippetsPage
         var export = SettingEditors.Button("書き出す…", async () =>
         {
             var store = Open();
-            if (await Pages.SaveFile(owner, "定型文を書き出す", "定型文", "*.json", $"Meltype-定型文-{DateTime.Now:yyyyMMdd}.json", Encoding.UTF8.GetBytes(store.Export())))
+            if (await Pages.SaveFile(owner, "定型文を書き出す", "定型文", "*.json", $"Nextype-定型文-{DateTime.Now:yyyyMMdd}.json", Encoding.UTF8.GetBytes(store.Export())))
                 Pages.Show(message, $"{store.Count} 件書き出しました。");
         });
 

@@ -1,7 +1,7 @@
 ﻿# SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Meltype Contributors
 #
-# Meltype IME (TSF の DLL) をビルドする。Visual Studio Build Tools (C++) と rustup が要る (Rust の版は impl\rust-toolchain.toml で固定し、rustup が入れる)。
+# Nextype IME (TSF の DLL) をビルドする。Visual Studio Build Tools (C++) と rustup が要る (Rust の版は impl\rust-toolchain.toml で固定し、rustup が入れる)。
 #   powershell -ExecutionPolicy Bypass -File native\tip\build.ps1 [-Configuration Release|Debug]
 #   PowerShell の中から: .\native\tip\build.ps1 -Architectures x64,x86 (-File 経由では、カンマ区切りが配列にならない)
 # -Architectures を省くと、配布用に 3 つともビルドし、1 つでも失敗したら止める
@@ -19,8 +19,8 @@ $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 $crate = Join-Path $here 'impl'
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
-if (-not (Test-Path -LiteralPath $vswhere)) { throw 'Visual Studio (Build Tools) の C++ ビルドツールが見つかりません。Meltype IME をビルドするには、Visual Studio Build Tools の「C++ によるデスクトップ開発」(arm64 もビルドするなら「MSVC ARM64 ビルド ツール」も) を入れてください。' }
-if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) { throw 'cargo が見つかりません。Meltype IME をビルドするには、rustup (https://rustup.rs) を入れてください。' }
+if (-not (Test-Path -LiteralPath $vswhere)) { throw 'Visual Studio (Build Tools) の C++ ビルドツールが見つかりません。Nextype IME をビルドするには、Visual Studio Build Tools の「C++ によるデスクトップ開発」(arm64 もビルドするなら「MSVC ARM64 ビルド ツール」も) を入れてください。' }
+if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) { throw 'cargo が見つかりません。Nextype IME をビルドするには、rustup (https://rustup.rs) を入れてください。' }
 # ARM64 のビルドツールは、arm64 をビルドするときだけ求める (x64 の PC でソースから入れるときは要らない)
 $components = @('Microsoft.VisualStudio.Component.VC.Tools.x86.x64') + @(if ($Architectures -contains 'arm64') { 'Microsoft.VisualStudio.Component.VC.Tools.ARM64' })
 $vs = & $vswhere -latest -products * -requires $components -property installationPath
@@ -97,7 +97,7 @@ foreach ($arch in $Architectures) {
     cmd /c $cmd
     if ($LASTEXITCODE -ne 0) { throw "$arch のビルドに失敗しました。" }
     # 署名する前の中身のハッシュ。インストールのとき、登録済みの DLL と同じかを比べるのに使う (署名には毎回違う時刻が入るため)。
-    # impl のハッシュは、インストール先での impl のフォルダー名にもなり、Meltype.exe が要求の impl と照合する
+    # impl のハッシュは、インストール先での impl のフォルダー名にもなり、Nextype.exe が要求の impl と照合する
     foreach ($name in 'MeltypeTip', 'MeltypeTipImpl') {
         $dll = Join-Path $out "$name.dll"
         [IO.File]::WriteAllText("$dll.sha256", (Get-Sha256 $dll))

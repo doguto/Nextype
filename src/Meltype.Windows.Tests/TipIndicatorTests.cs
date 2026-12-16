@@ -101,7 +101,7 @@ public static class TipIndicatorTests
         Assert.True(!Shown("KeyPressed", fields: ",\"key\":{\"vk\":65,\"ch\":97}") && !Shown("StateRequested"), "切り替えでない出来事では出さない");
         Assert.True(!Shown("ModeToggleRequested", thread: 0), "入力スレッドが分からなければ出さない");
         settings.Mode = InputMode.Keyboard;
-        Assert.True(!Shown("ModeToggleRequested"), "動作モードが Meltype キーボードなら、Meltype IME の切り替えでは出さない");
+        Assert.True(!Shown("ModeToggleRequested"), "動作モードが Nextype キーボードなら、Nextype IME の切り替えでは出さない");
     }
 
     [StaFact]

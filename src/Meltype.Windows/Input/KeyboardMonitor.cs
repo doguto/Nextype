@@ -50,7 +50,7 @@ internal sealed class KeyboardMonitor : IDisposable
         _keyboardProc = KeyboardCallback;
         _mouseProc = MouseCallback;
         _winEventProc = WinEventCallback;
-        _thread = new Thread(Run) { IsBackground = true, Name = "Meltype keyboard hook", Priority = ThreadPriority.Highest };
+        _thread = new Thread(Run) { IsBackground = true, Name = "Nextype keyboard hook", Priority = ThreadPriority.Highest };
     }
 
     public void Start()

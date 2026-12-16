@@ -54,22 +54,22 @@ internal sealed class TrayApplicationContext : ApplicationContext
             // 通知は見逃すことがあるので、そのアプリで打っている間 (同じ接続から別ビルドの要求が届くたび、3 秒おき) は、打っている所にも出す。
             // 古い DLL が残っているかは届いた要求で分かるので、アプリを再起動して直れば、覚えておく状態なしに出なくなる。
             // エクスプローラーのように単体では再起動しにくいアプリもあるので、アプリではなく PC の再起動を求める (#1919)
-            _composition.ShowNotice($"PC を再起動してください (「{process}」に前の版の Meltype IME が残っていて、入力できません)", 3000);
+            _composition.ShowNotice($"PC を再起動してください (「{process}」に前の版の Nextype IME が残っていて、入力できません)", 3000);
             // ログはアプリごとに 1 回
             if (!_outdatedApps.Add(process)) return;
-            Diagnostics.Log.Warn($"Meltype IME: {process} に、更新前の Meltype IME が残っています。{process} を再起動するまで、Meltype IME で入力できません。");
+            Diagnostics.Log.Warn($"Nextype IME: {process} に、更新前の Nextype IME が残っています。{process} を再起動するまで、Nextype IME で入力できません。");
             // 更新前から開いているアプリはすべて同じなので、アプリごとではなく、PC の再起動を 1 回だけ求める
             // (設定「通知を表示」にかかわらず。入力を止めないように、ダイアログではなく通知にする)
             if (_outdatedApps.Count == 1)
-                ShowBalloonTip(10000, "Meltype IME", $"更新前から開いているアプリ (「{process}」など) は、PC を再起動するまで Meltype IME で入力できません。PC を再起動してください。");
+                ShowBalloonTip(10000, "Nextype IME", $"更新前から開いているアプリ (「{process}」など) は、PC を再起動するまで Nextype IME で入力できません。PC を再起動してください。");
         };
         // DLL の不具合。panic しても入力は続くので、ログだけだと気付かれない。通知はアプリごとに 1 回、ログは同じ内容ごとに 1 回
         // (設定「通知を表示」にかかわらず。入力を止めないように、ダイアログではなく通知にする)
         _tipServer.ClientPanicked += (process, message) =>
         {
-            if (_panics.Add(message)) Diagnostics.Log.Error($"Meltype IME: {process} で内部エラーが起きました: {message}");
+            if (_panics.Add(message)) Diagnostics.Log.Error($"Nextype IME: {process} で内部エラーが起きました: {message}");
             if (_panickedApps.Add(process))
-                ShowBalloonTip(10000, "Meltype IME の内部エラー", $"「{process}」で Meltype IME の内部エラーが起きました。ログ (「Meltype」の「打鍵数・ログ」) を添えて報告してください。");
+                ShowBalloonTip(10000, "Nextype IME の内部エラー", $"「{process}」で Nextype IME の内部エラーが起きました。ログ (「Nextype」の「打鍵数・ログ」) を添えて報告してください。");
         };
         _tipServer.SettingsRequested += SettingsApp.Show;
         _tipServer.Start();
@@ -94,7 +94,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
         UpdateStatus();
         // 前回の更新に失敗していたら知らせる (設定「通知を表示」にかかわらず。入力を止めないように、ダイアログではなく通知にする)
         if (Updater.FailedVersion is { } failed)
-            _invoker.BeginInvoke(() => _tray.ShowBalloonTip(10000, "Meltype - 更新失敗", UpdateFailedMessage(failed, _engine.Settings.AutoUpdate), ToolTipIcon.Warning));
+            _invoker.BeginInvoke(() => _tray.ShowBalloonTip(10000, "Nextype - 更新失敗", UpdateFailedMessage(failed, _engine.Settings.AutoUpdate), ToolTipIcon.Warning));
         // 初めて起動したら使い方を見せる (見せたことは state.json に残す)
         var firstRun = !_state.WelcomeShown;
         if (firstRun)
@@ -114,8 +114,8 @@ internal sealed class TrayApplicationContext : ApplicationContext
             _state.TsfOffered = true;
             _state.Save();
             if (!firstRun && CanRegisterTsf && !_state.TsfIntroduced && Tip.TipServer.IsKnownUnregistered) _invoker.BeginInvoke(() => EnableTsf(
-                "Meltype IME を入れますか？\n\n" +
-                "Meltype IME は Windows の IME として、打った文字を入力欄に直接入れます。変換ボックスが出ないアプリでも入力できます。「いいえ」なら、今の動作モードのまま使えます。"));
+                "Nextype IME を入れますか？\n\n" +
+                "Nextype IME は Windows の IME として、打った文字を入力欄に直接入れます。変換ボックスが出ないアプリでも入力できます。「いいえ」なら、今の動作モードのまま使えます。"));
         }
         // 動作モードが Meltype IME なのに、登録済みの impl がこの Meltype.exe と別ビルドで、Meltype キーボードで動いている
         // (登録した人が別の版の Meltype に更新した・同じ PC のほかのユーザーが別の版を入れた)。聞いたことは覚えず、起動のたびに聞く
@@ -138,7 +138,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
         _engine.EditSettings(settings => settings.Mode = InputMode.Tsf);
         // ほかのモードからなら MeltypeEngine.OnSettingsChanged が切り替える。もう Meltype IME のモードだったときも、入力方式を Meltype IME にする
         if (wasTsf) Tip.TipServer.ActivateForSession();
-        Diagnostics.Log.Info("Meltype IME が入っているので、動作モードを Meltype IME にしました。");
+        Diagnostics.Log.Info("Nextype IME が入っているので、動作モードを Nextype IME にしました。");
     }
 
     /// <summary>Meltype IME をインストール先の setup-ime.ps1 で登録できるか (ポータブル版・tip フォルダーの無い Meltype.exe では登録できない)。</summary>
@@ -159,8 +159,8 @@ internal sealed class TrayApplicationContext : ApplicationContext
     /// <summary>登録済みの Meltype IME を、この Meltype.exe に同梱のものに更新するかを聞き、更新できたら Meltype IME で動かし直す。</summary>
     private async void OfferTsfUpdate()
     {
-        if (!await OfferRegisterTsf("Meltype IME を更新しますか？\n\n" +
-            "Windows に登録されている Meltype IME が、ほかの版の Meltype のものです。更新するまでは、Meltype キーボード (変換ボックスで入力) で動きます。")) return;
+        if (!await OfferRegisterTsf("Nextype IME を更新しますか？\n\n" +
+            "Windows に登録されている Nextype IME が、ほかの版の Nextype のものです。更新するまでは、Nextype キーボード (変換ボックスで入力) で動きます。")) return;
         // 動かす動作モード (MeltypeEngine.Running) を決め直す
         _engine.EditSettings(_ => { });
         UpdateStatus();
@@ -172,13 +172,13 @@ internal sealed class TrayApplicationContext : ApplicationContext
         // 起動したときにも出すので、ほかのウィンドウの後ろに隠れないように最前面にする
         using var owner = new Form { TopMost = true };
         var answer = MessageBox.Show(owner, question + "\n\n次に「Windows PowerShell」の管理者権限の確認が出ます。",
-            "Meltype IME", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            "Nextype IME", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
         if (answer != DialogResult.Yes) return false;
         await RegisterTsf();
         // 登録できても、キーボードの一覧に足せなければ Win + Space で選べない
         if (Tip.TipServer.IsUsable) return true;
-        MessageBox.Show(owner, $"Meltype IME を使えるようにできませんでした。今の動作モードのまま使えます。\n\n記録: {Path.Combine(Path.GetTempPath(), "Meltype-setup-ime.log")}",
-            "Meltype IME", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        MessageBox.Show(owner, $"Nextype IME を使えるようにできませんでした。今の動作モードのまま使えます。\n\n記録: {Path.Combine(Path.GetTempPath(), "Nextype-setup-ime.log")}",
+            "Nextype IME", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         return false;
     }
 
@@ -198,7 +198,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
         }
         catch (Exception ex)
         {
-            Diagnostics.Log.Warn($"Meltype IME を登録できませんでした: {ex.Message}");
+            Diagnostics.Log.Warn($"Nextype IME を登録できませんでした: {ex.Message}");
         }
     }
 
@@ -222,22 +222,22 @@ internal sealed class TrayApplicationContext : ApplicationContext
             if (!_engine.Settings.ShowNotifications) return;
             _tray.BalloonTipClicked -= OnUpdateBalloonClicked;
             _tray.BalloonTipClicked += OnUpdateBalloonClicked;
-            _tray.ShowBalloonTip(5000, "Meltype の更新", UpdateReadyMessage(version, _engine.Settings.AutoUpdate), ToolTipIcon.Info);
+            _tray.ShowBalloonTip(5000, "Nextype の更新", UpdateReadyMessage(version, _engine.Settings.AutoUpdate), ToolTipIcon.Info);
         });
     }
 
     /// <summary>自動更新が OFF なら、次のサインインでは更新しない (Updater.ApplyStagedAtStartup)。設定アプリから更新できると案内する。</summary>
     internal static string UpdateReadyMessage(string version, bool autoUpdate) => autoUpdate
-        ? $"Meltype {version} を準備しました。次に Windows にサインインしたときに更新します。ここをクリックすると今すぐ更新します。"
-        : $"Meltype {version} を準備しました。設定の「更新」→「今すぐ更新を確認」で更新できます。ここをクリックすると今すぐ更新します。";
+        ? $"Nextype {version} を準備しました。次に Windows にサインインしたときに更新します。ここをクリックすると今すぐ更新します。"
+        : $"Nextype {version} を準備しました。設定の「更新」→「今すぐ更新を確認」で更新できます。ここをクリックすると今すぐ更新します。";
 
     /// <summary>
     /// 自動更新が ON なら、Updater がダウンロードし直し、次のサインインでもう一度更新する。
     /// Meltype IME を更新できなかったとき (UAC を断った) も、インストーラーが本体を入れ替えずに止めるので、この通知になる。
     /// </summary>
     internal static string UpdateFailedMessage(string version, bool autoUpdate) => autoUpdate
-        ? $"Meltype {version} に更新できませんでした。今の版のまま動いています。次に Windows にサインインしたときに、もう一度更新します。記録: {Updater.InstallLog}"
-        : $"Meltype {version} に更新できませんでした。今の版のまま動いています。設定の「更新」→「今すぐ更新を確認」から、もう一度更新できます。記録: {Updater.InstallLog}";
+        ? $"Nextype {version} に更新できませんでした。今の版のまま動いています。次に Windows にサインインしたときに、もう一度更新します。記録: {Updater.InstallLog}"
+        : $"Nextype {version} に更新できませんでした。今の版のまま動いています。設定の「更新」→「今すぐ更新を確認」から、もう一度更新できます。記録: {Updater.InstallLog}";
 
     /// <summary>
     /// 更新したあとの初めての起動で、その版のリリースノートを出すか決めて、見せた版を state.json に残す (issue #1207)。
@@ -285,7 +285,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
     {
         var names = excluded.Take(3).Select(e => e.Shortcut is { } shortcut ? shortcut.Describe() : "不正な登録 (null)");
         var remaining = excluded.Count > 3 ? $"、ほか {excluded.Count - 3} 件" : "";
-        return $"{string.Join("、", names)}{remaining}\n詳細は「Meltype」の「打鍵数・ログ」→「ログ / 判定理由」で確認できます。";
+        return $"{string.Join("、", names)}{remaining}\n詳細は「Nextype」の「打鍵数・ログ」→「ログ / 判定理由」で確認できます。";
     }
 
     /// <summary>
@@ -297,7 +297,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
     private void ApplyUpdate()
     {
         // インストーラーが Meltype を終了させてから入れ替え、新しい版を起動する。
-        if (!Updater.Apply(Prerelease)) MessageBox.Show("更新を始められませんでした。ログを確認してください。", "Meltype", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        if (!Updater.Apply(Prerelease)) MessageBox.Show("更新を始められませんでした。ログを確認してください。", "Nextype", MessageBoxButtons.OK, MessageBoxIcon.Warning);
     }
 
     private async void CheckForUpdate()
@@ -324,10 +324,10 @@ internal sealed class TrayApplicationContext : ApplicationContext
         }
         if (Updater.Staged(Prerelease) is { } staged)
         {
-            if (MessageBox.Show($"Meltype {staged.Version} に更新できます。今すぐ更新しますか？ (Meltype が再起動します)", "Meltype の更新", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes) ApplyUpdate();
+            if (MessageBox.Show($"Nextype {staged.Version} に更新できます。今すぐ更新しますか？ (Nextype が再起動します)", "Nextype の更新", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes) ApplyUpdate();
             return;
         }
-        MessageBox.Show(result, "Meltype の更新", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        MessageBox.Show(result, "Nextype の更新", MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 
     private void OnToggleRequested()
@@ -346,8 +346,8 @@ internal sealed class TrayApplicationContext : ApplicationContext
         if (!CanRegisterTsf) return;
         try
         {
-            _invoker.BeginInvoke(() => EnableTsf("Meltype IME を Windows に登録しますか？\n\n" +
-                "Meltype IME は Windows の IME として、打った文字を入力欄に直接入れます。登録するまでは Meltype キーボード (変換ボックスで入力) で動きます。"));
+            _invoker.BeginInvoke(() => EnableTsf("Nextype IME を Windows に登録しますか？\n\n" +
+                "Nextype IME は Windows の IME として、打った文字を入力欄に直接入れます。登録するまでは Nextype キーボード (変換ボックスで入力) で動きます。"));
         }
         catch (InvalidOperationException)
         {
@@ -396,7 +396,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
     {
         _engine.Enabled = !_engine.Enabled;
         // 設定で通知を OFF にしていれば出さない (Windows の通知は音も鳴る)。
-        if (_engine.Settings.ShowNotifications) ShowBalloonTip(1500, "Meltype", _engine.Enabled ? "Meltype を有効にしました" : "Meltype を一時停止しました");
+        if (_engine.Settings.ShowNotifications) ShowBalloonTip(1500, "Nextype", _engine.Enabled ? "Nextype を有効にしました" : "Nextype を一時停止しました");
     }
 
     /// <summary>
@@ -447,12 +447,12 @@ internal sealed class TrayApplicationContext : ApplicationContext
         var tsf = settings.Mode == InputMode.Tsf;
 
         var status = !enabled ? "一時停止中"
-            : tsf ? Tip.TipServer.IsRegistered ? "Meltype IME (Win + Space で Meltype を選んで入力)" : "Meltype IME が登録されていません (「Meltype」の動作モードで Meltype IME を選び直すと登録できます)"
+            : tsf ? Tip.TipServer.IsRegistered ? "Nextype IME (Win + Space で Nextype を選んで入力)" : "Nextype IME が登録されていません (「Nextype」の動作モードで Nextype IME を選び直すと登録できます)"
             : _keyboard.Japanese ? "キーボード: 日本語" : "キーボード: 直接入力 (半角/全角 で日本語)";
         // Zenzai の状態は「Zenzai を使う」が ON のときだけ出す (issue #1152)
         var zenzai = _composition.Runtime.ZenzaiStatus() is { } running ? $"\nZenzai: {running}" : "";
         // NotifyIcon.Text は 127 文字まで
-        var tip = $"Meltype — {status}{zenzai}";
+        var tip = $"Nextype — {status}{zenzai}";
         _tray.Text = tip.Length > 127 ? tip[..127] : tip;
     }
 
@@ -560,7 +560,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
         public HotkeyWindow(Action pressed, (uint Modifiers, uint Key, string Name)[]? candidates = null, string purpose = "一時停止/再開")
         {
             _pressed = pressed;
-            CreateHandle(new CreateParams { Caption = "Meltype Hotkey" });
+            CreateHandle(new CreateParams { Caption = "Nextype Hotkey" });
             foreach (var (modifiers, key, name) in candidates ?? ToggleKeys)
             {
                 if (!RegisterHotKey(Handle, Id, modifiers | MOD_NOREPEAT, key)) continue;

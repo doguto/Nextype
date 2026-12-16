@@ -293,7 +293,7 @@ internal sealed class KeyboardFront : IImeEnvironment, IDisposable
             catch (Exception ex)
             {
                 // 状態を捨てないと、次の打鍵でも同じ例外が起きて英字しか入力できなくなる
-                Log.Error($"Meltype キーボードで例外が起きたので入力をリセットしました: {ex}");
+                Log.Error($"Nextype キーボードで例外が起きたので入力をリセットしました: {ex}");
                 _host.CloseAll();
                 _composing = false;
                 _composition.Hide();
@@ -508,7 +508,7 @@ internal sealed class KeyboardFront : IImeEnvironment, IDisposable
         _invoker.BeginInvoke(() =>
         {
             try { action(); }
-            catch (Exception ex) { Log.Error($"Meltype キーボードで例外: {ex}"); }
+            catch (Exception ex) { Log.Error($"Nextype キーボードで例外: {ex}"); }
         });
     }
 
@@ -629,8 +629,8 @@ internal sealed class KeyboardFront : IImeEnvironment, IDisposable
             _forcedCloses++;
             _lastForcedClose = now;
             var closed = WindowsIme.Imm32ImeController.TrySetOpen(target, false, null, ImeTimeoutMs);
-            Log.Warn($"Meltype キーボードの使用中に Windows の IME が ON になっていました ({state}) → {(closed ? "OFF にしました" : "OFF にできませんでした")}。" +
-                     (_forcedCloses == 3 ? " (続けて ON になるため、しばらく自動で OFF にしません。IME を使うときは Ctrl+半角/全角 で Meltype を一時停止してください)" : ""));
+            Log.Warn($"Nextype キーボードの使用中に Windows の IME が ON になっていました ({state}) → {(closed ? "OFF にしました" : "OFF にできませんでした")}。" +
+                     (_forcedCloses == 3 ? " (続けて ON になるため、しばらく自動で OFF にしません。IME を使うときは Ctrl+半角/全角 で Nextype を一時停止してください)" : ""));
         }
         catch (Exception ex)
         {

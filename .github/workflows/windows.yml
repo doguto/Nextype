@@ -63,21 +63,21 @@ jobs:
           python-version: '3.12'
       - name: Test Mozc-UT dictionary merge
         run: python native/mozc/tests/test_merge_ut_dictionary.py
-      - name: Test Meltype dictionary for Mozc
+      - name: Test Nextype dictionary for Mozc
         run: python native/mozc/tests/test_make_meltype_dictionary.py
         env:
           # スクリプトが日本語を print する。Windows の既定の標準出力の文字コード (cp1252) では書けない
           PYTHONIOENCODING: utf-8
 
-      # Meltype IME (入力欄に直接入力する TSF の DLL)。stub は C++、impl は Rust なので、dotnet build とは別にビルドする (x64・ARM64X・x86)。
+      # Nextype IME (入力欄に直接入力する TSF の DLL)。stub は C++、impl は Rust なので、dotnet build とは別にビルドする (x64・ARM64X・x86)。
       # Rust の版は native/tip/impl/rust-toolchain.toml で固定している
       - name: Rust
         working-directory: native/tip/impl
         run: rustup toolchain install
-      - name: Build Meltype IME
+      - name: Build Nextype IME
         run: ./native/tip/build.ps1 -Configuration Release
       # 実際の TSF と打鍵を使うテスト (tests/input_events/) は、前面に出せるデスクトップが要るので流さない (#[ignore])
-      - name: Test Meltype IME
+      - name: Test Nextype IME
         working-directory: native/tip/impl
         run: cargo test --locked
 
@@ -177,11 +177,11 @@ jobs:
         with:
           name: mozc-helper
           path: native/mozc/bin/
-      # Meltype IME の impl (Rust) の版は native/tip/impl/rust-toolchain.toml で固定している
+      # Nextype IME の impl (Rust) の版は native/tip/impl/rust-toolchain.toml で固定している
       - name: Rust
         working-directory: native/tip/impl
         run: rustup toolchain install
-      # 署名の秘密は、署名する step (Sign / Sign setup) にだけ渡す。ビルドしたもの (Meltype.exe --selftest と、それが起動する mozc_server、
+      # 署名の秘密は、署名する step (Sign / Sign setup) にだけ渡す。ビルドしたもの (Nextype.exe --selftest と、それが起動する mozc_server、
       # setup.exe を作るインストーラーのエンジン) は、秘密の無い step (Package / Pack / Portable) でだけ実行する。
       - name: Package
         shell: powershell
@@ -221,15 +221,15 @@ jobs:
         shell: powershell
         timeout-minutes: 15
         run: |
-          $packages = @(Get-ChildItem -LiteralPath dist -Filter 'Meltype-*.zip' -File)
-          if ($packages.Count -ne 2) { throw 'Expected regular and portable Meltype zip files but found ' + $packages.Count }
-          $setups = @(Get-ChildItem -LiteralPath dist -Filter 'Meltype-*-setup.exe' -File)
-          if ($setups.Count -ne 1) { throw 'Expected one Meltype-*-setup.exe file but found ' + $setups.Count }
-          .\packaging\Scan-WindowsPackage.ps1 -Path @('.\dist\Meltype', '.\dist\Meltype-portable', $packages[0].FullName, $packages[1].FullName, $setups[0].FullName)
+          $packages = @(Get-ChildItem -LiteralPath dist -Filter 'Nextype-*.zip' -File)
+          if ($packages.Count -ne 2) { throw 'Expected regular and portable Nextype zip files but found ' + $packages.Count }
+          $setups = @(Get-ChildItem -LiteralPath dist -Filter 'Nextype-*-setup.exe' -File)
+          if ($setups.Count -ne 1) { throw 'Expected one Nextype-*-setup.exe file but found ' + $setups.Count }
+          .\packaging\Scan-WindowsPackage.ps1 -Path @('.\dist\Nextype', '.\dist\Nextype-portable', $packages[0].FullName, $packages[1].FullName, $setups[0].FullName)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: meltype-package
           path: |
-            dist/Meltype-*.zip
-            dist/Meltype-*-setup.exe
+            dist/Nextype-*.zip
+            dist/Nextype-*-setup.exe
           retention-days: 14

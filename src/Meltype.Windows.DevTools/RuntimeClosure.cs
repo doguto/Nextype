@@ -79,7 +79,7 @@ internal static class RuntimeClosure
             Scan(assembly);
         }
 
-        var app = Open(Path.Combine(appDirectory, "Meltype.dll")) ?? throw new FileNotFoundException("Meltype.dll が見つかりません。");
+        var app = Open(Path.Combine(appDirectory, "Nextype.dll")) ?? throw new FileNotFoundException("Nextype.dll が見つかりません。");
         Scan(app);
         // OS に依存しない部分 (Meltype.Core.dll) が使う型もたどる。
         if (Open(Path.Combine(appDirectory, "Meltype.Core.dll")) is { } core) Scan(core);

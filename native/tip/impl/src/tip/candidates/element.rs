@@ -28,11 +28,11 @@ impl Element_Impl {
 
 impl ITfUIElement_Impl for Element_Impl {
     fn GetDescription(&self) -> Result<BSTR> {
-        guard::com(|| Ok(BSTR::from("Meltype の候補")))
+        guard::com(|| Ok(BSTR::from("Nextype の候補")))
     }
 
     fn GetGUID(&self) -> Result<GUID> {
-        guard::com(|| Ok(GUID::from_u128(0x0ebef5fc_6c4d_49e1_ac64_9f16d8014a47)))
+        guard::com(|| Ok(GUID::from_u128(0xa816d3fe_24b2_47d4_a92c_fa7a8f294c5e)))
     }
 
     fn Show(&self, show: BOOL) -> Result<()> {

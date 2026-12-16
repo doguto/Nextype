@@ -15,7 +15,7 @@ internal sealed class WelcomeForm : Form
 
     public WelcomeForm()
     {
-        Text = "Meltype の使い方";
+        Text = "Nextype の使い方";
         StartPosition = FormStartPosition.CenterScreen;
         Font = new Font("Yu Gothic UI", 10F);
         var area = Screen.FromPoint(Cursor.Position).WorkingArea;
@@ -35,7 +35,7 @@ internal sealed class WelcomeForm : Form
         Label Heading(string text) => new() { Text = text, AutoSize = true, Font = new Font("Yu Gothic UI", 13F, FontStyle.Bold), ForeColor = Accent, Margin = new Padding(0, 10, 0, 4) };
         Label Paragraph(string text) => new() { Text = text, AutoSize = true, MaximumSize = new Size(width, 0), Margin = new Padding(0, 0, 0, 6) };
 
-        body.Controls.Add(new Label { Text = "ようこそ Meltype へ", AutoSize = true, Font = new Font("Yu Gothic UI", 18F, FontStyle.Bold), Margin = new Padding(0, 0, 0, 4) });
+        body.Controls.Add(new Label { Text = "ようこそ Nextype へ", AutoSize = true, Font = new Font("Yu Gothic UI", 18F, FontStyle.Bold), Margin = new Padding(0, 0, 0, 4) });
         body.Controls.Add(Paragraph("半角/全角 を押さずに、日本語と英語をそのまま打てます。ローマ字で打った部分は日本語に、英単語は英字のままになります。"));
 
         body.Controls.Add(Heading("基本"));
@@ -45,7 +45,7 @@ internal sealed class WelcomeForm : Form
             ("Space", "変換 (英単語で終わっていれば、確定して空白)"),
             ("Enter", "確定"),
             ("← →", "変換する区切り (文節) を選ぶ"),
-            ("Ctrl + 半角/全角", "Meltype を一時停止 / 再開"),
+            ("Ctrl + 半角/全角", "Nextype を一時停止 / 再開"),
         ]));
 
         body.Controls.Add(Heading("思いどおりにならないとき"));
@@ -60,7 +60,7 @@ internal sealed class WelcomeForm : Form
         body.Controls.Add(Paragraph("候補で少し止まると、その語の意味が出ます (設定で OFF にできます)。"));
 
         body.Controls.Add(Heading("困ったら"));
-        var last = Paragraph("画面右下のタスクトレイの Meltype のアイコン (見当たらなければ「^」の中) をクリックして開く「Meltype」に、設定・ユーザー辞書 (ほかの日本語入力の辞書の取り込みもここ)・学習データ・不具合の報告があります。この画面は「Meltype」の最初のページの「使い方」でまた開けます。");
+        var last = Paragraph("画面右下のタスクトレイの Nextype のアイコン (見当たらなければ「^」の中) をクリックして開く「Nextype」に、設定・ユーザー辞書 (ほかの日本語入力の辞書の取り込みもここ)・学習データ・不具合の報告があります。この画面は「Nextype」の最初のページの「使い方」でまた開けます。");
         // 自動スクロールの枠は下の余白 (Padding) を含めないので、最後の段落の下に余白を取って見切れないようにする
         last.Margin = new Padding(0, 0, 0, 24);
         body.Controls.Add(last);

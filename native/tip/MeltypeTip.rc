@@ -18,10 +18,10 @@ BEGIN
     BLOCK "041104B0"
     BEGIN
       VALUE "CompanyName", "lnkiai"
-      VALUE "FileDescription", "Meltype IME (TSF)"
+      VALUE "FileDescription", "Nextype IME (TSF)"
       VALUE "FileVersion", "1.0.0"
       VALUE "LegalCopyright", "Copyright (C) 2026 lnkiai. GPL-3.0-or-later"
-      VALUE "ProductName", "Meltype"
+      VALUE "ProductName", "Nextype"
       VALUE "ProductVersion", "1.0.0"
     END
   END

@@ -21,10 +21,10 @@ internal static class SettingsApp
     public static void Show()
     {
         var session = Process.GetCurrentProcess().SessionId;
-        var processes = Process.GetProcessesByName("MeltypeSettings");
+        var processes = Process.GetProcessesByName("NextypeSettings");
         try
         {
-            var running = processes.Where(p => p.SessionId == session && WindowsAppProcesses.InThisFolder(p.Id, "MeltypeSettings.exe")).ToList();
+            var running = processes.Where(p => p.SessionId == session && WindowsAppProcesses.InThisFolder(p.Id, "NextypeSettings.exe")).ToList();
             if (running.Count == 0)
             {
                 Open();
@@ -47,7 +47,7 @@ internal static class SettingsApp
 
     public static void Open(params string[] arguments)
     {
-        var path = Path.Combine(AppContext.BaseDirectory, "MeltypeSettings.exe");
+        var path = Path.Combine(AppContext.BaseDirectory, "NextypeSettings.exe");
         try
         {
             var start = new ProcessStartInfo(path) { UseShellExecute = false, WorkingDirectory = AppContext.BaseDirectory };
@@ -57,7 +57,7 @@ internal static class SettingsApp
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or FileNotFoundException)
         {
             // Meltype.Windows だけをビルドして動かしているとき (設定アプリは別のプロジェクト)
-            MessageBox.Show($"設定アプリを起動できませんでした: {ex.Message}\n\n{path}", "Meltype", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show($"設定アプリを起動できませんでした: {ex.Message}\n\n{path}", "Nextype", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 }

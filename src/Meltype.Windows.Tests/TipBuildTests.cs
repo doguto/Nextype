@@ -45,7 +45,7 @@ public static class TipBuildTests
     {
         using var root = new TempDirectory();
         var build = new Tip.TipBuild(root.File("missing"), System.Runtime.InteropServices.Architecture.X64);
-        Assert.True(build.Matches(Request($"\"impl\":\"{Other}\",")), "tip フォルダーが無い Meltype.exe は照合しない");
+        Assert.True(build.Matches(Request($"\"impl\":\"{Other}\",")), "tip フォルダーが無い Nextype.exe は照合しない");
         Assert.True(build.Matches(Request("")), "impl を送らない要求も受ける");
         Assert.True(build.IsInstalled(TipFolder(root.Path, "installed", Other, Other)), "登録済みの impl も照合しない");
     }

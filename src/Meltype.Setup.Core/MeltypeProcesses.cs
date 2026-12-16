@@ -14,17 +14,17 @@ internal static class MeltypeProcesses
     public static void Stop(string app, SetupLog log)
     {
         // 管理者として動いている Meltype はこのプロセスから止められないので、まず終了の合図を送る (学習データを書いてから終わる)
-        var meltype = Path.Combine(app, "Meltype.exe");
+        var meltype = Path.Combine(app, "Nextype.exe");
         if (File.Exists(meltype))
         {
             try
             {
                 using var process = Process.Start(new ProcessStartInfo(meltype, ["--exit"]) { UseShellExecute = false, WorkingDirectory = app })!;
-                if (!process.WaitForExit(60_000)) log.Write("Meltype.exe --exit が 60 秒で終わりませんでした。");
+                if (!process.WaitForExit(60_000)) log.Write("Nextype.exe --exit が 60 秒で終わりませんでした。");
             }
             catch (Win32Exception ex)
             {
-                log.Write($"Meltype.exe --exit を実行できませんでした: {ex.Message}");
+                log.Write($"Nextype.exe --exit を実行できませんでした: {ex.Message}");
             }
         }
         // 残ったもの (変換エンジンのヘルパー・設定アプリなど)。名前ではなく場所で選ぶ: ほかのフォルダーのポータブル版は止めない。

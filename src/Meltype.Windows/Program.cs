@@ -18,7 +18,7 @@ internal static class Program
         {
             Native.AttachConsole(0xFFFFFFFF);
             using var writer = new StreamWriter(Console.OpenStandardOutput()) { AutoFlush = true };
-            writer.WriteLine($"Meltype {AppInfo.Version}");
+            writer.WriteLine($"Nextype {AppInfo.Version}");
             return 0;
         }
         // Meltype.exe --selftest [結果ファイル]: キーボードフックを掛けずに、主な機能が動くかだけを確かめる。
@@ -31,7 +31,7 @@ internal static class Program
             return (int)(AppSignal.ParseWindow(args.ElementAtOrDefault(1)) is { } window ? AppSignal.SendOpen(window) : AppSignal.OpenResult.UnknownWindow);
 
         // フックを二重に掛けると同じ打鍵を二重に保留・再入力してしまうので、多重起動させない。
-        using var mutex = new Mutex(initiallyOwned: true, @"Local\Meltype.SingleInstance", out var createdNew);
+        using var mutex = new Mutex(initiallyOwned: true, @"Local\Nextype.SingleInstance", out var createdNew);
         if (!createdNew) return 0;
 
         // 学習データは確定のたびに書かず、少し後にまとめて書く。終了・ログオフのときに残りを書く
@@ -59,7 +59,7 @@ internal static class Program
         {
             MessageBox.Show(
                 $"データ保存先を作成できませんでした。保存先に書き込めることを確認してください。\n\n{AppPaths.DataDirectory}\n\n{ex.Message}",
-                "Meltype", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                "Nextype", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
         }
         var state = AppState.Load(AppPaths.StateFile, AppPaths.ConfigFile);
@@ -82,7 +82,7 @@ internal static class Program
         catch (Exception ex)
         {
             WriteCrashLog(ex);
-            MessageBox.Show($"Meltype を開始できませんでした。\n\n{ex.Message}\n\n詳しい内容: {AppPaths.CrashLogFile}", "Meltype", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show($"Nextype を開始できませんでした。\n\n{ex.Message}\n\n詳しい内容: {AppPaths.CrashLogFile}", "Nextype", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
         }
 
@@ -100,5 +100,5 @@ internal static class Program
         return 0;
     }
 
-    private static void WriteCrashLog(object exception) => CrashLog.Write($"Meltype {AppInfo.Version}", exception);
+    private static void WriteCrashLog(object exception) => CrashLog.Write($"Nextype {AppInfo.Version}", exception);
 }

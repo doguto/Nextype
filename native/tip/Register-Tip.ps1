@@ -1,10 +1,10 @@
 ﻿# SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Meltype Contributors
 #
-# Meltype IME (TSF の DLL) を Windows に登録する / 登録を外す。管理者権限が要る (IME の登録は PC 全体の設定のため)。
+# Nextype IME (TSF の DLL) を Windows に登録する / 登録を外す。管理者権限が要る (IME の登録は PC 全体の設定のため)。
 #   powershell -ExecutionPolicy Bypass -File Register-Tip.ps1 -Source <x64・arm64・x86 のフォルダーがある所>
 #   powershell -ExecutionPolicy Bypass -File Register-Tip.ps1 -Unregister
-# DLL は C:\Program Files\Meltype\tip にコピーする (管理者として動くアプリにも読み込まれるので、ユーザーが書き換えられない場所に置く)。
+# DLL は C:\Program Files\Nextype\tip にコピーする (管理者として動くアプリにも読み込まれるので、ユーザーが書き換えられない場所に置く)。
 # 登録する DLL は stub (MeltypeTip.dll) で、stub が impl (impl\<SHA-256>\MeltypeTipImpl.dll) をロードする。
 # プロセスがロードしている stub は上書きできないので、リネームして残し、次の登録のときに削除する。
 
@@ -18,7 +18,7 @@ $ErrorActionPreference = 'Stop'
 # 環境変数 (ProgramW6432・SystemRoot など) はユーザーが上書きでき、管理者として動くこのスクリプトにも引き継がれるので使わない
 $programFiles = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine, [Microsoft.Win32.RegistryView]::Registry64).OpenSubKey('SOFTWARE\Microsoft\Windows\CurrentVersion').GetValue('ProgramFilesDir')
 $windows = [Environment]::GetFolderPath('Windows')
-$target = Join-Path $programFiles 'Meltype\tip'
+$target = Join-Path $programFiles 'Nextype\tip'
 $regsvr64 = Join-Path $windows 'System32\regsvr32.exe'
 if (-not [Environment]::Is64BitProcess -and [Environment]::Is64BitOperatingSystem) { $regsvr64 = Join-Path $windows 'Sysnative\regsvr32.exe' }
 $regsvr32 = Join-Path $windows 'SysWOW64\regsvr32.exe'
@@ -125,7 +125,7 @@ try {
         if (Test-Path -LiteralPath $hash) { Copy-Item -LiteralPath $hash -Destination "$dll.sha256" -Force }
     }
     if (-not $Unregister) {
-        # この Meltype IME を同梱した Meltype の版。別の版の Meltype の Meltype.exe が「ばーじょん」の候補に出す (無ければ前の版を残さない)
+        # この Nextype IME を同梱した Nextype の版。別の版の Nextype の Nextype.exe が「ばーじょん」の候補に出す (無ければ前の版を残さない)
         $version = Join-Path $Source 'version.txt'
         $installedVersion = Join-Path $target 'version.txt'
         if (Test-Path -LiteralPath $version) { Copy-Item -LiteralPath $version -Destination $installedVersion -Force }
@@ -133,7 +133,7 @@ try {
     }
     if ($Unregister) {
         # DLL が無くて regsvr32 で外せなかったときのために、登録をレジストリから直接消す (有っても消してよい。64 ビットと 32 ビットの両方の場所)
-        $clsid = '{417D801B-A9BD-4C26-BD16-356A825A6998}'
+        $clsid = '{41625C54-CE78-40D8-B935-D1198CED5F01}'
         foreach ($view in [Microsoft.Win32.RegistryView]::Registry64, [Microsoft.Win32.RegistryView]::Registry32) {
             $machine = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine, $view)
             try {
@@ -141,7 +141,7 @@ try {
             }
             finally { $machine.Dispose() }
         }
-        $folder = Join-Path $programFiles 'Meltype'
+        $folder = Join-Path $programFiles 'Nextype'
         Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue
         if (Test-Path -LiteralPath $folder) {
             # アプリが読み込んだままの DLL は消せないので、次に Windows を起動したときに消す。

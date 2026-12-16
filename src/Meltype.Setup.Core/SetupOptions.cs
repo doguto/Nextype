@@ -62,5 +62,5 @@ public sealed record SetupOptions(SetupMode Mode, bool Uninstall, string? LogPat
     }
 
     /// <summary>記録の場所。/LOG で指定しなければ一時フォルダー。</summary>
-    public string Log => LogPath ?? Path.Combine(Path.GetTempPath(), Uninstall ? "Meltype-uninstall.log" : "Meltype-setup.log");
+    public string Log => LogPath ?? Path.Combine(Path.GetTempPath(), Uninstall ? "Nextype-uninstall.log" : "Nextype-setup.log");
 }

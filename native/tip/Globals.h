@@ -22,15 +22,15 @@
 namespace meltype {
 
 // テキストサービスの CLSID (COM のクラス)
-// {417D801B-A9BD-4C26-BD16-356A825A6998}
-inline constexpr CLSID CLSID_TextService = {0x417d801b, 0xa9bd, 0x4c26, {0xbd, 0x16, 0x35, 0x6a, 0x82, 0x5a, 0x69, 0x98}};
+// {41625C54-CE78-40D8-B935-D1198CED5F01}
+inline constexpr CLSID CLSID_TextService = {0x41625c54, 0xce78, 0x40d8, {0xb9, 0x35, 0xd1, 0x19, 0x8c, 0xed, 0x5f, 0x01}};
 
 // 日本語のキーボードとしてのプロファイル
-// {21F643F4-72D5-4946-BF70-0A126AB52D05}
-inline constexpr GUID GUID_Profile = {0x21f643f4, 0x72d5, 0x4946, {0xbf, 0x70, 0x0a, 0x12, 0x6a, 0xb5, 0x2d, 0x05}};
+// {4265531A-918E-41A8-8660-FA28E96CA0B5}
+inline constexpr GUID GUID_Profile = {0x4265531a, 0x918e, 0x41a8, {0x86, 0x60, 0xfa, 0x28, 0xe9, 0x6c, 0xa0, 0xb5}};
 
 inline constexpr LANGID kLangId = MAKELANGID(LANG_JAPANESE, SUBLANG_JAPANESE_JAPAN);
-inline constexpr wchar_t kDisplayName[] = L"Meltype";
+inline constexpr wchar_t kDisplayName[] = L"Nextype";
 
 extern HINSTANCE g_module;
 

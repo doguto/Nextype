@@ -11,7 +11,7 @@ namespace Meltype.Setup;
 [SupportedOSPlatform("windows")]
 public static class MeltypeIme
 {
-    private const string Clsid = "{417D801B-A9BD-4C26-BD16-356A825A6998}";
+    private const string Clsid = "{41625C54-CE78-40D8-B935-D1198CED5F01}";
 
     /// <summary>
     /// このユーザーが Meltype IME を使っているか: PC 全体に登録されていて、このユーザーの言語の一覧にある (TipServer.IsInUserLanguageList と同じ)。
@@ -54,7 +54,7 @@ public static class MeltypeIme
         if (explain) start.ArgumentList.Add("-Explain");
         using var process = Process.Start(start)!;
         process.WaitForExit();
-        log.Write($"setup-ime.ps1 {string.Join(' ', args)}: 終了コード {process.ExitCode} (記録: {Path.Combine(Path.GetTempPath(), "Meltype-setup-ime.log")})");
+        log.Write($"setup-ime.ps1 {string.Join(' ', args)}: 終了コード {process.ExitCode} (記録: {Path.Combine(Path.GetTempPath(), "Nextype-setup-ime.log")})");
         return process.ExitCode == 0;
     }
 }

@@ -11,6 +11,6 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <IsAotCompatible>true</IsAotCompatible>
     <RootNamespace>Meltype.Setup</RootNamespace>
-    <Product>Meltype</Product>
+    <Product>Nextype</Product>
   </PropertyGroup>
 </Project>

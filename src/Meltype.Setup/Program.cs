@@ -17,7 +17,7 @@ namespace Meltype.Setup;
 /// </summary>
 internal static partial class Program
 {
-    private const string Title = "Meltype";
+    private const string Title = "Nextype";
 
     [STAThread]
     private static int Main(string[] args)
@@ -74,7 +74,7 @@ internal static partial class Program
     /// </summary>
     private static int InstallWithWindow(string self, string[] args, SetupOptions options)
     {
-        var temp = Directory.CreateTempSubdirectory("Meltype-setup-");
+        var temp = Directory.CreateTempSubdirectory("Nextype-setup-");
         try
         {
             using (var payload = Payload.Open(self))
@@ -105,7 +105,7 @@ internal static partial class Program
     /// </summary>
     private static int Uninstall(string self, string[] args, SetupOptions options)
     {
-        var temp = Directory.CreateTempSubdirectory("Meltype-uninstall-");
+        var temp = Directory.CreateTempSubdirectory("Nextype-uninstall-");
         var moved = Path.Combine(temp.FullName, Payload.Uninstaller);
         var inApp = self.StartsWith(Path.TrimEndingDirectorySeparator(Installer.AppDirectory) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
         try
@@ -135,9 +135,9 @@ internal static partial class Program
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 // 設定アプリが消えているなど、画面を出せなければ、聞いてから画面なしで外す
-                if (Show($"Meltype をアンインストールしますか?\n(画面を出せませんでした: {ex.Message})", MessageBoxIconQuestion | MessageBoxYesNo) != IdYes) return 2;
+                if (Show($"Nextype をアンインストールしますか?\n(画面を出せませんでした: {ex.Message})", MessageBoxIconQuestion | MessageBoxYesNo) != IdYes) return 2;
                 var code = UninstallSilently(options);
-                Show(code == 0 ? "Meltype をアンインストールしました。" : $"アンインストールできませんでした。記録: {options.Log}", code == 0 ? MessageBoxIconInformation : MessageBoxIconError);
+                Show(code == 0 ? "Nextype をアンインストールしました。" : $"アンインストールできませんでした。記録: {options.Log}", code == 0 ? MessageBoxIconInformation : MessageBoxIconError);
                 return code;
             }
             return RunWindow(temp.FullName, moved, args);

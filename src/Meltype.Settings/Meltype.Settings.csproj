@@ -11,9 +11,9 @@
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <AssemblyName>MeltypeSettings</AssemblyName>
+    <AssemblyName>NextypeSettings</AssemblyName>
     <RootNamespace>Meltype.SettingsApp</RootNamespace>
-    <Product>Meltype</Product>
+    <Product>Nextype</Product>
     <ApplicationIcon>..\..\native\tip\meltype.ico</ApplicationIcon>
     <InvariantGlobalization>false</InvariantGlobalization>
     <!-- LibraryImport (fontconfig のワークアラウンド) が生成するコードに要る -->

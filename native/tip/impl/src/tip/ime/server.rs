@@ -211,7 +211,7 @@ impl Ime {
         };
         let previous = self.server.borrow().handling();
         if previous.is_none_or(|p| (p == Handling::Active) != (handling == Handling::Active)) {
-            log!("Meltype.exe: {}", if handling == Handling::Active { "受け持ちます" } else { "受け持ちません" });
+            log!("Nextype.exe: {}", if handling == Handling::Active { "受け持ちます" } else { "受け持ちません" });
         }
         self.server.replace(Server::Known(Known { handling, mode: state.language_mode, capture: state.capture.clone() }));
         self.refresh_preserved_keys();

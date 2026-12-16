@@ -78,7 +78,7 @@ impl Ime {
     pub(super) fn create_message_window(&self) {
         static REGISTERED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
         // Meltype.exe (TipServer) は、このクラス名で入力スレッドのウィンドウを探す
-        let class = w!("Meltype.Tip.Messages");
+        let class = w!("Nextype.Tip.Messages");
         let registered = *REGISTERED.get_or_init(|| {
             let wc = WNDCLASSW { lpfnWndProc: Some(message_proc), hInstance: instance(), lpszClassName: class, ..Default::default() };
             unsafe { RegisterClassW(&wc) != 0 }
@@ -215,7 +215,7 @@ impl Ime {
         };
         let request = Request::Wait { generation: self.generation.get().unwrap_or(-1) }.to_json(implementation_id());
         let window = window.0 as isize;
-        let spawned = std::thread::Builder::new().name("Meltype conversion wait".into()).spawn(move || {
+        let spawned = std::thread::Builder::new().name("Nextype conversion wait".into()).spawn(move || {
             // Wait::Optional: wait は Meltype.exe が最大 250ms 持つので、時間切れは Meltype.exe が止まっているときだけ
             let generation = pipe.transact(&request, Wait::Optional(Duration::from_millis(1000))).and_then(|r| parse_generation(&r));
             let _ = unsafe { PostMessageW(Some(HWND(window as *mut _)), Message::ConversionDone.id(), WPARAM(0), LPARAM(0)) };

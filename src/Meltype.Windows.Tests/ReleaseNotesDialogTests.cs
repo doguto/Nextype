@@ -9,16 +9,16 @@ public static class ReleaseNotesDialogTests
     [StaFact]
     public static void ReleaseNotesDialog_LaysOutBulletsAndDoesNotSelectAll()
     {
-        using var dialog = new UI.ReleaseNotesDialog("1.6.0", updated: true, "# Meltype v1.6.0\n\n- **項目** と `code`\n  - 入れ子");
+        using var dialog = new UI.ReleaseNotesDialog("1.6.0", updated: true, "# Nextype v1.6.0\n\n- **項目** と `code`\n  - 入れ子");
         dialog.Show();
         Application.DoEvents();
 
         var text = Descendants(dialog).OfType<RichTextBox>().Single();
-        Assert.Equal("Meltype v1.6.0\n\n・項目 と code\n  ・入れ子", text.Text.ReplaceLineEndings("\n"));
+        Assert.Equal("Nextype v1.6.0\n\n・項目 と code\n  ・入れ子", text.Text.ReplaceLineEndings("\n"));
         Assert.Equal(0, text.SelectionLength, "開いたときに本文を全選択しない");
         Assert.True(dialog.ActiveControl is Button { Text: "閉じる" }, "開いたときは「閉じる」にフォーカスする");
 
-        text.Select(0, "Meltype v1.6.0".Length);
+        text.Select(0, "Nextype v1.6.0".Length);
         Assert.True(text.SelectionFont is { } heading && heading.Size > text.Font.Size, "見出しは本文より大きい");
     }
 

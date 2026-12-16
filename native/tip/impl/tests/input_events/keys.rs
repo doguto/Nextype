@@ -68,7 +68,7 @@ pub(crate) fn key_passing(env: &Env, checks: &mut Checks, context: &ITfContext) 
     let requests_before = f().event_requests;
     let ate = service.key_down(&context, u32::from(VK_SPACE.0));
     checks
-        .check(!ate && f().event_requests == requests_before, "the actual Space key reaches a document without IME without a request to Meltype.exe");
+        .check(!ate && f().event_requests == requests_before, "the actual Space key reaches a document without IME without a request to Nextype.exe");
     assert!(set_compartment(&context_compartments, &GUID_COMPARTMENT_KEYBOARD_DISABLED, client, 0));
     let enabled_space = takes_key(checks, u32::from(VK_SPACE.0));
     checks.check(enabled_space, "ordinary input captures Space again after IME is enabled");

@@ -16,7 +16,7 @@ public static class Uninstaller
 {
     /// <summary>アンインストールの手順。<see cref="SetupReport"/> に渡す番号は、この並びの位置。</summary>
     public static IReadOnlyList<string> Steps { get; } =
-        ["動いている Meltype を終了", "Meltype IME の登録を解除", "Windows の起動時の起動をやめる", "スタートメニューから削除", "ファイルを削除", "アプリの一覧から削除", "設定・学習データを削除"];
+        ["動いている Nextype を終了", "Nextype IME の登録を解除", "Windows の起動時の起動をやめる", "スタートメニューから削除", "ファイルを削除", "アプリの一覧から削除", "設定・学習データを削除"];
 
     private const int StopStep = 0, ImeStep = 1, StartupStep = 2, ShortcutStep = 3, FilesStep = 4, RegisterStep = 5, DataStep = 6;
 
@@ -37,8 +37,8 @@ public static class Uninstaller
             // Windows の起動時に起動する登録: タスク・スタートアップのフォルダー・Run (Meltype.Core の WindowsStartup が作るもの)
             report.Run(StartupStep, () =>
             {
-                Schtasks(log, "/Delete", "/TN", "Meltype", "/F");
-                using (var run = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", writable: true)) run?.DeleteValue("Meltype", throwOnMissingValue: false);
+                Schtasks(log, "/Delete", "/TN", "Nextype", "/F");
+                using (var run = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", writable: true)) run?.DeleteValue("Nextype", throwOnMissingValue: false);
                 File.Delete(Installer.StartupShortcut);
             });
             report.Run(ShortcutStep, () => File.Delete(Installer.StartMenuShortcut));

@@ -19,14 +19,14 @@ namespace Meltype.Config;
 public static class WindowsStartup
 {
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const string ValueName = "Meltype";
+    private const string ValueName = "Nextype";
     /// <summary>タスク スケジューラのタスクの名前 (アンインストールで消す: Meltype.Setup.Core の Uninstaller と合わせる)。</summary>
-    internal const string TaskName = "Meltype";
+    internal const string TaskName = "Nextype";
 
-    private static string Shortcut => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "Meltype.lnk");
+    private static string Shortcut => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "Nextype.lnk");
 
     // Meltype.exe と設定アプリ (MeltypeSettings.exe) は同じフォルダーにある
-    private static string Executable => Path.Combine(AppContext.BaseDirectory, "Meltype.exe");
+    private static string Executable => Path.Combine(AppContext.BaseDirectory, "Nextype.exe");
 
     /// <summary>登録してあるか。調べるには schtasks.exe を起動して待つので、UI スレッドでは呼ばない。</summary>
     public static bool IsEnabled() => HasLegacyEntry() || TaskExists();
@@ -58,7 +58,7 @@ public static class WindowsStartup
             DeleteTask();
             RemoveLegacyEntries();
         }
-        Diagnostics.Log.Info(enabled ? "Windows の起動時に Meltype を起動します。" : "Windows の起動時に Meltype を起動しません。");
+        Diagnostics.Log.Info(enabled ? "Windows の起動時に Nextype を起動します。" : "Windows の起動時に Nextype を起動しません。");
     }
 
     /// <summary>
@@ -123,7 +123,7 @@ public static class WindowsStartup
         return $"""
             <?xml version="1.0" encoding="UTF-16"?>
             <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
-              <RegistrationInfo><Description>Meltype をサインインしたらすぐ起動する</Description></RegistrationInfo>
+              <RegistrationInfo><Description>Nextype をサインインしたらすぐ起動する</Description></RegistrationInfo>
               <Triggers><LogonTrigger><Enabled>true</Enabled><UserId>{Escape(user)}</UserId></LogonTrigger></Triggers>
               <Principals><Principal id="Author"><UserId>{Escape(user)}</UserId><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>
               <Settings>

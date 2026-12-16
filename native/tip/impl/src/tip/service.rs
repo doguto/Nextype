@@ -257,7 +257,7 @@ impl ITfFnConfigure_Impl for TextService_Impl {
 
 impl ITfFunction_Impl for TextService_Impl {
     fn GetDisplayName(&self) -> Result<BSTR> {
-        guard::com(|| Ok(BSTR::from("Meltype")))
+        guard::com(|| Ok(BSTR::from("Nextype")))
     }
 }
 

@@ -48,7 +48,7 @@ internal sealed class ReleaseNotesDialog : Form
 
     internal ReleaseNotesDialog(string version, bool updated, string? notes, bool showAfterUpdate = true, Action<bool>? setShowAfterUpdate = null)
     {
-        Text = $"Meltype {version} のリリースノート";
+        Text = $"Nextype {version} のリリースノート";
         StartPosition = FormStartPosition.CenterScreen;
         Font = new Font("Yu Gothic UI", 9.5F);
         BackColor = MeltypeLook.Footer;
@@ -59,7 +59,7 @@ internal sealed class ReleaseNotesDialog : Form
 
         // 上: 水色からピンクの帯の真ん中に、ロゴと「更新しました」
         var logo = new PictureBox { Image = MeltypeLook.Wordmark(), SizeMode = PictureBoxSizeMode.Zoom, Size = new Size(LogicalToDeviceUnits(260), LogicalToDeviceUnits(130)), BackColor = Color.Transparent, Anchor = AnchorStyles.None, Margin = new Padding(0, 0, 0, LogicalToDeviceUnits(8)) };
-        var title = new Label { Text = updated ? $"Meltype {version} に更新しました" : $"Meltype {version}", AutoSize = true, Font = new Font("Yu Gothic UI", 13F, FontStyle.Bold), BackColor = Color.Transparent, Anchor = AnchorStyles.None, Margin = new Padding(0) };
+        var title = new Label { Text = updated ? $"Nextype {version} に更新しました" : $"Nextype {version}", AutoSize = true, Font = new Font("Yu Gothic UI", 13F, FontStyle.Bold), BackColor = Color.Transparent, Anchor = AnchorStyles.None, Margin = new Padding(0) };
         var intro = new Label
         {
             Text = notes is null ? "この版のリリースノートは、GitHub のリリースのページで見られます。" : "新しい機能・直した不具合など、この版で変わったことです。",

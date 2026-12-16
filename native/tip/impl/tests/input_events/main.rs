@@ -122,7 +122,7 @@ fn input_events() {
     let automatic = |checks: &mut Checks, open: bool| {
         set_compartment(&compartments, &GUID_COMPARTMENT_KEYBOARD_OPENCLOSE, client, i32::from(open));
         pump();
-        checks.check(japanese(&button) == open, "automatic change reaches the real OnChange callback and Meltype.exe");
+        checks.check(japanese(&button) == open, "automatic change reaches the real OnChange callback and Nextype.exe");
     };
     automatic(&mut checks, false);
     automatic(&mut checks, true);
@@ -150,7 +150,7 @@ fn input_events() {
         let _ = unsafe { button.OnClick(TF_LBI_CLK_LEFT, POINT::default(), &RECT::default()) };
         pump();
         checks.check(japanese(&button) != was, "explicit toggle changes the input mode");
-        checks.check(f().toggle_requests == i, "each explicit toggle is sent once (Meltype.exe shows the indicator)");
+        checks.check(f().toggle_requests == i, "each explicit toggle is sent once (Nextype.exe shows the indicator)");
     }
     let _ = unsafe { document.Pop(TF_POPF_ALL) };
     unsafe { service.processor.Deactivate() }.unwrap();

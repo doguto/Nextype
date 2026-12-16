@@ -39,7 +39,7 @@ public sealed class FocusInspector : IDisposable
 
     public FocusInspector()
     {
-        _thread = new Thread(Run) { IsBackground = true, Name = "Meltype focus inspector" };
+        _thread = new Thread(Run) { IsBackground = true, Name = "Nextype focus inspector" };
         _thread.SetApartmentState(ApartmentState.MTA);
         _thread.Start();
     }
@@ -445,12 +445,12 @@ public sealed class FocusInspector : IDisposable
             _inspectedAt = Environment.TickCount64;
             // Meltype 自身の画面 (設定のドロップダウンなど) には UI Automation で問い合わせない。
             // 自分の UI スレッドに問い合わせが割り込むと、開いているドロップダウンが閉じてしまう。
-            if (Input.ForegroundTracker.IsOwnWindow(Native.GetForegroundWindow())) return new FocusInfo(false, false, null, "Meltype の画面");
+            if (Input.ForegroundTracker.IsOwnWindow(Native.GetForegroundWindow())) return new FocusInfo(false, false, null, "Nextype の画面");
             var element = Automation()?.Focused();
             if (element is null) return new FocusInfo(false, false, null, "フォーカスなし");
             // クリックで調べ始めたときは、フォーカスがまだ前の欄にあることがあるので、UI Automation で取った欄の窓で見る
             if (Input.ForegroundTracker.TypingAllowedWindows.ContainsKey(_inspectedForeground) &&
-                Input.ForegroundTracker.DirectInputControls.ContainsKey(new IntPtr(element.NativeWindowHandle))) return new FocusInfo(false, false, null, "Meltype の画面 (横取りしない欄)");
+                Input.ForegroundTracker.DirectInputControls.ContainsKey(new IntPtr(element.NativeWindowHandle))) return new FocusInfo(false, false, null, "Nextype の画面 (横取りしない欄)");
             var type = element.ControlType;
             var description = $"{ControlTypeName(type)} \"{TrimElementName(element.Name)}\" ({element.ClassName})";
             if (element.IsPassword) return new FocusInfo(true, true, element.Bounds, description);

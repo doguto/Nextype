@@ -254,7 +254,7 @@ internal static class UserDictionaryPage
         var export = SettingEditors.Button("書き出す…", async () =>
         {
             var dictionary = Open();
-            if (await Pages.SaveFile(owner, "ユーザー辞書を書き出す", "辞書のテキストファイル", "*.txt", $"Meltype-ユーザー辞書-{DateTime.Now:yyyyMMdd}.txt", UserDictionaryFile.Export(dictionary.Words)))
+            if (await Pages.SaveFile(owner, "ユーザー辞書を書き出す", "辞書のテキストファイル", "*.txt", $"Nextype-ユーザー辞書-{DateTime.Now:yyyyMMdd}.txt", UserDictionaryFile.Export(dictionary.Words)))
                 Pages.Show(message, $"{dictionary.Count} 語を書き出しました。Microsoft IME・Google 日本語入力・ATOK の辞書ツールで取り込めます。");
         });
         var remove = SettingEditors.Button("選んだ語を削除", RemoveSelected);

@@ -1,3 +1,12 @@
+# Nextype
+
+前の文章から続きを予測する日本語 IME。[Meltype](https://github.com/meltype/Meltype) のフォークで、予測は [Nextoken](https://github.com/doguto/Nextoken) が行う。
+動かし方は [docs/dev/SENTENCE_PREDICTION.md](docs/dev/SENTENCE_PREDICTION.md)。Meltype の作者とは関係なく、Nextype の不具合は[こちら](https://github.com/doguto/Nextype/issues)へ。
+
+以下は Meltype の README。
+
+---
+
 <p align="center">
   <img src="docs/images/logo.png" alt="Meltype" width="480"><br>
   <sub>Logo by <a href="https://github.com/Crysta1221">@Crysta1221</a></sub>

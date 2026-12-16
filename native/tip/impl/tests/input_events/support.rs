@@ -146,7 +146,7 @@ pub(crate) fn window(
         CreateWindowExW(
             if parent.is_none() { WS_EX_TOPMOST } else { WINDOW_EX_STYLE(0) },
             class,
-            w!("Meltype IME input event test"),
+            w!("Nextype IME input event test"),
             style,
             rect.0,
             rect.1,

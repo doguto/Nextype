@@ -20,7 +20,7 @@ internal static class FocusEndToEnd
     public static int Run()
     {
         Application.EnableVisualStyles();
-        var form = new Form { Text = "Meltype focus test", Width = 520, Height = 320, StartPosition = FormStartPosition.Manual, Location = new Point(200, 200), TopMost = true };
+        var form = new Form { Text = "Nextype focus test", Width = 520, Height = 320, StartPosition = FormStartPosition.Manual, Location = new Point(200, 200), TopMost = true };
         var input = new TextBox { Left = 20, Top = 20, Width = 220 };
         var button = new Button { Left = 260, Top = 18, Width = 120, Text = "送信" };
         var password = new TextBox { Left = 20, Top = 70, Width = 220, UseSystemPasswordChar = true };
@@ -29,7 +29,7 @@ internal static class FocusEndToEnd
         slow.Enter += (_, _) => Thread.Sleep(300);
         form.Controls.AddRange([input, button, password, slow]);
         // 入力欄の無いウィンドウ (ゲームの代わり)
-        var game = new Form { Text = "Meltype focus test (no input)", Width = 300, Height = 200, StartPosition = FormStartPosition.Manual, Location = new Point(760, 200), TopMost = true };
+        var game = new Form { Text = "Nextype focus test (no input)", Width = 300, Height = 200, StartPosition = FormStartPosition.Manual, Location = new Point(760, 200), TopMost = true };
         var gameButton = new Button { Left = 20, Top = 20, Width = 200, Height = 100, Text = "操作" };
         game.Controls.Add(gameButton);
 

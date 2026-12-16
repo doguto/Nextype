@@ -17,7 +17,7 @@ internal static class ProfilesPage
         var settings = store.Current.Clone().Normalize(reportShortcutExclusions: false);
         var page = new StackPanel { Spacing = 8, Classes = { "page" } };
         page.Children.Add(Pages.Header("プロファイル"));
-        page.Children.Add(Pages.Hint("Meltype の有効 / 無効・ログ・更新はプロファイル共通です。"));
+        page.Children.Add(Pages.Hint("Nextype の有効 / 無効・ログ・更新はプロファイル共通です。"));
         foreach (var name in settings.ProfileNames)
         {
             var active = name == settings.ActiveProfile;
@@ -71,7 +71,7 @@ internal static class ProfilesPage
         {
             Title = "プロファイルを書き出す",
             SuggestedFileName = $"{store.Current.ActiveProfile}.meltype-profile.json",
-            FileTypeChoices = [new FilePickerFileType("Meltype のプロファイル") { Patterns = ["*.json"] }],
+            FileTypeChoices = [new FilePickerFileType("Nextype のプロファイル") { Patterns = ["*.json"] }],
         });
         if (file is null) return;
         await using var stream = await file.OpenWriteAsync();
@@ -84,19 +84,19 @@ internal static class ProfilesPage
         var files = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             Title = "プロファイルを読み込む",
-            FileTypeFilter = [new FilePickerFileType("Meltype のプロファイル") { Patterns = ["*.json"] }],
+            FileTypeFilter = [new FilePickerFileType("Nextype のプロファイル") { Patterns = ["*.json"] }],
         });
         if (files.Count == 0) return;
         await using var stream = await files[0].OpenReadAsync();
         // プロファイルは数 KB。大きすぎるファイルは読まない
         if (stream.Length > 1024 * 1024)
         {
-            await Dialogs.Inform(owner, "プロファイルを読み込む", "ファイルが大きすぎます。Meltype で書き出したプロファイルを選んでください。");
+            await Dialogs.Inform(owner, "プロファイルを読み込む", "ファイルが大きすぎます。Nextype で書き出したプロファイルを選んでください。");
             return;
         }
         using var reader = new StreamReader(stream);
         var json = await reader.ReadToEndAsync();
         if (!store.Replace(s => s.ImportProfile(json)))
-            await Dialogs.Inform(owner, "プロファイルを読み込む", "Meltype のプロファイルとして読めませんでした。");
+            await Dialogs.Inform(owner, "プロファイルを読み込む", "Nextype のプロファイルとして読めませんでした。");
     }
 }

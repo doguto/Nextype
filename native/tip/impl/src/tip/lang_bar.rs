@@ -90,7 +90,7 @@ impl ITfLangBarItem_Impl for Button_Impl {
             info.guidItem = GUID_LBI_INPUTMODE;
             info.dwStyle = TF_LBI_STYLE_BTN_BUTTON | TF_LBI_STYLE_SHOWNINTRAY;
             info.ulSort = 0;
-            let description: Vec<u16> = "Meltype の入力モード".encode_utf16().collect();
+            let description: Vec<u16> = "Nextype の入力モード".encode_utf16().collect();
             info.szDescription = [0; 32];
             info.szDescription[..description.len()].copy_from_slice(&description);
             Ok(())
@@ -108,8 +108,8 @@ impl ITfLangBarItem_Impl for Button_Impl {
     fn GetTooltipString(&self) -> Result<BSTR> {
         guard::com(|| {
             Ok(BSTR::from(match self.mode() {
-                LanguageMode::Japanese => "Meltype: 日本語 (クリックで英数、右クリックで「Meltype」を開く)",
-                LanguageMode::Alphanumeric => "Meltype: 英数 (クリックで日本語、右クリックで「Meltype」を開く)",
+                LanguageMode::Japanese => "Nextype: 日本語 (クリックで英数、右クリックで「Nextype」を開く)",
+                LanguageMode::Alphanumeric => "Nextype: 英数 (クリックで日本語、右クリックで「Nextype」を開く)",
             }))
         })
     }

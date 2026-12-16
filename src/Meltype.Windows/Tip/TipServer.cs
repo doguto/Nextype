@@ -116,9 +116,9 @@ internal sealed class TipServer : IDisposable
     {
         try
         {
-            using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\CTF\TIP\{417D801B-A9BD-4C26-BD16-356A825A6998}");
+            using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\CTF\TIP\{41625C54-CE78-40D8-B935-D1198CED5F01}");
             if (key is null) return "";
-            using var server = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Classes\CLSID\{417D801B-A9BD-4C26-BD16-356A825A6998}\InprocServer32");
+            using var server = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Classes\CLSID\{41625C54-CE78-40D8-B935-D1198CED5F01}\InprocServer32");
             return server?.GetValue(null) is string dll && File.Exists(dll) ? dll : "";
         }
         catch
@@ -140,7 +140,7 @@ internal sealed class TipServer : IDisposable
             foreach (var language in profiles.GetSubKeyNames())
             {
                 using var key = profiles.OpenSubKey(language);
-                if (key?.GetValueNames().Any(name => name.Contains("{417D801B-A9BD-4C26-BD16-356A825A6998}", StringComparison.OrdinalIgnoreCase)) == true) return true;
+                if (key?.GetValueNames().Any(name => name.Contains("{41625C54-CE78-40D8-B935-D1198CED5F01}", StringComparison.OrdinalIgnoreCase)) == true) return true;
             }
             return false;
         }
@@ -167,28 +167,28 @@ internal sealed class TipServer : IDisposable
         try
         {
             var manager = (ITfInputProcessorProfileMgr)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("33C53A50-F456-4884-B049-85FD643ECFED"))!)!;
-            var clsid = new Guid("417D801B-A9BD-4C26-BD16-356A825A6998");
-            var profile = new Guid("21F643F4-72D5-4946-BF70-0A126AB52D05");
+            var clsid = new Guid("41625C54-CE78-40D8-B935-D1198CED5F01");
+            var profile = new Guid("4265531A-918E-41A8-8660-FA28E96CA0B5");
             // 1 = TF_PROFILETYPE_INPUTPROCESSOR、0x20000000 = TF_IPPMF_FORSESSION、0x4 = TF_IPPMF_DONTCARECURRENTINPUTLANGUAGE
             var hr = manager.ActivateProfile(1, 0x0411, ref clsid, ref profile, IntPtr.Zero, 0x20000000 | 0x4);
-            if (hr < 0) Log.Warn($"Meltype IME に切り替えられませんでした (0x{hr:X8})。Win + Space で選んでください。");
+            if (hr < 0) Log.Warn($"Nextype IME に切り替えられませんでした (0x{hr:X8})。Win + Space で選んでください。");
             Marshal.ReleaseComObject(manager);
         }
         catch (Exception ex)
         {
-            Log.Warn($"Meltype IME に切り替えられませんでした: {ex.Message}");
+            Log.Warn($"Nextype IME に切り替えられませんでした: {ex.Message}");
         }
     }
 
     /// <summary>パイプの名前。ユーザーごとに分ける (同じ PC の別のユーザーの入力を受け取らないように)。</summary>
-    public static string PipeName => $"Meltype.Tip.{WindowsIdentity.GetCurrent().User?.Value ?? "user"}";
+    public static string PipeName => $"Nextype.Tip.{WindowsIdentity.GetCurrent().User?.Value ?? "user"}";
 
     public void Start()
     {
         // Start は UI スレッドから呼ぶ。Meltype.exe 自身の画面から来た要求を見分けるのに、このスレッドを覚えておく
         _uiThread = GetCurrentThreadId();
         _ = Task.Run(AcceptLoop);
-        Log.Info($"Meltype IME のサーバーを開始しました (\\\\.\\pipe\\{PipeName})。");
+        Log.Info($"Nextype IME のサーバーを開始しました (\\\\.\\pipe\\{PipeName})。");
     }
 
     private static PipeSecurity CreateSecurity()
@@ -227,7 +227,7 @@ internal sealed class TipServer : IDisposable
         }
         catch (Exception ex)
         {
-            if (!_labelWarned) Log.Warn($"Meltype IME: パイプに整合性レベルの印を付けられませんでした (ストアアプリからはつながりません): {ex.Message}");
+            if (!_labelWarned) Log.Warn($"Nextype IME: パイプに整合性レベルの印を付けられませんでした (ストアアプリからはつながりません): {ex.Message}");
             _labelWarned = true;
         }
         finally
@@ -260,7 +260,7 @@ internal sealed class TipServer : IDisposable
         }
         catch (Exception ex)
         {
-            Log.Warn($"Meltype IME: パイプのアクセス権を作れませんでした (ストアアプリからはつながりません): {ex.Message}");
+            Log.Warn($"Nextype IME: パイプのアクセス権を作れませんでした (ストアアプリからはつながりません): {ex.Message}");
             security = null;
         }
         var first = true;
@@ -297,18 +297,18 @@ internal sealed class TipServer : IDisposable
             }
             catch (UnauthorizedAccessException ex) when (first && recreating)
             {
-                Log.Error($"Meltype IME: パイプを作り直せませんでした (前のパイプがまだ残っているか、ほかのプログラムが同じ名前で作りました)。Meltype を再起動すると直ります: {ex.Message}");
+                Log.Error($"Nextype IME: パイプを作り直せませんでした (前のパイプがまだ残っているか、ほかのプログラムが同じ名前で作りました)。Nextype を再起動すると直ります: {ex.Message}");
                 return;
             }
             catch (UnauthorizedAccessException ex) when (first)
             {
-                Log.Error($"Meltype IME: 同じ名前のパイプがもうあるので、サーバーを始めません (Meltype がもう 1 つ動いているか、ほかのプログラムが使っています): {ex.Message}");
+                Log.Error($"Nextype IME: 同じ名前のパイプがもうあるので、サーバーを始めません (Nextype がもう 1 つ動いているか、ほかのプログラムが使っています): {ex.Message}");
                 return;
             }
             catch (Exception ex) when (first && security is not null)
             {
                 // 最初のパイプがアクセス権付きで作れない: 作れないままよりは、ストアアプリからつながらなくても、ほかのアプリで使えるほうがよい
-                Log.Warn($"Meltype IME: アクセス権付きのパイプを作れませんでした (ストアアプリからはつながりません): {ex.Message}");
+                Log.Warn($"Nextype IME: アクセス権付きのパイプを作れませんでした (ストアアプリからはつながりません): {ex.Message}");
                 security = null;
                 continue;
             }
@@ -317,14 +317,14 @@ internal sealed class TipServer : IDisposable
                 // 2 つ目からのパイプ: 一時的な失敗 (資源不足など) なので、アクセス権はそのままで、少しずつ間を空けてやり直す
                 // (アクセス権を外すと、ストアアプリからつながらないパイプが混ざる。止めると、それからつなぐアプリで使えなくなる)
                 createRetries++;
-                if (createRetries == 1) Log.Warn($"Meltype IME: パイプを作れませんでした (やり直します): {ex.Message}");
+                if (createRetries == 1) Log.Warn($"Nextype IME: パイプを作れませんでした (やり直します): {ex.Message}");
                 try { await Task.Delay(Math.Min(5000, 500 * createRetries), _stop.Token).ConfigureAwait(false); }
                 catch (OperationCanceledException) { return; }
                 continue;
             }
             catch (Exception ex)
             {
-                Log.Error($"Meltype IME: パイプを作れませんでした: {ex}");
+                Log.Error($"Nextype IME: パイプを作れませんでした: {ex}");
                 return;
             }
             // 作り直しで独占せずに作ったのに、その間に自分のつながりが全部切れていた: これが新しいパイプの最初の 1 つで、
@@ -354,7 +354,7 @@ internal sealed class TipServer : IDisposable
                 }
                 catch (Exception ex)
                 {
-                    if (failures == 0) Log.Warn($"Meltype IME: パイプでつながりを待てませんでした (待ち直します): {ex.Message}");
+                    if (failures == 0) Log.Warn($"Nextype IME: パイプでつながりを待てませんでした (待ち直します): {ex.Message}");
                     if (!DisconnectNamedPipe(pipe.SafePipeHandle) || failures >= 5) break;
                     try { await Task.Delay(Math.Min(1000, 50 * (failures + 1)), _stop.Token).ConfigureAwait(false); }
                     catch (OperationCanceledException) { pipe.Dispose(); return; }
@@ -362,7 +362,7 @@ internal sealed class TipServer : IDisposable
             }
             if (!connected)
             {
-                if (recreated++ == 0) Log.Warn("Meltype IME: 待っているパイプを作り直します。");
+                if (recreated++ == 0) Log.Warn("Nextype IME: 待っているパイプを作り直します。");
                 pipe.Dispose();
                 first = recreating = true;
                 // 同じ失敗が続いても空回りしないように
@@ -378,7 +378,7 @@ internal sealed class TipServer : IDisposable
             {
                 // つながりが多すぎる (アプリの数ではありえない): 断る
                 Interlocked.Decrement(ref _connections);
-                if (!_tooManyWarned) Log.Warn($"Meltype IME: つながりが多すぎる ({MaxConnections}) ので、新しいつながりを断りました。");
+                if (!_tooManyWarned) Log.Warn($"Nextype IME: つながりが多すぎる ({MaxConnections}) ので、新しいつながりを断りました。");
                 _tooManyWarned = true;
                 pipe.Dispose();
                 // 断り続けて空回りしないように、少し待つ
@@ -416,7 +416,7 @@ internal sealed class TipServer : IDisposable
     private void LogSlow(TipRequest request, long waitedMs, long handledMs)
     {
         if (waitedMs + handledMs < SlowRequestMs || Interlocked.Increment(ref _slowRequests) > 20) return;
-        Log.Warn($"Meltype IME: 要求 ({request.Type}) の応答に {waitedMs + handledMs}ms かかりました (UI スレッドが空くのを待った時間 {waitedMs}ms・処理 {handledMs}ms)。");
+        Log.Warn($"Nextype IME: 要求 ({request.Type}) の応答に {waitedMs + handledMs}ms かかりました (UI スレッドが空くのを待った時間 {waitedMs}ms・処理 {handledMs}ms)。");
     }
 
     private const int SlowRequestMs = 50;
@@ -487,7 +487,7 @@ internal sealed class TipServer : IDisposable
                     }
                     else if (request.Panic is { } panic)
                     {
-                        ReportPanic(host.Process ?? "Meltype", panic);
+                        ReportPanic(host.Process ?? "Nextype", panic);
                         reply = "{}";
                     }
                     else if (request.CaretOnly && request.Caret is { } caretRect)
@@ -514,8 +514,8 @@ internal sealed class TipServer : IDisposable
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     var count = Interlocked.Increment(ref _requestErrors);
-                    if (count == 1) Log.Error($"Meltype IME: 要求を処理できませんでした: {ex}");
-                    else if (count <= 20) Log.Error($"Meltype IME: 要求を処理できませんでした: {ex.Message}");
+                    if (count == 1) Log.Error($"Nextype IME: 要求を処理できませんでした: {ex}");
+                    else if (count <= 20) Log.Error($"Nextype IME: 要求を処理できませんでした: {ex.Message}");
                     reply = Inactive;
                 }
                 var bytes = Encoding.UTF8.GetBytes(reply);
@@ -642,10 +642,10 @@ internal sealed class TipServer : IDisposable
             if (!alt || repeat || _alt != 0) return false;
             var thread = FocusThread(foreground.Window);
             var window = MessageWindow(thread);
-            var skipped = !_captures.TryGetValue(thread, out var capture) ? $"フォーカスのあるスレッド {thread} から、Meltype IME の要求が来ていない"
+            var skipped = !_captures.TryGetValue(thread, out var capture) ? $"フォーカスのあるスレッド {thread} から、Nextype IME の要求が来ていない"
                 : capture?.AltKeys != true ? "本体が受け持っていないか、設定「左 Alt で英数 / 右 Alt で日本語」が OFF"
                 : !ForegroundTracker.CanSendInputTo(foreground) ? "管理者として動くアプリには、止めた解放を送り直せない"
-                : window is null ? $"スレッド {thread} に Meltype IME のメッセージ用のウィンドウが無い"
+                : window is null ? $"スレッド {thread} に Nextype IME のメッセージ用のウィンドウが無い"
                 : null;
             if (skipped is not null || window is not { } target)
             {
@@ -696,7 +696,7 @@ internal sealed class TipServer : IDisposable
         var window = MessageWindow(thread);
         // 管理者として動くアプリのウィンドウには、ふつうの権限から知らせを送れない (UIPI)
         var skipped = !ForegroundTracker.CanSendInputTo(foreground) ? "管理者として動くアプリには知らせを送れない"
-            : window is not { } target ? $"スレッド {thread} に Meltype IME のメッセージ用のウィンドウが無い"
+            : window is not { } target ? $"スレッド {thread} に Nextype IME のメッセージ用のウィンドウが無い"
             : !Native.PostMessageW(target, CapsLockMessage, (int)modifiers, 0) ? "知らせを送れない"
             : null;
         if (skipped != _capsLockSkipped && skipped is not null) Log.Info($"CapsLock を本体に送らずにアプリに通します ({foreground.ProcessName}): {skipped}");
@@ -740,8 +740,8 @@ internal sealed class TipServer : IDisposable
     /// <summary>DLL がそのスレッドに作ったメッセージ用のウィンドウ (TextService::CreateMessageWindow)。</summary>
     private static IntPtr? MessageWindow(uint thread)
     {
-        for (var window = Native.FindWindowExW(Native.HWND_MESSAGE, IntPtr.Zero, "Meltype.Tip.Messages", null); window != IntPtr.Zero;
-             window = Native.FindWindowExW(Native.HWND_MESSAGE, window, "Meltype.Tip.Messages", null))
+        for (var window = Native.FindWindowExW(Native.HWND_MESSAGE, IntPtr.Zero, "Nextype.Tip.Messages", null); window != IntPtr.Zero;
+             window = Native.FindWindowExW(Native.HWND_MESSAGE, window, "Nextype.Tip.Messages", null))
         {
             if (Native.GetWindowThreadProcessId(window, out _) == thread) return window;
         }
@@ -892,7 +892,7 @@ internal sealed class TipServer : IDisposable
     private void Greet(string process)
     {
         var shown = Shown(process);
-        if (_greeted.Count < MaxGreeted && _greeted.Add(shown)) Log.Info($"Meltype IME: {shown} からつながりました。");
+        if (_greeted.Count < MaxGreeted && _greeted.Add(shown)) Log.Info($"Nextype IME: {shown} からつながりました。");
     }
 
     // 名前はアプリの側から来るので、ログと通知を崩さないように短くして、改行などは消す

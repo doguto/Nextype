@@ -84,7 +84,7 @@ public static class Backup
             using var document = JsonDocument.Parse(content);
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("format", out var format) || format.GetString() != Format)
-                throw new InvalidDataException("Meltype のバックアップのファイルではありません。");
+                throw new InvalidDataException("Nextype のバックアップのファイルではありません。");
             return new BackupContents(root.GetProperty("created").GetString() ?? "", root.GetProperty("app").GetString() ?? "",
                 [.. root.GetProperty("files").EnumerateObject().Where(file => IsRestorableName(file.Name)).Select(file => (file.Name, file.Value.GetBytesFromBase64()))]);
         }

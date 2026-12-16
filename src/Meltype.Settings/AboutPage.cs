@@ -13,7 +13,7 @@ namespace Meltype.SettingsApp;
 /// </summary>
 internal static class AboutPage
 {
-    public const string Title = "Meltype";
+    public const string Title = "Nextype";
 
     public static Control Build(Window owner, SettingsStore store, Control settings)
     {
@@ -33,8 +33,8 @@ internal static class AboutPage
             settings,
             .. home,
             Pages.Card(
-                Pages.Heading($"Meltype {ProjectInfo.WithCommit(ProjectInfo.CoreVersion)}"),
-                Pages.Hint("Copyright (C) 2026 雪代 / Yukishiro。GNU GPL v3 以降で配布する無保証のソフトウェアです。"),
+                Pages.Heading($"Nextype {ProjectInfo.WithCommit(ProjectInfo.CoreVersion)}"),
+                Pages.Hint("Meltype (Copyright (C) 2026 雪代 / Yukishiro) を改変したものです。GNU GPL v3 以降で配布する無保証のソフトウェアです。"),
                 Pages.Row(source, SettingEditors.Button("ライセンス…", async () => await Pages.Popup(owner, "ライセンス", 640, Pages.Layout("ライセンス", "", License()))))),
             Pages.Card(
                 Pages.Heading("データフォルダー"),
@@ -51,7 +51,7 @@ internal static class AboutPage
         Text = "Copyright (C) 2026 雪代 / Yukishiro (@yksr_melt / @yksr-melt)\n\n" +
             "このプログラムはフリーソフトウェアです。GNU General Public License (バージョン 3、またはそれ以降のバージョン) の条件で再配布・改変できます。" +
             "このプログラムは無保証です。詳しくは GNU GPL を参照してください。\n" +
-            "GPL v3 の条件で使えない (非公開で利用したい) 場合は、メールでご相談ください: " + ProjectInfo.Contact + "\n\n" +
+            "Nextype は Meltype (https://github.com/meltype/Meltype) を 2026 年 12 月に改変したものです。Meltype の作者とは関係ありません。\n\n" +
             "変換エンジン Mozc は BSD-3-Clause ライセンスです。\n" +
             "英訳の候補・英字で書く語の候補・よく使う語の読みの一覧は JMdict (Electronic Dictionary Research and Development Group) を元にしています (CC BY-SA 4.0)。\n" +
             "候補の意味はウィクショナリー日本語版 (Wiktionary の執筆者) を元にしています (CC BY-SA 4.0)。\n" +
@@ -73,7 +73,7 @@ internal static class AboutPage
         });
         return Pages.Card(
             Pages.Heading("不具合の報告・提案"),
-            Pages.Hint("Meltype の版と実行環境を入れた、GitHub の報告の画面を開きます。"),
+            Pages.Hint("Nextype の版と実行環境を入れた、GitHub の報告の画面を開きます。"),
             Pages.Row(open),
             message);
     }

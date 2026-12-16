@@ -378,7 +378,7 @@ impl Ime {
             Handled::Answered { used, .. } => !used,
             Handled::Unused => true,
             Handled::NoAnswer { inserted } => {
-                log!("Meltype.exe から応答が来ないので、打った文字をそのまま入れました");
+                log!("Nextype.exe から応答が来ないので、打った文字をそのまま入れました");
                 !inserted && mode_key.is_none()
             }
             Handled::NoSession => {

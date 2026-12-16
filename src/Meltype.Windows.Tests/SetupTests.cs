@@ -19,7 +19,7 @@ public static class SetupTests
     {
         var app = Path.Combine(root.Path, "app");
         Directory.CreateDirectory(app);
-        File.Copy(Engine, Path.Combine(app, "Meltype.exe"));
+        File.Copy(Engine, Path.Combine(app, "Nextype.exe"));
         foreach (var name in Payload.WizardFiles) root.Write($"app/{name}", name);
         root.Write("app/dotnet/shared/日本語の名前 と 空白.txt", new string('x', 1000));
         root.Write("app/tip/x64/MeltypeTipImpl.dll", new string('t', 300));
@@ -105,7 +105,7 @@ public static class SetupTests
         File.WriteAllBytes(engine, signed);
         var app = Path.Combine(root.Path, "app");
         Directory.CreateDirectory(app);
-        File.Copy(Engine, Path.Combine(app, "Meltype.exe"));
+        File.Copy(Engine, Path.Combine(app, "Nextype.exe"));
         foreach (var name in Payload.WizardFiles) root.Write($"app/{name}", name);
         var setup = root.File("setup.exe");
 
@@ -139,7 +139,7 @@ public static class SetupTests
     }
 
     [Theory]
-    [InlineData("/DIR=C:\\Meltype")]
+    [InlineData("/DIR=C:\\Nextype")]
     [InlineData("/MERGETASKS=desktopicon")]
     public static void Parse_RejectsUnknownArguments(string arg) => Assert.Throws<ArgumentException>(() => SetupOptions.Parse([arg]));
 

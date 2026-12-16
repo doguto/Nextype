@@ -11,9 +11,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <AssemblyName>MeltypeSetup</AssemblyName>
+    <AssemblyName>NextypeSetup</AssemblyName>
     <RootNamespace>Meltype.Setup</RootNamespace>
-    <Product>Meltype</Product>
+    <Product>Nextype</Product>
     <ApplicationIcon>..\..\native\tip\meltype.ico</ApplicationIcon>
     <!-- メッセージボックスを高 DPI でぼやけさせず、今の見た目のボタンで出す -->
     <ApplicationManifest>app.manifest</ApplicationManifest>

@@ -89,7 +89,7 @@ internal sealed class MeltypeEngine : IDisposable
     private static Settings RunningSettings(Settings? previous, Settings next)
     {
         if (next.Mode != InputMode.Tsf || (!AppPaths.IsPortable && Tip.TipServer.IsUsable)) return next;
-        if (previous?.Mode != next.Mode) Log.Warn("Meltype IME を使えない (ポータブル版・登録されていない・登録済みの Meltype IME がこの Meltype.exe と別ビルド・キーボードの一覧に無い) ので、Meltype キーボードで動かします。");
+        if (previous?.Mode != next.Mode) Log.Warn("Nextype IME を使えない (ポータブル版・登録されていない・登録済みの Nextype IME がこの Nextype.exe と別ビルド・キーボードの一覧に無い) ので、Nextype キーボードで動かします。");
         var running = next.Clone();
         running.Mode = InputMode.Keyboard;
         return running;
@@ -105,7 +105,7 @@ internal sealed class MeltypeEngine : IDisposable
     private void SaveKeyboardIfTsfUnusable()
     {
         if (_settings.Mode != InputMode.Tsf || AppPaths.IsPortable || !Tip.TipServer.IsKnownUnusable) return;
-        Log.Info("Meltype IME を使えないので、動作モードを Meltype キーボードにしました。");
+        Log.Info("Nextype IME を使えないので、動作モードを Nextype キーボードにしました。");
         EditSettings(settings => settings.Mode = InputMode.Keyboard);
     }
 
@@ -124,7 +124,7 @@ internal sealed class MeltypeEngine : IDisposable
     public void Start()
     {
         _monitor.Start();
-        Log.Info($"Meltype を開始しました (モード: {_running.Mode}, 有効: {(_running.Enabled ? "ON" : "OFF")})。");
+        Log.Info($"Nextype を開始しました (モード: {_running.Mode}, 有効: {(_running.Enabled ? "ON" : "OFF")})。");
     }
 
     public bool Enabled
@@ -235,7 +235,7 @@ internal sealed class MeltypeEngine : IDisposable
         _monitor.Dispose();
         _remote.Dispose();
         // ログのファイルは Runtime が閉じるので、先に書く
-        Log.Info("Meltype を終了しました。");
+        Log.Info("Nextype を終了しました。");
         Runtime.Dispose();
     }
 }

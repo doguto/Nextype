@@ -29,7 +29,7 @@ internal static class WindowsCards
     public static IEnumerable<Control> Bottom()
     {
         var message = Pages.Message();
-        yield return Row("Meltype を終了",
+        yield return Row("Nextype を終了",
             SettingEditors.Button("終了", () => Exit(message)), message);
         if (!AppPaths.IsPortable) yield return Uninstall();
     }
@@ -48,15 +48,15 @@ internal static class WindowsCards
         catch (Win32Exception ex)
         {
             // Meltype.Settings だけをビルドして動かしているとき (Meltype.exe は別のプロジェクト)
-            Diagnostics.Log.Warn($"Meltype を起動できませんでした: {ex.Message}");
+            Diagnostics.Log.Warn($"Nextype を起動できませんでした: {ex.Message}");
         }
     }
 
-    private static string MeltypeExe => Path.Combine(AppContext.BaseDirectory, "Meltype.exe");
+    private static string MeltypeExe => Path.Combine(AppContext.BaseDirectory, "Nextype.exe");
 
     // Meltype.exe --exit・--open の終了コード 3 (AppSignal): このフォルダーの Meltype.exe は動いておらず、ほかのフォルダーの Meltype.exe が動いている
     private static string OtherFolderRunning =>
-        $"ほかのフォルダーの Meltype (インストール版か、ほかのポータブル版) が動いています。そちらの「Meltype」で終了してから、この画面を閉じて {AppContext.BaseDirectory} の Meltype を開き直してください。";
+        $"ほかのフォルダーの Nextype (インストール版か、ほかのポータブル版) が動いています。そちらの「Nextype」で終了してから、この画面を閉じて {AppContext.BaseDirectory} の Nextype を開き直してください。";
 
     /// <summary>
     /// このフォルダーの Meltype.exe が終わったら、設定アプリも閉じる。終了はどの設定アプリ (スタートメニューから 2 つ開いたとき・単語の登録の窓)
@@ -86,14 +86,14 @@ internal static class WindowsCards
             switch (process.ExitCode)
             {
                 case 0 or 1: Shutdown(); break;
-                case 2: Pages.Show(message, "Meltype が終了しませんでした。入力の処理は動いたままです。もう一度押すか、タスク マネージャーで Meltype.exe を終了してください。", error: true); break;
+                case 2: Pages.Show(message, "Nextype が終了しませんでした。入力の処理は動いたままです。もう一度押すか、タスク マネージャーで Nextype.exe を終了してください。", error: true); break;
                 case 3: Pages.Show(message, OtherFolderRunning, error: true); break;
-                default: Pages.Show(message, $"Meltype.exe が終了の合図を送れませんでした (終了コード {process.ExitCode})。Meltype を入れ直してください。", error: true); break;
+                default: Pages.Show(message, $"Nextype.exe が終了の合図を送れませんでした (終了コード {process.ExitCode})。Nextype を入れ直してください。", error: true); break;
             }
         }
         catch (Win32Exception ex)
         {
-            Pages.Show(message, $"Meltype.exe を実行できませんでした: {ex.Message}", error: true);
+            Pages.Show(message, $"Nextype.exe を実行できませんでした: {ex.Message}", error: true);
         }
     }
 
@@ -198,15 +198,15 @@ internal static class WindowsCards
             switch (process.ExitCode)
             {
                 case 0: break;
-                case 1: Pages.Show(message, "Meltype が動いていません。この画面を閉じて、スタートメニューの「Meltype」を開き直してください。", error: true); break;
+                case 1: Pages.Show(message, "Nextype が動いていません。この画面を閉じて、スタートメニューの「Nextype」を開き直してください。", error: true); break;
                 case 3: Pages.Show(message, OtherFolderRunning, error: true); break;
                 // Meltype.exe と設定アプリの版が違う (Meltype.exe がこの画面を知らない)
-                default: Pages.Show(message, $"Meltype.exe がこの画面を開けませんでした (終了コード {process.ExitCode})。Meltype を入れ直してください。", error: true); break;
+                default: Pages.Show(message, $"Nextype.exe がこの画面を開けませんでした (終了コード {process.ExitCode})。Nextype を入れ直してください。", error: true); break;
             }
         }
         catch (Win32Exception ex)
         {
-            Pages.Show(message, $"Meltype.exe を実行できませんでした: {ex.Message}", error: true);
+            Pages.Show(message, $"Nextype.exe を実行できませんでした: {ex.Message}", error: true);
         }
     }
 }

@@ -19,7 +19,7 @@ public static class WindowsAppProcesses
     /// Meltype.exe が終了・画面を開く合図を受け取る窓 (Meltype.Windows の AppSignal) の名前。どのフォルダーの Meltype.exe も同じ名前で作る。
     /// 前の版の Meltype.exe --exit (インストーラーが実行する) と、動いている前の版の Meltype が、互いに窓を見つけられるように名前を変えない。
     /// </summary>
-    public const string SignalCaption = "Meltype.ExitSignal";
+    public const string SignalCaption = "Nextype.ExitSignal";
 
     /// <summary>
     /// このフォルダーの Meltype.exe の合図の窓。Meltype.exe が起動の途中 (合図の窓をまだ作っていない) なら、作るまで最長 wait 待つ。
@@ -32,7 +32,7 @@ public static class WindowsAppProcesses
         {
             for (var window = FindWindowEx(IntPtr.Zero, IntPtr.Zero, null, SignalCaption); window != IntPtr.Zero; window = FindWindowEx(IntPtr.Zero, window, null, SignalCaption))
             {
-                if (GetWindowThreadProcessId(window, out var id) != 0 && InThisFolder((int)id, "Meltype.exe")) return window;
+                if (GetWindowThreadProcessId(window, out var id) != 0 && InThisFolder((int)id, "Nextype.exe")) return window;
             }
             if (deadline.Elapsed >= wait || !MeltypeStartingHere()) return IntPtr.Zero;
             Thread.Sleep(100);
@@ -48,10 +48,10 @@ public static class WindowsAppProcesses
     // 多重起動の防止で終わるプロセス (ほかのフォルダーの Meltype.exe が動いているとき) は、終わるまで数えられる
     private static bool MeltypeStartingHere()
     {
-        var processes = Process.GetProcessesByName("Meltype");
+        var processes = Process.GetProcessesByName("Nextype");
         try
         {
-            return processes.Any(p => p.Id != Environment.ProcessId && InThisFolder(p.Id, "Meltype.exe"));
+            return processes.Any(p => p.Id != Environment.ProcessId && InThisFolder(p.Id, "Nextype.exe"));
         }
         finally
         {

@@ -28,7 +28,7 @@ public sealed class Payload : IDisposable
     /// ウィザードの画面 (設定アプリの --setup) を動かすのに要るファイル。設定アプリと、その描画に使う DLL (SkiaSharp・HarfBuzzSharp・ANGLE)。
     /// ウィザードの「ライセンス」で開く LICENSE.txt も入れる。Avalonia の版を上げて DLL が変わったら、ここも変える (無ければ作るときに止まる)。
     /// </summary>
-    public static readonly string[] WizardFiles = ["MeltypeSettings.exe", "libSkiaSharp.dll", "libHarfBuzzSharp.dll", "av_libglesv2.dll", "LICENSE.txt"];
+    public static readonly string[] WizardFiles = ["NextypeSettings.exe", "libSkiaSharp.dll", "libHarfBuzzSharp.dll", "av_libglesv2.dll", "LICENSE.txt"];
 
     /// <summary>エンジン自身をインストール先に置く名前。「設定 → アプリ」のアンインストールは、これを /UNINSTALL で実行する。</summary>
     public const string Uninstaller = "uninstall.exe";
@@ -153,8 +153,8 @@ public sealed class Payload : IDisposable
         files.Add(Uninstaller, engine);
         var missing = WizardFiles.Where(name => !files.ContainsKey(name)).ToList();
         if (missing.Count > 0) throw new FileNotFoundException($"ウィザードの画面に要るファイルがありません: {string.Join(", ", missing)}");
-        var meltype = files.GetValueOrDefault("Meltype.exe") ?? throw new FileNotFoundException("Meltype.exe がありません。");
-        var version = FileVersionInfo.GetVersionInfo(meltype).ProductVersion ?? throw new InvalidDataException("Meltype.exe に版がありません。");
+        var meltype = files.GetValueOrDefault("Nextype.exe") ?? throw new FileNotFoundException("Nextype.exe がありません。");
+        var version = FileVersionInfo.GetVersionInfo(meltype).ProductVersion ?? throw new InvalidDataException("Nextype.exe に版がありません。");
         // setup-ime.ps1 は、tip フォルダー (Meltype IME の DLL) と一緒に Build-Package.ps1 が置く
         var hasIme = files.ContainsKey("setup-ime.ps1") && files.Keys.Any(name => name.StartsWith("tip/", StringComparison.Ordinal));
         var size = files.Values.Sum(file => new FileInfo(file).Length);

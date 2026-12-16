@@ -20,7 +20,7 @@ internal sealed class LogForm : Form
     public LogForm(MeltypeEngine engine)
     {
         _engine = engine;
-        Text = "Meltype ログ / 判定理由";
+        Text = "Nextype ログ / 判定理由";
         StartPosition = FormStartPosition.CenterScreen;
         Size = new Size(900, 520);
         Font = new Font("Yu Gothic UI", 9F);

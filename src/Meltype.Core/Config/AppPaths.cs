@@ -6,7 +6,7 @@ namespace Meltype.Config;
 /// <summary>通常版とポータブル版でデータの保存先を切り替える。</summary>
 public static class AppPaths
 {
-    private const string PortableMarker = "Meltype.portable";
+    private const string PortableMarker = "Nextype.portable";
 
     /// <summary>app フォルダーにポータブル版のマーカーがあれば有効。</summary>
     public static bool IsPortable { get; } = File.Exists(Path.Combine(AppContext.BaseDirectory, PortableMarker));
@@ -31,7 +31,7 @@ public static class AppPaths
             return overrideDirectory;
         if (isPortable)
             return Path.Combine(appBaseDirectory, "data");
-        return Path.Combine(localAppDataDirectory, "Meltype");
+        return Path.Combine(localAppDataDirectory, "Nextype");
     }
 
     /// <summary>

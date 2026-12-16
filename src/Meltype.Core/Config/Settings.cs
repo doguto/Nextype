@@ -160,9 +160,9 @@ public enum CommitMethod
 public enum InputMode
 {
     /// <summary>Meltype 自身の変換ボックスで入力する (半角/全角 不要)。</summary>
-    [Description("Meltype キーボード (変換ボックスで入力)")] Keyboard = 0,
+    [Description("Nextype キーボード (変換ボックスで入力)")] Keyboard = 0,
     /// <summary>Windows の IME (TSF) として、入力欄に直接入力する。キーボードフックは使わない。</summary>
-    [Description("Meltype IME (入力欄に直接入力)")] Tsf = 2,
+    [Description("Nextype IME (入力欄に直接入力)")] Tsf = 2,
 }
 
 [TypeConverter(typeof(ExpandableObjectConverter))]
@@ -171,7 +171,7 @@ public sealed record AppRule
     [DisplayName("プロセス名"), Description("例: code.exe")]
     public string Process { get; set; } = "";
 
-    [DisplayName("Meltype を使う")]
+    [DisplayName("Nextype を使う")]
     public bool Enabled { get; set; } = true;
 
     [DisplayName("種類"), Description("コード: コメントと \"…\" の中だけ日本語を判定します。")]
@@ -244,10 +244,10 @@ public sealed class Settings
     public string? Schema { get; set; } = "./" + SettingsSchema.FileName;
 
     // 設定画面は、分類の中の項目をここに書いた順に並べる。分類の並びは設定アプリ (src/Meltype.Settings) の MainWindow.PageOrder
-    [Category("Meltype"), DisplayName("有効にする")]
+    [Category("Nextype"), DisplayName("有効にする")]
     public bool Enabled { get; set; } = true;
 
-    [Category("Meltype"), DisplayName("動作モード"), Platforms(Platform.Windows)]
+    [Category("Nextype"), DisplayName("動作モード"), Platforms(Platform.Windows)]
     [JsonConverter(typeof(InputModeJsonConverter))]
     public InputMode Mode { get; set; } = InputMode.Tsf;
 
@@ -256,7 +256,7 @@ public sealed class Settings
     public InputStyle InputStyle { get; set; } = InputStyle.Romaji;
 
     [Category("入力方式"), DisplayName("ローマ字の配列"), Platforms(Platform.Windows),
-     Description("Meltype キーボードのみ。")]
+     Description("Nextype キーボードのみ。")]
     public RomajiLayout RomajiLayout { get; set; } = RomajiLayout.Qwerty;
 
     [Category("入力方式"), DisplayName("ローマ字の表"),
@@ -264,7 +264,7 @@ public sealed class Settings
     public RomajiTable RomajiTable { get; set; } = RomajiTable.Standard;
 
     [Category("入力方式"), DisplayName("かな配列"), Platforms(Platform.Windows),
-     Description("Meltype キーボードのみ。")]
+     Description("Nextype キーボードのみ。")]
     public KanaLayout KanaLayout { get; set; } = KanaLayout.Jis;
 
     [Category("英語 / 日本語の判定"), DisplayName("自動で判定する")]
@@ -310,7 +310,7 @@ public sealed class Settings
     public bool CodeCommentRem { get; set; } = true;
 
     [Category("変換"), DisplayName("ライブ変換"),
-     Description("Meltype キーボードのみ。")]
+     Description("Nextype キーボードのみ。")]
     public bool LiveConversion { get; set; } = true;
 
     [Category("変換"), DisplayName("予測変換の候補"),
@@ -486,7 +486,7 @@ public sealed class Settings
     public string CompositionFont { get; set; } = "";
 
     [Category("表示"), DisplayName("変換ボックスの色"), Platforms(Platform.Windows),
-     Description("カスタムは Meltype キーボードのみ。")]
+     Description("カスタムは Nextype キーボードのみ。")]
     public CompositionTheme CompositionTheme { get; set; } = CompositionTheme.Dark;
 
     [Category("表示"), DisplayName("変換ボックスのカスタムの色: 背景"), Platforms(Platform.Windows),
@@ -504,7 +504,7 @@ public sealed class Settings
     public TypedKeysStyle TypedKeys { get; set; } = TypedKeysStyle.Keys;
 
     [Category("表示"), DisplayName("スムーズカーソル"), Platforms(Platform.Windows),
-     Description("Meltype IME のみ。")]
+     Description("Nextype IME のみ。")]
     public bool SmoothCaret { get; set; }
 
     /// <summary>スムーズカーソルを有効にするか (Meltype が有効で、Meltype IME を使っているときだけ)。</summary>

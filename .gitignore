@@ -2,7 +2,7 @@
 bin/
 obj/
 dist/
-# dev.sh のビルド結果とデータ
+# dev.sh のビルド結果
 .local/
 build-check/
 revised-build*/

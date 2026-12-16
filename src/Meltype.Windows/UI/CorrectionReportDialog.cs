@@ -24,7 +24,7 @@ internal sealed class CorrectionReportDialog : Form
 
     public CorrectionReportDialog(CorrectionLog log, Config.Settings settings)
     {
-        Text = "Meltype 直した誤判定を報告";
+        Text = "Nextype 直した誤判定を報告";
         // 期待した結果などを日本語で打てるようにする。打ったものの欄はキーをそのまま書くので英数のまま。
         // 最後に押したキーは選ぶだけの欄だが、入力欄と判定して「あ」の表示を出し、開いた一覧が閉じていた
         Input.ForegroundTracker.AllowTyping(this, _typed, _key);
@@ -40,7 +40,7 @@ internal sealed class CorrectionReportDialog : Form
             AutoSize = true,
             MaximumSize = new Size(600, 0),
             Padding = new Padding(10, 10, 10, 6),
-            Text = "最近、自分で直した判定です (Meltype を終了すると消えます。どこにも送っていません)。\n"
+            Text = "最近、自分で直した判定です (Nextype を終了すると消えます。どこにも送っていません)。\n"
                 + "選んで中身を確かめ、見られて困る文は似た例に書き換えてから「GitHub で報告」を押すと、「変換・判定の間違い」の報告の画面が開きます。",
         };
 

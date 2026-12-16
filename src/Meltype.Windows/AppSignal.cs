@@ -16,8 +16,8 @@ internal sealed class AppSignal : NativeWindow, IDisposable
 {
     // 前の版は画面を開く合図を知らないので、受け取っても何もしない
     private const uint MSGFLT_ALLOW = 1;
-    private static readonly uint ExitMessage = RegisterWindowMessage("Meltype.Exit");
-    private static readonly uint OpenMessage = RegisterWindowMessage("Meltype.Open");
+    private static readonly uint ExitMessage = RegisterWindowMessage("Nextype.Exit");
+    private static readonly uint OpenMessage = RegisterWindowMessage("Nextype.Open");
 
     /// <summary>画面を開く合図が届いた (UI スレッド)。</summary>
     public event Action<AppWindow>? OpenRequested;

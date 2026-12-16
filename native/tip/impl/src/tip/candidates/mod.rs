@@ -67,8 +67,8 @@ use draw::*;
 use element::*;
 use window::*;
 
-const CLASS: PCWSTR = w!("MeltypeCandidateWindow");
-const MEANING_CLASS: PCWSTR = w!("MeltypeMeaningWindow");
+const CLASS: PCWSTR = w!("NextypeCandidateWindow");
+const MEANING_CLASS: PCWSTR = w!("NextypeMeaningWindow");
 const PAGE: usize = 9;
 const MEANING_TIMER: usize = 1;
 

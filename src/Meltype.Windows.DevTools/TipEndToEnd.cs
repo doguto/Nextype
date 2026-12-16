@@ -14,8 +14,8 @@ namespace Meltype.DevTools;
 /// </summary>
 internal static class TipEndToEnd
 {
-    private static readonly Guid ClsidTextService = new("417D801B-A9BD-4C26-BD16-356A825A6998");
-    private static readonly Guid ProfileGuid = new("21F643F4-72D5-4946-BF70-0A126AB52D05");
+    private static readonly Guid ClsidTextService = new("41625C54-CE78-40D8-B935-D1198CED5F01");
+    private static readonly Guid ProfileGuid = new("4265531A-918E-41A8-8660-FA28E96CA0B5");
     private static readonly Guid ClsidProfiles = new("33C53A50-F456-4884-B049-85FD643ECFED");
 
     [ComImport, Guid("71c6e74c-0f28-11d8-a82a-00065b84435c"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -95,7 +95,7 @@ internal static class TipEndToEnd
         }
 
         Application.EnableVisualStyles();
-        var form = new Form { Text = "Meltype IME test", Width = 600, Height = 300, StartPosition = FormStartPosition.CenterScreen, TopMost = true };
+        var form = new Form { Text = "Nextype IME test", Width = 600, Height = 300, StartPosition = FormStartPosition.CenterScreen, TopMost = true };
         var box = new RichTextBox { Dock = DockStyle.Fill, Font = new Font("Yu Gothic UI", 14) };
         form.Controls.Add(box);
         var controlEnters = 0;

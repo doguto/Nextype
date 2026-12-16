@@ -95,7 +95,7 @@ fn log_enabled() -> bool {
     *ENABLED.get_or_init(|| {
         log_allowed()
             && (std::env::var("MELTYPE_TIP_LOG").is_ok_and(|v| v.starts_with('1'))
-                || std::env::var_os("LOCALAPPDATA").is_some_and(|dir| std::path::Path::new(&dir).join(r"Meltype\tip-log").exists()))
+                || std::env::var_os("LOCALAPPDATA").is_some_and(|dir| std::path::Path::new(&dir).join(r"Nextype\tip-log").exists()))
     })
 }
 
@@ -114,7 +114,7 @@ pub fn write_error(message: std::fmt::Arguments) {
 
 fn append(message: std::fmt::Arguments) {
     let Some(dir) = std::env::var_os("LOCALAPPDATA") else { return };
-    let Ok(mut file) = std::fs::OpenOptions::new().append(true).create(true).open(std::path::Path::new(&dir).join(r"Meltype\tip.log")) else {
+    let Ok(mut file) = std::fs::OpenOptions::new().append(true).create(true).open(std::path::Path::new(&dir).join(r"Nextype\tip.log")) else {
         return;
     };
     let now = unsafe { windows::Win32::System::SystemInformation::GetLocalTime() };

@@ -17,8 +17,7 @@ internal sealed class Updater : IDisposable
     private static readonly TimeSpan FirstCheck = TimeSpan.FromMinutes(2), Interval = TimeSpan.FromHours(6);
 
     /// <summary>
-    /// 自動で更新するか。更新は本家のリリースを入れるので、フォークで ON にすると、フォークで足した機能が消える。
-    /// 設定ファイルは本家と同じ場所で、自動更新が ON のまま残っていることがあるので、設定の既定値ではなくここで止める。
+    /// 自動で更新するか。Nextype はリリースを出していないので止めておく。
     /// </summary>
     internal static bool Automatic => false;
 
@@ -86,7 +85,7 @@ internal sealed class Updater : IDisposable
                 File.Delete(ApplyingFile);
                 if (IsNewer(tried))
                 {
-                    Log.Warn($"Meltype {tried} への更新に失敗したようです。もう一度ダウンロードするまで、自動では更新しません。");
+                    Log.Warn($"Nextype {tried} への更新に失敗したようです。もう一度ダウンロードするまで、自動では更新しません。");
                     File.Delete(ReadyFile);
                     FailedVersion = tried;
                     return false;
@@ -114,7 +113,7 @@ internal sealed class Updater : IDisposable
             var start = new ProcessStartInfo(staged.Setup) { UseShellExecute = false, WorkingDirectory = Path.GetTempPath() };
             foreach (var arg in new[] { "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", $"/LOG={InstallLog}" }) start.ArgumentList.Add(arg);
             Process.Start(start);
-            Log.Info($"Meltype {staged.Version} に更新します。");
+            Log.Info($"Nextype {staged.Version} に更新します。");
             return true;
         }
         catch (Exception ex)
@@ -129,7 +128,7 @@ internal sealed class Updater : IDisposable
     /// <summary>今すぐ確認する (設定アプリの「今すぐ更新を確認」)。結果は Ready か戻り値の文言で返す。</summary>
     public Task<string> CheckNowAsync() => AppInfo.IsPublicRelease
         ? Task.Run(() => Run() ?? "更新を確認できませんでした。")
-        : Task.FromResult($"Meltype {AppInfo.Version} はテスト版です。自動更新は公開版 (1.0.0) から使えます。新しいテスト版は配布元から受け取ってください。");
+        : Task.FromResult($"Nextype {AppInfo.Version} はテスト版です。自動更新は公開版 (1.0.0) から使えます。新しいテスト版は配布元から受け取ってください。");
 
     private void Check()
     {
@@ -169,11 +168,11 @@ internal sealed class Updater : IDisposable
             if (line.StartsWith("ready ", StringComparison.Ordinal))
             {
                 var version = line[6..];
-                Log.Info(_enabled() ? $"Meltype {version} をダウンロードしました。次の起動時に更新します。" : $"Meltype {version} をダウンロードしました。「Meltype」の「更新」→「今すぐ更新を確認」で更新できます。");
+                Log.Info(_enabled() ? $"Nextype {version} をダウンロードしました。次の起動時に更新します。" : $"Nextype {version} をダウンロードしました。「Nextype」の「更新」→「今すぐ更新を確認」で更新できます。");
                 Ready?.Invoke(version);
-                return $"Meltype {version} をダウンロードしました。";
+                return $"Nextype {version} をダウンロードしました。";
             }
-            if (line == "none") return $"Meltype {AppInfo.Version} は最新です。";
+            if (line == "none") return $"Nextype {AppInfo.Version} は最新です。";
             Log.Warn($"更新を確認できませんでした: {line}");
             return $"更新を確認できませんでした: {(line.StartsWith("error ", StringComparison.Ordinal) ? line[6..] : line)}";
         }

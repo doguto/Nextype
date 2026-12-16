@@ -16,7 +16,7 @@ internal sealed class ReportDialog : Form
 
     public ReportDialog(Config.Settings settings)
     {
-        Text = "Meltype 不具合の報告・提案";
+        Text = "Nextype 不具合の報告・提案";
         StartPosition = FormStartPosition.CenterScreen;
         Font = new Font("Yu Gothic UI", 9.5F);
         var area = Screen.FromPoint(Cursor.Position).WorkingArea;

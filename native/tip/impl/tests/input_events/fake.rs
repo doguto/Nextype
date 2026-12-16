@@ -92,7 +92,7 @@ pub(crate) fn respond(fake: &Shared, request: &str) -> String {
 
 /// Meltype.exe のパイプ (\\.\pipe\Meltype.Tip.<SID>) とは別の名前にして、Meltype.exe が動いていても流せるようにする
 pub(crate) fn pipe_name() -> String {
-    format!(r"\\.\pipe\Meltype.Tip.test.{}", std::process::id())
+    format!(r"\\.\pipe\Nextype.Tip.test.{}", std::process::id())
 }
 
 pub(crate) fn create_pipe(name: &str, first: bool) -> Option<HANDLE> {

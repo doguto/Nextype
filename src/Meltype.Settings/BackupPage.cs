@@ -9,7 +9,7 @@ namespace Meltype.SettingsApp;
 /// <summary>設定・学習データ・ユーザー辞書・定型文のバックアップ (<see cref="Backup"/>) を書き出す・戻す。</summary>
 internal static class BackupPage
 {
-    private const string Type = "Meltype のバックアップ";
+    private const string Type = "Nextype のバックアップ";
     private const string Pattern = "*.meltype-backup";
 
     public static Control Build(Window owner)
@@ -20,7 +20,7 @@ internal static class BackupPage
             try
             {
                 var (content, files) = Backup.Create(AppPaths.DataDirectory, ProjectInfo.CoreVersion);
-                if (await Pages.SaveFile(owner, "Meltype のバックアップを書き出す", Type, Pattern, $"Meltype-{DateTime.Now:yyyyMMdd}.meltype-backup", content))
+                if (await Pages.SaveFile(owner, "Nextype のバックアップを書き出す", Type, Pattern, $"Nextype-{DateTime.Now:yyyyMMdd}.meltype-backup", content))
                     Pages.Show(message, $"設定・学習データ・ユーザー辞書を書き出しました ({files} 個のファイル)。");
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -30,17 +30,17 @@ internal static class BackupPage
         });
         var restore = SettingEditors.Button("バックアップから戻す…", async () =>
         {
-            if (await Pages.OpenFile(owner, "Meltype のバックアップから戻す", Type, [Pattern]) is not { } content) return;
+            if (await Pages.OpenFile(owner, "Nextype のバックアップから戻す", Type, [Pattern]) is not { } content) return;
             try
             {
                 var backup = Backup.Read(content);
-                if (!await Dialogs.Ask(owner, "Meltype のバックアップ",
-                        $"{backup.Created} に作ったバックアップ (Meltype {backup.App}、{backup.Files.Count} 個のファイル) で、今の設定・学習データ・ユーザー辞書を置き換えます。よろしいですか？\n\n今のファイルは .before-restore という名前で残します。",
+                if (!await Dialogs.Ask(owner, "Nextype のバックアップ",
+                        $"{backup.Created} に作ったバックアップ (Nextype {backup.App}、{backup.Files.Count} 個のファイル) で、今の設定・学習データ・ユーザー辞書を置き換えます。よろしいですか？\n\n今のファイルは .before-restore という名前で残します。",
                         ok: "置き換える")) return;
                 var restored = backup.Restore(AppPaths.DataDirectory);
                 // 設定・ユーザー辞書・学習データ・定型文は、入力している Meltype が書き換えに気づいて読み直す。
                 // dictionaries/ の辞書・ローマ字の表は起動したときにだけ読む
-                Pages.Show(message, $"{restored} 個のファイルを戻しました。dictionaries フォルダーの辞書は、Meltype を起動し直すと使われます。");
+                Pages.Show(message, $"{restored} 個のファイルを戻しました。dictionaries フォルダーの辞書は、Nextype を起動し直すと使われます。");
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
             {

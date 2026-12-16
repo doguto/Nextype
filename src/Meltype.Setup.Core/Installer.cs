@@ -24,21 +24,21 @@ public sealed record InstallChoice(bool Ime, bool Startup);
 [SupportedOSPlatform("windows")]
 public static class Installer
 {
-    public static string AppDirectory { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Meltype");
+    public static string AppDirectory { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Nextype");
 
     /// <summary>設定・学習データなど (Meltype.Core の AppPaths のインストール版の場所)。アンインストールでは聞いてから消す。</summary>
-    public static string DataDirectory { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Meltype");
+    public static string DataDirectory { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Nextype");
 
-    public static string MeltypeExe => Path.Combine(AppDirectory, "Meltype.exe");
+    public static string MeltypeExe => Path.Combine(AppDirectory, "Nextype.exe");
 
     // 「設定 → アプリ」の項目。winget は名前 (ProductCode) でインストール済みの Meltype を見つける (make-manifests.ts)
-    internal const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Meltype";
+    internal const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Nextype";
     // 1.8.0 までの Inno Setup のインストーラーが作った項目。新しいインストーラーで入れたら消す
-    internal const string InnoUninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Meltype_is1";
+    internal const string InnoUninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Nextype_is1";
 
-    internal static string StartMenuShortcut => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Meltype.lnk");
-    internal static string StartupShortcut => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "Meltype.lnk");
-    private const string Description = "Meltype: 日本語と英語を自動で打ち分ける";
+    internal static string StartMenuShortcut => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Nextype.lnk");
+    internal static string StartupShortcut => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "Nextype.lnk");
+    private const string Description = "Nextype: 日本語と英語を自動で打ち分ける";
 
     /// <summary>入っている Meltype の版 (入っていなければ null)。</summary>
     public static string? InstalledVersion() =>
@@ -46,7 +46,7 @@ public static class Installer
 
     /// <summary>インストールの手順。<see cref="SetupReport"/> に渡す番号は、この並びの位置 (ウィザードは、この順に一覧にする)。</summary>
     public static IReadOnlyList<string> Steps { get; } =
-        ["ファイルを展開", "動いている Meltype を終了", "新しい版に入れ替え", "Meltype IME を登録", "スタートメニューに追加", "Windows の起動時に起動", "アプリの一覧に登録"];
+        ["ファイルを展開", "動いている Nextype を終了", "新しい版に入れ替え", "Nextype IME を登録", "スタートメニューに追加", "Windows の起動時に起動", "アプリの一覧に登録"];
 
     private const int ExtractStep = 0, StopStep = 1, ReplaceStep = 2, ImeStep = 3, ShortcutStep = 4, StartupStep = 5, RegisterStep = 6;
 
@@ -73,7 +73,7 @@ public static class Installer
                 DeleteDirectory(old, log);
                 using var payload = Payload.Open(setup) ?? throw new InstallException("インストーラーが壊れています。ダウンロードし直してください。");
                 info = payload.Info;
-                log.Write($"Meltype {info.Version} ({info.Size:N0} バイト, Meltype IME: {(info.HasIme ? "あり" : "なし")})");
+                log.Write($"Nextype {info.Version} ({info.Size:N0} バイト, Nextype IME: {(info.HasIme ? "あり" : "なし")})");
                 payload.ExtractAll(staging, (name, done) => report.Detail(name, (double)done / info.Size));
                 report.Detail("");
             });
@@ -138,8 +138,8 @@ public static class Installer
         }
         if (inUse)
         {
-            throw new InstallException("Meltype IME を更新できなかったので、Meltype を更新しませんでした。前の版のまま使えます。" +
-                $"{Environment.NewLine}記録: {Path.Combine(Path.GetTempPath(), "Meltype-setup-ime.log")}");
+            throw new InstallException("Nextype IME を更新できなかったので、Nextype を更新しませんでした。前の版のまま使えます。" +
+                $"{Environment.NewLine}記録: {Path.Combine(Path.GetTempPath(), "Nextype-setup-ime.log")}");
         }
         // 登録を断っても、Meltype キーボードで使える。あとから設定アプリで動作モードを Meltype IME にすると登録できる
         report.Set(ImeStep, StepState.Failed);
@@ -166,9 +166,9 @@ public static class Installer
     private static void CreateStartMenuShortcut()
     {
         // 設定アプリは開くと Meltype.exe も起動する (動いていれば何もしない)
-        ShellLink.Create(StartMenuShortcut, Path.Combine(AppDirectory, "MeltypeSettings.exe"), Description);
+        ShellLink.Create(StartMenuShortcut, Path.Combine(AppDirectory, "NextypeSettings.exe"), Description);
         // 前の版のスタートメニューの「Meltype の設定」(今は「Meltype」が設定アプリを開く)
-        File.Delete(Path.Combine(Path.GetDirectoryName(StartMenuShortcut)!, "Meltype の設定.lnk"));
+        File.Delete(Path.Combine(Path.GetDirectoryName(StartMenuShortcut)!, "Nextype の設定.lnk"));
     }
 
     private static void Register(string version)
@@ -178,7 +178,7 @@ public static class Installer
         Registry.CurrentUser.DeleteSubKeyTree(InnoUninstallKey, throwOnMissingSubKey: false);
         using var key = Registry.CurrentUser.CreateSubKey(UninstallKey);
         var uninstaller = $"\"{Path.Combine(AppDirectory, Payload.Uninstaller)}\" /UNINSTALL";
-        key.SetValue("DisplayName", "Meltype");
+        key.SetValue("DisplayName", "Nextype");
         key.SetValue("DisplayVersion", version);
         key.SetValue("Publisher", "Yukishiro");
         key.SetValue("DisplayIcon", MeltypeExe);
@@ -214,7 +214,7 @@ public static class Installer
         }
         catch (System.ComponentModel.Win32Exception ex)
         {
-            log.Write($"Meltype を起動できませんでした: {ex.Message}");
+            log.Write($"Nextype を起動できませんでした: {ex.Message}");
         }
     }
 

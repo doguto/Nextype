@@ -48,4 +48,6 @@ PC を再起動した後は `./dev.sh start`、登録を外すのは `./dev.sh u
 
 ## 本家との違い
 
-本家の自動更新を入れると上書きされるので、自動更新は止めている (`Updater.Automatic`)。
+Windows では、Meltype と並べて入れられるように、実行ファイル・IME の ID・登録先・パイプ・データフォルダー・表示の名前を Nextype に分けている。
+本家の変更を取り込みやすいように、名前空間・プロジェクト・フォルダー・DLL のファイル名 (`MeltypeTip.dll`) は Meltype のまま。
+自動更新は止めている (`Updater.Automatic`)。

@@ -190,10 +190,10 @@ public static class WindowsTests
     public static void SettingsChange_ActivatesTsfOnlyWhenSwitchingToIt()
     {
         // 設定アプリで動作モードを Meltype IME に変えたら入力方式も Meltype IME にする。
-        Assert.True(MeltypeEngine.SwitchesToTsf(InputMode.Keyboard, InputMode.Tsf), "Meltype キーボードから");
+        Assert.True(MeltypeEngine.SwitchesToTsf(InputMode.Keyboard, InputMode.Tsf), "Nextype キーボードから");
         Assert.True(!MeltypeEngine.SwitchesToTsf(InputMode.Tsf, InputMode.Tsf), "ほかの設定だけ変えたときは切り替えない");
-        Assert.True(!MeltypeEngine.SwitchesToTsf(InputMode.Keyboard, InputMode.Keyboard), "Meltype IME を使えずに元のモードに戻したときは切り替えない");
-        Assert.True(!MeltypeEngine.SwitchesToTsf(InputMode.Tsf, InputMode.Keyboard), "Meltype IME から外したときは切り替えない");
+        Assert.True(!MeltypeEngine.SwitchesToTsf(InputMode.Keyboard, InputMode.Keyboard), "Nextype IME を使えずに元のモードに戻したときは切り替えない");
+        Assert.True(!MeltypeEngine.SwitchesToTsf(InputMode.Tsf, InputMode.Keyboard), "Nextype IME から外したときは切り替えない");
     }
 
     [StaFact]
@@ -230,7 +230,7 @@ public static class WindowsTests
         engine.TsfUnavailable += () => reported++;
         engine.EditSettings(settings => settings.Mode = InputMode.Tsf);
         var expected = Tip.TipServer.IsUsable ? 0 : 1;
-        Assert.Equal(expected, reported, "Meltype IME を選んだ");
+        Assert.Equal(expected, reported, "Nextype IME を選んだ");
         engine.EditSettings(settings => settings.AutoDetection = !settings.AutoDetection);
         Assert.Equal(expected, reported, "ほかの設定を変えただけでは知らせ直さない");
     }
@@ -251,8 +251,8 @@ public static class WindowsTests
         static Native.KBDLLHOOKSTRUCT Key(uint flags, UIntPtr extra = default) => new() { vkCode = 0x41, flags = flags, dwExtraInfo = extra };
         Assert.True(Input.KeyboardMonitor.PassesThrough(Key(Native.LLKHF_INJECTED | Native.LLKHF_LOWER_IL_INJECTED)), "低い整合性レベルから送られたキー");
         Assert.True(Input.KeyboardMonitor.PassesThrough(Key(Native.LLKHF_INJECTED | Native.LLKHF_LOWER_IL_INJECTED | Native.LLKHF_UP)), "低い整合性レベルから送られたキーの解放");
-        Assert.True(Input.KeyboardMonitor.PassesThrough(Key(Native.LLKHF_INJECTED, Input.KeyboardMonitor.InjectedMarker)), "Meltype 自身が送り直したキー");
-        Assert.True(Input.KeyboardMonitor.PassesThrough(Key(Native.LLKHF_INJECTED, Input.KeyboardMonitor.TipReinjectMarker)), "Meltype IME の DLL が送り直したキー");
+        Assert.True(Input.KeyboardMonitor.PassesThrough(Key(Native.LLKHF_INJECTED, Input.KeyboardMonitor.InjectedMarker)), "Nextype 自身が送り直したキー");
+        Assert.True(Input.KeyboardMonitor.PassesThrough(Key(Native.LLKHF_INJECTED, Input.KeyboardMonitor.TipReinjectMarker)), "Nextype IME の DLL が送り直したキー");
         Assert.True(!Input.KeyboardMonitor.PassesThrough(Key(Native.LLKHF_INJECTED)), "同じ整合性レベルのソフト (遠隔操作など) が送ったキーは判定する");
         Assert.True(!Input.KeyboardMonitor.PassesThrough(Key(0)), "手で打ったキー");
     }
@@ -370,21 +370,21 @@ public static class WindowsTests
     public static void StartupTask_IsLogonTriggerWithoutDelayAndAdmin()
     {
         // #283: サインインしたらすぐ起動するタスク。& などを含むユーザー名・パスでも XML として読める
-        var xml = WindowsStartup.TaskXml(@"PC\R&D <user>", @"C:\Users\R&D\AppData\Local\Programs\Meltype\Meltype.exe");
+        var xml = WindowsStartup.TaskXml(@"PC\R&D <user>", @"C:\Users\R&D\AppData\Local\Programs\Nextype\Nextype.exe");
         var document = System.Xml.Linq.XDocument.Parse(xml);
         System.Xml.Linq.XNamespace ns = "http://schemas.microsoft.com/windows/2004/02/mit/task";
         Assert.Equal(@"PC\R&D <user>", document.Descendants(ns + "LogonTrigger").Single().Element(ns + "UserId")!.Value);
         Assert.Equal("LeastPrivilege", document.Descendants(ns + "RunLevel").Single().Value, "管理者権限なし");
         Assert.True(!document.Descendants(ns + "Delay").Any(), "遅らせない");
-        Assert.Equal(@"C:\Users\R&D\AppData\Local\Programs\Meltype\Meltype.exe", document.Descendants(ns + "Command").Single().Value);
-        Assert.Equal(@"C:\Users\R&D\AppData\Local\Programs\Meltype", document.Descendants(ns + "WorkingDirectory").Single().Value);
+        Assert.Equal(@"C:\Users\R&D\AppData\Local\Programs\Nextype\Nextype.exe", document.Descendants(ns + "Command").Single().Value);
+        Assert.Equal(@"C:\Users\R&D\AppData\Local\Programs\Nextype", document.Descendants(ns + "WorkingDirectory").Single().Value);
     }
 
     [StaFact]
     public static void Portable_UsesDataFolderBesideExecutable()
     {
-        Assert.Equal(Path.Combine(@"C:\Apps\Meltype", "data"), AppPaths.ResolveDataDirectory(true, null, @"C:\Apps\Meltype", @"C:\Users\User\AppData\Local"));
-        Assert.Equal(@"D:\MeltypeData", AppPaths.ResolveDataDirectory(true, @"D:\MeltypeData", @"C:\Apps\Meltype", @"C:\Users\User\AppData\Local"), "開発用の上書き先は portable より優先");
+        Assert.Equal(Path.Combine(@"C:\Apps\Nextype", "data"), AppPaths.ResolveDataDirectory(true, null, @"C:\Apps\Nextype", @"C:\Users\User\AppData\Local"));
+        Assert.Equal(@"D:\NextypeData", AppPaths.ResolveDataDirectory(true, @"D:\NextypeData", @"C:\Apps\Nextype", @"C:\Users\User\AppData\Local"), "開発用の上書き先は portable より優先");
     }
 
     [StaFact]
@@ -437,12 +437,12 @@ public static class WindowsTests
             var text = new DataObject();
             text.SetText("コピーしていた文字");
             text.SetText("<b>コピーしていた文字</b>", TextDataFormat.Html);
-            text.SetData("Meltype.Test", autoConvert: false, new MemoryStream([1, 2, 3]));
+            text.SetData("Nextype.Test", autoConvert: false, new MemoryStream([1, 2, 3]));
             Clipboard.SetDataObject(text, copy: true);
             RestoreAfterPaste();
             Assert.Equal("コピーしていた文字", Read(() => Clipboard.GetText()), "文字");
             Assert.True(Read(() => Clipboard.GetText(TextDataFormat.Html)).Contains("<b>コピーしていた文字</b>"), "HTML");
-            Assert.Equal("1,2,3", Read(() => Clipboard.GetDataObject()?.GetData("Meltype.Test") is MemoryStream stream ? string.Join(",", stream.ToArray()) : ""), "アプリ独自の形式");
+            Assert.Equal("1,2,3", Read(() => Clipboard.GetDataObject()?.GetData("Nextype.Test") is MemoryStream stream ? string.Join(",", stream.ToArray()) : ""), "アプリ独自の形式");
 
             using (var bitmap = new System.Drawing.Bitmap(3, 2))
             {

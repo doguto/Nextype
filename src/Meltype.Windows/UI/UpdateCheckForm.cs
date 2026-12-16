@@ -11,7 +11,7 @@ internal sealed class UpdateCheckForm : Form
 {
     public UpdateCheckForm()
     {
-        Text = "Meltype の更新";
+        Text = "Nextype の更新";
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;

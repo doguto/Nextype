@@ -78,7 +78,7 @@ internal static class SelfTest
             // ここで実際にコピーして、削りすぎていないことと、これからもコピーできることを確かめる。
             // 中身は、テキストだったときだけ元に戻す (自己診断は作る人の PC で動くため)。
             var saved = Clipboard.ContainsText() ? Clipboard.GetText() : null;
-            var text = $"Meltype 自己診断 {Guid.NewGuid():N}";
+            var text = $"Nextype 自己診断 {Guid.NewGuid():N}";
             Clipboard.SetText(text);
             var copied = Clipboard.GetText() == text;
             if (saved is not null) Clipboard.SetText(saved);
@@ -89,7 +89,7 @@ internal static class SelfTest
         // 配布用パッケージの作成で、使わない部品を削るのに使う (Build-Package.ps1)。
         report.AppendLine("LOADED: " + string.Join(" ", AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetName().Name).Order()));
         if (reportPath is not null) File.WriteAllText(reportPath, report.ToString(), new UTF8Encoding(true));
-        else MessageBox.Show(report.ToString(), "Meltype 自己診断", MessageBoxButtons.OK, failed == 0 ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+        else MessageBox.Show(report.ToString(), "Nextype 自己診断", MessageBoxButtons.OK, failed == 0 ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
         return failed == 0 ? 0 : 1;
     }
 

@@ -53,13 +53,13 @@ internal sealed class SetupWindow : Window
         _options = options;
         _info = info;
         _imeInUse = info is { HasIme: true } && MeltypeIme.IsInUse();
-        Title = options.Uninstall ? "Meltype のアンインストール" : "Meltype のインストール";
+        Title = options.Uninstall ? "Nextype のアンインストール" : "Nextype のインストール";
         Width = 600;
         Height = 760;
         CanResize = false;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         // フォントは Meltype.Settings.csproj が Windows のビルドにだけ入れる
-        FontFamily = new FontFamily("avares://MeltypeSettings/Fonts#Zen Maru Gothic");
+        FontFamily = new FontFamily("avares://NextypeSettings/Fonts#Zen Maru Gothic");
         Resources.ThemeDictionaries[ThemeVariant.Light] = Palette(dark: false);
         Resources.ThemeDictionaries[ThemeVariant.Dark] = Palette(dark: true);
         // ボタンはサイトと同じ、丸い端の太字
@@ -147,12 +147,12 @@ internal sealed class SetupWindow : Window
         var parts = new List<Control>();
         if (_installed is null)
         {
-            parts.Add(Heading($"Meltype {info.Version} をインストールします"));
+            parts.Add(Heading($"Nextype {info.Version} をインストールします"));
             parts.Add(Muted("ローマ字でいつもどおり打つだけで、日本語と英語を自動で打ち分けます。"));
         }
         else
         {
-            parts.Add(Heading(_installed == info.Version ? $"Meltype {info.Version} を入れ直します" : $"Meltype を {info.Version} に更新します"));
+            parts.Add(Heading(_installed == info.Version ? $"Nextype {info.Version} を入れ直します" : $"Nextype を {info.Version} に更新します"));
             parts.Add(Muted($"今の版は {_installed} です。設定・学習データ・ユーザー辞書は、そのまま使えます。"));
         }
         parts.Add(Contents(info));
@@ -162,13 +162,13 @@ internal sealed class SetupWindow : Window
         var options = new List<Control>();
         if (_imeInUse)
         {
-            options.Add(Muted("使っている Meltype IME も新しい版に更新します (管理者の確認が出ます)。"));
+            options.Add(Muted("使っている Nextype IME も新しい版に更新します (管理者の確認が出ます)。"));
         }
         else if (info.HasIme)
         {
             ime = Toggle(choice.Ime);
-            options.Add(Row("Meltype IME を登録する",
-                "入力欄に直接入力する方式です。登録には管理者の確認が出ます。登録しなければ、変換ボックスで入力する Meltype キーボードで動きます (あとから「動作モード」で登録できます)。",
+            options.Add(Row("Nextype IME を登録する",
+                "入力欄に直接入力する方式です。登録には管理者の確認が出ます。登録しなければ、変換ボックスで入力する Nextype キーボードで動きます (あとから「動作モード」で登録できます)。",
                 ime));
         }
         // 更新では、設定アプリの「Windows の起動時に起動」で選んだものを変えない
@@ -233,8 +233,8 @@ internal sealed class SetupWindow : Window
     private void ShowUninstallWelcome()
     {
         var app = Installer.AppDirectory;
-        var items = new List<(string Label, string? Note)> { ("Meltype の本体と設定アプリ", $"{app} ({Size(DirectorySize(app))})"), ("スタートメニューの「Meltype」", null), ("Windows の起動時の起動", null) };
-        if (File.Exists(System.IO.Path.Combine(app, "setup-ime.ps1"))) items.Add(("Meltype IME の登録 (登録していれば。管理者の確認が出ます)", null));
+        var items = new List<(string Label, string? Note)> { ("Nextype の本体と設定アプリ", $"{app} ({Size(DirectorySize(app))})"), ("スタートメニューの「Nextype」", null), ("Windows の起動時の起動", null) };
+        if (File.Exists(System.IO.Path.Combine(app, "setup-ime.ps1"))) items.Add(("Nextype IME の登録 (登録していれば。管理者の確認が出ます)", null));
         var rows = new StackPanel { Spacing = 8 };
         rows.Children.Add(new TextBlock { Text = "消すもの", FontWeight = FontWeight.Bold });
         foreach (var (label, note) in items)
@@ -250,8 +250,8 @@ internal sealed class SetupWindow : Window
         var data = Toggle(false);
         Show(
         [
-            Heading("Meltype をアンインストールします"),
-            Muted("このパソコンから Meltype を取り除きます。"),
+            Heading("Nextype をアンインストールします"),
+            Muted("このパソコンから Nextype を取り除きます。"),
             Card([rows]),
             Card([Row("設定・学習データも削除する",
                 $"{Installer.DataDirectory} の設定・学習データ・ユーザー辞書を消します。残しておけば、入れ直したときにそのまま使えます。", data)]),
@@ -355,9 +355,9 @@ internal sealed class SetupWindow : Window
         else
         {
             // 手順 1 は IME の登録 (Installer.Steps)。使っていない IME の登録は、失敗しても入れるのは続ける
-            if (states[1] == StepState.Failed) parts.Add(Muted("Meltype IME は登録できませんでした。Meltype キーボードで動きます (あとから「動作モード」で登録できます)。"));
-            parts.Add(Muted("タスクトレイに Meltype のアイコンが出たら、いつもどおりローマ字で打つだけです。設定・辞書は、スタートメニューの「Meltype」で開けます。"));
-            var start = new CheckBox { Content = "Meltype を起動する", IsChecked = true };
+            if (states[1] == StepState.Failed) parts.Add(Muted("Nextype IME は登録できませんでした。Nextype キーボードで動きます (あとから「動作モード」で登録できます)。"));
+            parts.Add(Muted("タスクトレイに Nextype のアイコンが出たら、いつもどおりローマ字で打つだけです。設定・辞書は、スタートメニューの「Nextype」で開けます。"));
+            var start = new CheckBox { Content = "Nextype を起動する", IsChecked = true };
             parts.Add(start);
             button = new Button { Content = "完了", Classes = { "accent" }, IsDefault = true };
             button.Click += (_, _) =>
@@ -375,7 +375,7 @@ internal sealed class SetupWindow : Window
     {
         var logo = new Image
         {
-            Source = new Bitmap(AssetLoader.Open(new Uri("avares://MeltypeSettings/Assets/logo.png"))),
+            Source = new Bitmap(AssetLoader.Open(new Uri("avares://NextypeSettings/Assets/logo.png"))),
             Width = 170,
             HorizontalAlignment = HorizontalAlignment.Center,
             Margin = new Thickness(0, 0, 0, 4),
@@ -535,8 +535,8 @@ internal sealed class SetupWindow : Window
     // 入るもの: setup.exe の中身のフォルダー (PayloadInfo.Parts) の名前と色。この順に並べる
     private static readonly (string Name, string Label, Color Color)[] KnownParts =
     [
-        (Payload.RootPart, "Meltype 本体・設定アプリ", Sky),
-        ("tip", "Meltype IME", Color.Parse("#FF8AB4")),
+        (Payload.RootPart, "Nextype 本体・設定アプリ", Sky),
+        ("tip", "Nextype IME", Color.Parse("#FF8AB4")),
         ("mozc", "かな漢字変換 (Mozc)", Color.Parse("#7391EE")),
         ("zenzai", "AI 変換 (Zenzai)", Color.Parse("#4FD1A5")),
         ("dotnet", ".NET ランタイム", Color.Parse("#F5C451")),

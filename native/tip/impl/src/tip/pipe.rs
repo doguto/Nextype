@@ -204,7 +204,7 @@ impl Pipe {
                 return Err(Failure::Broken);
             }
             let chunk = finish(pipe, event, &mut overlapped, remaining()).map_err(|_| {
-                log!("Meltype.exe の応答が時間内に来ません");
+                log!("Nextype.exe の応答が時間内に来ません");
                 Failure::TimedOut
             })?;
             let (Chunk::Last(read) | Chunk::More(read)) = chunk;
@@ -266,7 +266,7 @@ pub fn meltype_exe() -> HSTRING {
         unsafe { LocalFree(Some(HLOCAL(text.0.cast()))) };
         sid
     });
-    HSTRING::from(format!(r"\\.\pipe\Meltype.Tip.{}", sid.as_deref().unwrap_or("user")))
+    HSTRING::from(format!(r"\\.\pipe\Nextype.Tip.{}", sid.as_deref().unwrap_or("user")))
 }
 
 /// つなぐ。失敗したら、つなぎ直すまでの時間
@@ -290,11 +290,11 @@ fn open(name: &HSTRING) -> Result<(Owned, Owned), Duration> {
         Trust::Trusted => {}
         // 権限の違いは Meltype.exe を起動し直すまで変わらないので、しばらくつなぎ直さない
         Trust::Lower => {
-            log!("このアプリは Meltype.exe より高い権限 (管理者など) で動いているので、つなぎません");
+            log!("このアプリは Nextype.exe より高い権限 (管理者など) で動いているので、つなぎません");
             return Err(Duration::from_secs(60));
         }
         Trust::Unknown => {
-            log!("パイプの相手が Meltype.exe と確かめられないので、つなぎません (ほかのユーザーのプロセスか、このアプリより高い権限のプロセス)");
+            log!("パイプの相手が Nextype.exe と確かめられないので、つなぎません (ほかのユーザーのプロセスか、このアプリより高い権限のプロセス)");
             return Err(Duration::from_secs(5));
         }
     }
