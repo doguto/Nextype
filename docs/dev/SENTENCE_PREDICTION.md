@@ -32,9 +32,19 @@ flowchart LR
 {"id":1,"predictions":[{"text":"よろしくお願い","reading":"よろしくおねがい","confidence":0.46}]}
 ```
 
-## 使い方
+## 手元で動かす
 
-設定「文章の予測: エンジンの場所」(`SentencePredictorPath`) に nextoken の実行ファイルを書く。空なら、アプリのフォルダーの `nextoken\nextoken.exe` を使う。
+[Nextoken](https://github.com/doguto/Nextoken) を隣に置き、Git Bash で順に実行する。ビルドして IME を登録し、起動する (登録のときに管理者権限の確認が出る)。
+
+```sh
+(cd ../Nextoken && ./setup.sh)
+./dev.sh
+```
+
+.NET 11 SDK・Node.js 24 以上・rustup・Visual Studio の「C++ によるデスクトップ開発」が要る。
+PC を再起動した後は `./dev.sh start`、登録を外すのは `./dev.sh unregister`。
+
+エンジンの場所は、設定「文章の予測: エンジンの場所」(`SentencePredictorPath`) に書く (`dev.sh` は最初の 1 回だけ自動で書く)。空なら、アプリのフォルダーの `nextoken\nextoken.exe` を使う。
 
 ## 本家との違い
 

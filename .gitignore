@@ -2,6 +2,8 @@
 bin/
 obj/
 dist/
+# dev.sh のビルド結果とデータ
+.local/
 build-check/
 revised-build*/
 tsf-build/
