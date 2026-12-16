@@ -32,6 +32,11 @@ internal static class CompositionPredictions
         var raw = read.Raw;
         if (env.Services.Predictor is not { } predictor) return [];
         IEnumerable<string> PredictEnglish() => Predictor.PredictEnglish(raw).Select(w => RewriteRules.Word(w, env.Rewriting).Text);
+        var alphanumeric = read.IsAlphanumeric();
+        // 英単語の続き (decis → decisions) は打った英字のまま、日本語の続きは入力途中の子音を除いて探す。子音を打つたびに候補が消えないようにする
+        var english = alphanumeric && raw.All(char.IsAsciiLetter) ? PredictEnglish().ToList() : [];
+        if (english.Count == 0 && WithoutPending(input, read) is { } settled && TypedText.Of(settled.Text, env) is var rest && !rest.IsAlphanumeric())
+            (input, read, alphanumeric) = (settled, rest, false);
         var predictions = SentencePredictions(input, env, read);
         void Add(IEnumerable<string> words, string before, string reading)
         {
@@ -40,15 +45,13 @@ internal static class CompositionPredictions
                 if (predictions.Count < Predictor.MaxPredictions && !predictions.Any(p => p.Text == word)) predictions.Add(new Prediction(word, before, reading));
             }
         }
-        var alphanumeric = read.IsAlphanumeric();
         var kana = alphanumeric ? "" : read.AllKana(final: false);
         var japanese = !alphanumeric && kana.All(KanaChars.IsHiraganaOrLongMark);
         // ユーティリティ変換の、予測にも出す候補 (ver・ばーじょん → Nextype の版) を先頭にする
-        Add(UtilityConversions.Predictions(Sentences.UtilityInputOf(input.Text, env, japanese ? kana : null, direct)), "", japanese ? kana : raw);
+        Add(UtilityConversions.Predictions(Sentences.UtilityInputOf(input.Text, env, japanese ? kana : null, direct)), "", japanese ? kana : read.Raw);
         if (alphanumeric)
         {
-            // 英単語 1 語の打ちかけ (decis → decisions)
-            if (raw.All(char.IsAsciiLetter)) Add(PredictEnglish(), "", raw);
+            Add(english, "", raw);
             return predictions;
         }
         if (japanese)
@@ -78,10 +81,6 @@ internal static class CompositionPredictions
         if (!env.Settings.SentencePrediction || env.Services.SentencePredictor is not { } predictor || !env.LateResults || input.Text.HasTail || read.IsAlphanumeric()) return [];
         var kana = read.AllKana(final: false);
         var context = env.Context().PrecedingText ?? "";
-        // ローマ字の途中 (きょうh) は読みが決まらない。前の予測どおりに打っていれば、その続きを見せたままにする
-        var settled = kana.TrimEnd(RomajiLetters);
-        if (settled.Length < kana.Length)
-            return [.. predictor.Continue(new(context, "", settled, settled)).Select(p => new Prediction(p.Text, "", settled, FromSentence: true))];
         var (before, reading, _) = PredictionStarts(input, env, kana)[^1];
         if (reading.Length == 0 || !reading.All(KanaChars.IsHiraganaOrLongMark)) return [];
         var count = Math.Clamp(env.Settings.SentencePredictionCount, 1, Predictor.MaxPredictions);
@@ -89,7 +88,16 @@ internal static class CompositionPredictions
             .Select(p => new Prediction(p.Text, before, reading, FromSentence: true))];
     }
 
-    private static readonly char[] RomajiLetters = [.. "abcdefghijklmnopqrstuvwxyz"];
+    /// <summary>入力途中の子音 (よろs の s) を除いた入力。子音が無い・子音だけ・読みの途中を直しているときは null。</summary>
+    private static CompositionInput? WithoutPending(CompositionInput input, TypedText read)
+    {
+        var text = input.Text;
+        var keys = text.Keys;
+        var pending = read.Pending;
+        if (pending.Length == 0 || pending.Length >= keys.Count || text.HasTail || !pending.All(char.IsAsciiLetter)) return null;
+        if (string.Concat(keys.Skip(keys.Count - pending.Length).Select(k => k.Raw)) != pending) return null;
+        return input with { Text = text with { Keys = keys.RemoveRange(keys.Count - pending.Length, pending.Length), Caret = null } };
+    }
 
     /// <summary>
     /// 予測変換で続きを探す読み: 読み全体と、見えている文節の並び (<see cref="LiveConversion.AutoClauses"/>) の最後の文節。

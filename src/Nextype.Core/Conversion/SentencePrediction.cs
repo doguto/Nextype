@@ -22,9 +22,6 @@ internal interface ISentencePredictor
     /// </summary>
     IReadOnlyList<SentencePrediction> Predict(SentenceQuery query, int count, float minConfidence);
 
-    /// <summary>前の予測どおりに打っていれば、その続きを返す。新しくは頼まない (ローマ字の途中で、読みがまだ決まらないとき)。</summary>
-    IReadOnlyList<SentencePrediction> Continue(SentenceQuery query);
-
     /// <summary>答えが届いた。ワーカーのスレッドで呼ぶ。</summary>
     event Action? ResultReady;
 }

@@ -21,9 +21,6 @@ public static class SentencePredictionTests
             return [.. answers.Where(a => a.Reading == query.Reading).Take(count).Select(a => new SentencePrediction(a.Text))];
         }
 
-        public IReadOnlyList<SentencePrediction> Continue(SentenceQuery query) =>
-            [.. answers.Where(a => a.Reading == query.Reading).Select(a => new SentencePrediction(a.Text))];
-
         public event Action? ResultReady { add { } remove { } }
     }
 
@@ -75,15 +72,35 @@ public static class SentencePredictionTests
     }
 
     [Fact]
-    public static void PartialRomaji_KeepsThePredictionWithoutAskingAgain()
+    public static void PartialRomaji_IsIgnored()
     {
         var predictor = new FakePredictor(("よ", "よろしくお願いします"));
         var k = New(predictor);
         k.Type("yo");
-        var asked = predictor.Queries.Count;
         k.Type("r");
         Assert.Equal("よろしくお願いします", string.Join(",", k.Host.View!.Predictions ?? []));
-        Assert.Equal(asked, predictor.Queries.Count);
+        // 同じ依頼なので、エンジンには頼み直さない
+        Assert.Single(predictor.Queries.Distinct());
+        k.Press(VirtualKeys.Tab);
+        Assert.Equal("よろしくお願いします", k.Showing);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public static void PartialRomaji_KeepsTheLearnedPredictions(bool live)
+    {
+        var history = new PhraseHistory(null);
+        history.Remember("とることができる", "取ることができる");
+        var k = new Keyboard(live: live, predictor: new Predictor(history, null, null));
+        k.Type("toruko");
+        Assert.Equal("取ることができる", string.Join(",", k.Host.View!.Predictions ?? []));
+        k.Type("t");
+        Assert.Equal("取ることができる", string.Join(",", k.Host.View!.Predictions ?? []));
+        k.Press(VirtualKeys.Tab);
+        Assert.Equal("取ることができる", k.Showing);
+        k.Press(VirtualKeys.Escape);
+        Assert.EndsWith("t", k.Showing);
     }
 
     [Fact]

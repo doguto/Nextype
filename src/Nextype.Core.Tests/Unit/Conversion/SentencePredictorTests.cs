@@ -47,14 +47,14 @@ public static class SentencePredictorTests
         Assert.Equal("今日は天気がいい", Texts(predictor.Predict(first, 1, 0.4f)));
 
         // 予測どおりに打っている間は、次の答えを待たずに残りを見せる。文節が分かれたら、分かれた所から後ろだけ
-        Assert.Equal("今日は天気がいい", Texts(predictor.Continue(new("", "", "きょうは", "きょうは"))));
-        Assert.Equal("天気がいい", Texts(predictor.Continue(new("", "今日は", "て", "きょうはて"))));
+        Assert.Equal("今日は天気がいい", Texts(predictor.Remaining(new("", "", "きょうは", "きょうは"))));
+        Assert.Equal("天気がいい", Texts(predictor.Remaining(new("", "今日は", "て", "きょうはて"))));
         // 違う方へ打った・打つ方が早い・前の文章が変わったら、見せない
-        Assert.Empty(predictor.Continue(new("", "", "きょうの", "きょうの")));
-        Assert.Empty(predictor.Continue(new("", "", "きょうはてんきがい", "きょうはてんきがい")));
-        Assert.Empty(predictor.Continue(new("はい。", "", "きょうは", "きょうは")));
+        Assert.Empty(predictor.Remaining(new("", "", "きょうの", "きょうの")));
+        Assert.Empty(predictor.Remaining(new("", "", "きょうはてんきがい", "きょうはてんきがい")));
+        Assert.Empty(predictor.Remaining(new("はい。", "", "きょうは", "きょうは")));
         // 読みを消して短くしたら、頼み直すまで見せない
-        Assert.Empty(predictor.Continue(new("", "", "きょ", "きょ")));
+        Assert.Empty(predictor.Remaining(new("", "", "きょ", "きょ")));
     }
 
     [Fact]

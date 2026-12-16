@@ -90,16 +90,11 @@ internal sealed class SentencePredictor(string enginePath, TimeProvider? time = 
         }
     }
 
-    public IReadOnlyList<SentencePrediction> Continue(SentenceQuery query)
-    {
-        lock (_gate) return Remaining(query);
-    }
-
     /// <summary>
     /// 前の答えのうち、その後に打った読みとも合うもの。文節の区切りが変わっていても (きょうは → 今日は + て)、
-    /// 打ちかけ全体の文字と読みで比べ、query の置き換える所に合わせて切り直す。
+    /// 打ちかけ全体の文字と読みで比べ、query の置き換える所に合わせて切り直す。_gate の中で呼ぶ (テストは直接呼ぶ)。
     /// </summary>
-    private List<SentencePrediction> Remaining(SentenceQuery query)
+    internal List<SentencePrediction> Remaining(SentenceQuery query)
     {
         if (_answer is not { } answer || answer.Key.Query is var old && old.Context != query.Context) return [];
         var items = new List<SentencePrediction>();
