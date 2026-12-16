@@ -32,6 +32,9 @@ internal sealed record CompositionServices : ConversionSources
     /// <summary>前の文章から続きを予測するもの (null なら予測しない)。</summary>
     public ISentencePredictor? SentencePredictor { get; init; }
 
+    /// <summary>最近書いた文章 (文章の予測の手がかり)。null なら使わない。</summary>
+    public RecentText? RecentText { get; init; }
+
     /// <summary>学習データを除いたもの (設定 Settings.LearningEnabled が OFF のとき)。学習データを足したら、ここでも除く。</summary>
-    public CompositionServices WithoutLearning() => this with { History = null, TranslationHistory = null, UtilityFormats = null, Languages = null, FieldModes = null, Predictor = Predictor?.WithoutLearning() };
+    public CompositionServices WithoutLearning() => this with { History = null, TranslationHistory = null, UtilityFormats = null, Languages = null, FieldModes = null, RecentText = null, Predictor = Predictor?.WithoutLearning() };
 }

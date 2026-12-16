@@ -24,8 +24,12 @@ public static class SentencePredictionTests
         public event Action? ResultReady { add { } remove { } }
     }
 
-    private static Keyboard New(FakePredictor predictor, bool live = false) =>
-        new(live: live, predictor: new Predictor(new PhraseHistory(null), null, null), sentencePredictor: predictor);
+    private static Keyboard New(FakePredictor predictor, bool live = false, string document = "はい。")
+    {
+        var k = new Keyboard(live: live, predictor: new Predictor(new PhraseHistory(null), null, null), sentencePredictor: predictor);
+        k.Host.Document = document;
+        return k;
+    }
 
     [Fact]
     public static void Tab_TakesThePrediction_EnterCommitsIt()
@@ -38,7 +42,7 @@ public static class SentencePredictionTests
         k.Press(VirtualKeys.Tab);
         Assert.Equal("よろしくお願いします", k.Showing);
         k.Press(VirtualKeys.Return);
-        Assert.Equal("よろしくお願いします", k.Host.Document);
+        Assert.Equal("はい。よろしくお願いします", k.Host.Document);
     }
 
     [Fact]
@@ -47,7 +51,7 @@ public static class SentencePredictionTests
         var k = New(new FakePredictor(("よろ", "よろしくお願いします")));
         k.Type("yoro");
         k.Press(VirtualKeys.Return);
-        Assert.Equal("よろ", k.Host.Document);
+        Assert.Equal("はい。よろ", k.Host.Document);
     }
 
     [Fact]
@@ -68,7 +72,7 @@ public static class SentencePredictionTests
         k.Type("hai");
         k.Press(VirtualKeys.Return);
         k.Type("yoro");
-        Assert.Equal(new SentenceQuery("はい", "", "よろ", "よろ"), predictor.Queries[^1]);
+        Assert.Equal(new SentenceQuery("はい。はい", "", "よろ", "よろ"), predictor.Queries[^1]);
     }
 
     [Fact]
@@ -110,7 +114,7 @@ public static class SentencePredictionTests
         var k = New(predictor, live: true);
         k.Type("tanniwotoru");
         Assert.Equal("単位を取る", k.Showing);
-        Assert.Equal(new SentenceQuery("", "単位を", "とる", "たんいをとる"), predictor.Queries[^1]);
+        Assert.Equal(new SentenceQuery("はい。", "単位を", "とる", "たんいをとる"), predictor.Queries[^1]);
         k.Press(VirtualKeys.Tab);
         Assert.Equal("単位を取ることができる", k.Showing);
     }
@@ -124,5 +128,39 @@ public static class SentencePredictionTests
         k.Type("yoro");
         Assert.Empty(predictor.Queries);
         Assert.Empty(k.Host.View!.Predictions ?? []);
+    }
+
+    [Fact]
+    public static void EmptyField_UsesWhatWasWrittenBefore()
+    {
+        var predictor = new FakePredictor();
+        var k = New(predictor, document: "");
+        k.Type("yoro");
+        // 手がかりが何も無ければ頼まない
+        Assert.Empty(predictor.Queries);
+        k.Press(VirtualKeys.Return);
+        // もう一度 Enter で送る
+        k.Press(VirtualKeys.Return);
+        k.Host.Document = "";
+        k.Type("hai");
+        Assert.EndsWith("よろ\n", predictor.Queries[^1].Context);
+        k.Press(VirtualKeys.Return);
+        k.Type("so");
+        Assert.EndsWith("よろ\nはい", predictor.Queries[^1].Context);
+    }
+
+    [Fact]
+    public static void PrivateField_IsNotRemembered()
+    {
+        var predictor = new FakePredictor();
+        var k = New(predictor, document: "");
+        k.Private = true;
+        k.Type("yoro");
+        k.Press(VirtualKeys.Return);
+        k.Press(VirtualKeys.Return);
+        k.Private = false;
+        k.Host.Document = "";
+        k.Type("hai");
+        Assert.DoesNotContain(predictor.Queries, q => q.Context.Contains("よろ"));
     }
 }

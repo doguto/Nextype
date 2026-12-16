@@ -80,9 +80,12 @@ internal static class CompositionPredictions
         // 後から届く答えを受け取れないフロントでは、頼んでも出せない。カーソルの後ろに打ちかけがあるときは、続きを予測する場面ではない
         if (!env.Settings.SentencePrediction || env.Services.SentencePredictor is not { } predictor || !env.LateResults || input.Text.HasTail || read.IsAlphanumeric()) return [];
         var kana = read.AllKana(final: false);
-        var context = env.Context().PrecedingText ?? "";
+        var preceding = env.Context().PrecedingText ?? "";
+        var context = env.PrivateField ? preceding : env.Services.RecentText?.Extend(env.App, preceding) ?? preceding;
         var (before, reading, _) = PredictionStarts(input, env, kana)[^1];
         if (reading.Length == 0 || !reading.All(KanaChars.IsHiraganaOrLongMark)) return [];
+        // 手がかりが何も無い予測は、ほとんど当たらない
+        if (string.IsNullOrWhiteSpace(context) && before.Length == 0) return [];
         var count = Math.Clamp(env.Settings.SentencePredictionCount, 1, Predictor.MaxPredictions);
         return [.. predictor.Predict(new(context, before, reading, kana), count, Math.Clamp(env.Settings.SentencePredictionConfidence, 1, 100) / 100f)
             .Select(p => new Prediction(p.Text, before, reading, FromSentence: true))];

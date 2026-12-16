@@ -326,6 +326,7 @@ internal static class TypingHarness
                 GitHubTitles = () => GitHubTitles,
                 Predictor = predictor,
                 SentencePredictor = sentencePredictor,
+                RecentText = new RecentText(),
                 Now = now ?? (() => DateTime.Now),
             };
             NextypeRuntime.Connect(detector, services);

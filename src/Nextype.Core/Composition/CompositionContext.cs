@@ -52,6 +52,7 @@ internal static class CompositionContext
         var before = env.Context().PrecedingText ?? "";
         var committed = before[..^Math.Min(deleteBefore, before.Length)] + NotationRules.Read(NotationRules.Write(text, env.Settings.Punctuation), env.Settings.Punctuation);
         state.Last = state.Last with { Own = new OwnCommit(env.Before, committed.Length > OwnTextLength ? committed[^OwnTextLength..] : committed) };
+        if (!env.PrivateField && state.Scene is not CompositionScene.WithInput { Input.Learning.Private: true }) env.Services.RecentText?.Note(env.App, before, committed);
     }
 
     /// <summary>

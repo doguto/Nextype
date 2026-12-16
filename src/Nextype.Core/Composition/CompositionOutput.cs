@@ -37,7 +37,12 @@ internal static class CompositionOutput
         consumed &= !output.PassedCurrent;
         if (output.PendingDelete > 0) Add(output, "");
         // アプリに渡したキーの文字がキャレットの前に入るので、前に確定した語は確定し直さない
-        if (!consumed && typed) CompositionLifecycle.ForgetCorrectable(state);
+        if (!consumed && typed)
+        {
+            CompositionLifecycle.ForgetCorrectable(state);
+            // チャットで送ると、確定する前と同じ空の入力欄に戻る。確定の記録を使い続けると、送った文章の続きとみなしてしまう
+            state.Last = state.Last with { Own = null };
+        }
         // 操作ガイドを出さない設定では、入力に応じた案内 (手動判定の提案・予測など) だけ。どのフロントもこの表示を受け取る
         var view = (output.View is { } changed ? changed.View : env.Shown) is { } shown ? SessionResult.ForFront(shown, env.Settings.ShowsGuide, env.Settings.NumberKeysSelectCandidates) : null;
         var result = new SessionResult(consumed, output.Commits.ToList(), view);
