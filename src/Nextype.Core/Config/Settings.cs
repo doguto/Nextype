@@ -327,10 +327,10 @@ public sealed class Settings
 
     [Category("変換"), DisplayName("文章の予測: 候補の数"),
      Description("1〜5")]
-    public int SentencePredictionCount { get; set; } = 1;
+    public int SentencePredictionCount { get; set; } = 3;
 
     [Category("変換"), DisplayName("文章の予測: 確信度の下限 (%)"),
-     Description("上げると、外れが減り、出る回数も減ります。")]
+     Description("出す候補の合計が、これに届いたときだけ出します。上げると、外れが減り、出る回数も減ります。")]
     public int SentencePredictionConfidence { get; set; } = 40;
 
     [Category("変換"), DisplayName("文章の予測: エンジンの場所"),
