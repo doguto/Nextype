@@ -17,8 +17,6 @@ public static class SentencePredictionTests
 
         public IReadOnlyList<SentencePhrase> Phrases { get; private set; } = [];
 
-        public bool Hint { get; init; }
-
         public List<(string Before, string Clauses)> Learned { get; } = [];
 
         public void Learn(string before, IReadOnlyList<SentenceClause> clauses) => Learned.Add((before, string.Join(" ", clauses.Select(c => $"{c.Text}/{c.Reading}{(c.Predicted ? "*" : "")}"))));
@@ -29,7 +27,7 @@ public static class SentencePredictionTests
         {
             Queries.Add(query);
             Phrases = phrases;
-            return [.. answers.Where(a => a.Reading == query.Reading).Take(count).Select(a => new SentencePrediction(a.Text, Hint))];
+            return [.. answers.Where(a => a.Reading == query.Reading).Take(count).Select(a => new SentencePrediction(a.Text))];
         }
 
         public event Action? ResultReady { add { } remove { } }
@@ -48,7 +46,7 @@ public static class SentencePredictionTests
         var predictor = new FakePredictor(("よろ", "よろしくお願いします"));
         var k = New(predictor);
         k.Type("yoro");
-        Assert.Equal("よろしくお願いします", string.Join(",", k.Host.View!.Predictions ?? []));
+        Assert.Equal("よろしくお願いします", k.Host.View!.Typed);
         Assert.Equal("よろ", k.Showing);
         k.Press(VirtualKeys.Tab);
         Assert.Equal("よろしくお願いします", k.Showing);
@@ -93,7 +91,7 @@ public static class SentencePredictionTests
         var k = New(predictor);
         k.Type("yo");
         k.Type("r");
-        Assert.Equal("よろしくお願いします", string.Join(",", k.Host.View!.Predictions ?? []));
+        Assert.Equal("よろしくお願いします", k.Host.View!.Typed);
         // 同じ依頼なので、エンジンには頼み直さない
         Assert.Single(predictor.Queries.Distinct());
         k.Press(VirtualKeys.Tab);
@@ -138,7 +136,7 @@ public static class SentencePredictionTests
         k.Settings.SentencePrediction = false;
         k.Type("yoro");
         Assert.Empty(predictor.Queries);
-        Assert.Empty(k.Host.View!.Predictions ?? []);
+        Assert.Null(k.Host.View!.Typed);
     }
 
     [Fact]
@@ -151,7 +149,7 @@ public static class SentencePredictionTests
         k.Host.Document = "はい。";
         k.Type("konn");
         // 前の文章に合うかをエンジンが決めるまで、出さない
-        Assert.Empty(k.Host.View!.Predictions ?? []);
+        Assert.Null(k.Host.View!.Typed);
         Assert.Equal(new SentencePhrase("こんにちわ今日", "こんにちわきょう", 1), Assert.Single(predictor.Phrases));
     }
 
@@ -191,9 +189,9 @@ public static class SentencePredictionTests
     }
 
     [Fact]
-    public static void Hint_IsShownInTheSmallRow()
+    public static void Predictions_AreShownInTheSmallRow()
     {
-        var predictor = new FakePredictor(("よろ", "よろしくお願いします")) { Hint = true };
+        var predictor = new FakePredictor(("よろ", "よろしくお願いします"));
         var k = New(predictor);
         k.Type("yoro");
         Assert.Null(k.Host.View!.Predictions);
@@ -206,6 +204,18 @@ public static class SentencePredictionTests
         k.Press(VirtualKeys.Tab);
         k.Press(VirtualKeys.Return);
         Assert.Equal("はい。よろしくお願いします", k.Host.Document);
+    }
+
+    [Fact]
+    public static void CandidateList_OpensOnlyWithSpace()
+    {
+        var k = New(new FakePredictor());
+        k.Type("kyou");
+        k.Press(VirtualKeys.Tab);
+        Assert.Empty(k.Host.View!.Candidates);
+        Assert.Equal("はい。", k.Host.Document);
+        k.Press(VirtualKeys.Space);
+        Assert.NotEmpty(k.Host.View!.Candidates);
     }
 
     [Fact]

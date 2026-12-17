@@ -333,8 +333,8 @@ public sealed class Settings
      Description("出す候補の合計が、これに届いたときだけ出します。上げると、外れが減り、出る回数も減ります。")]
     public int SentencePredictionConfidence { get; set; } = 40;
 
-    [Category("変換"), DisplayName("文章の予測: 小さく出す下限 (%)"),
-     Description("確信度の下限に届かないとき、一番確かな 1 つを小さく出します。0 で出しません。")]
+    [Category("変換"), DisplayName("文章の予測: 1 つだけ出す下限 (%)"),
+     Description("確信度の下限に届かないときは、一番確かな 1 つだけを出します。0 で出しません。")]
     public int SentencePredictionHint { get; set; } = 10;
 
     [Category("変換"), DisplayName("文章の予測: エンジンの場所"),

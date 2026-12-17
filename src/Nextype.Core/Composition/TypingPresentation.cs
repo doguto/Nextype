@@ -36,14 +36,15 @@ internal static class TypingPresentation
         var selected = predictionIndex >= 0 ? CompositionPredictions.PredictionText(predictions[predictionIndex]) : null;
         var display = selected ?? LiveConversion.CurrentComposed(input.Text, env, final: false);
         var committed = selected ?? LiveConversion.CurrentComposed(input.Text, env, final: true);
-        // 確信度の低い予測は、一覧にせず、打ったキーを出す行に 1 つだけ小さく出す。Tab で選ぶのは同じ
-        var quiet = predictions is [{ Hint: true } only] ? only.Text : null;
+        // 予測と「もしかして」は、一覧にせず、打ったキーを出す小さい行に並べる。Tab で選ぶのは同じ
+        var single = CompositionPredictions.SingleRow(env);
+        var row = !single ? null : CompositionSpelling.FindMisspelling(input, env) is { } typo ? typo.Misspelling.Right : predictions.Count > 0 ? string.Join('　', predictions.Select(p => p.Text)) : null;
         // 入力中の文節の候補は、予測の候補の後ろに同じ一覧として並べる。タップした番号は CommitPredictionAt で読み分ける
-        List<ComposedText> listed = [.. (quiet is null ? predictions : []).Select(p => ComposedText.Of(SpanKind.Japanese, p.Text)),
+        List<ComposedText> listed = [.. (single ? [] : predictions).Select(p => ComposedText.Of(SpanKind.Japanese, p.Text)),
             .. input.ShownTypingCandidates is { SelectedClause: var clause } ? clause.Candidates.Select(c => ClauseText.Candidate(clause.Clause, c)) : []];
         return new ComposedView(display, [], -1, false, hint,
-            Suggestion: ViewParts.Suggestion(misspelling),
-            Predictions: listed.Count > 0 ? listed : null, SelectedPrediction: quiet is null ? predictionIndex : -1, Typed: quiet ?? ViewParts.TypedKeys(input, null, env),
+            Suggestion: single ? null : ViewParts.Suggestion(misspelling),
+            Predictions: listed.Count > 0 ? listed : null, SelectedPrediction: single ? -1 : predictionIndex, Typed: row ?? ViewParts.TypedKeys(input, null, env),
             Committed: committed, ContextHint: contextHint,
             CaretBack: selected is null ? input.Text.TailText.Length : 0);
     }

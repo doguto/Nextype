@@ -22,8 +22,18 @@ internal static class CompositionPredictions
         // 出さないときは覚えない (同じ打ちかけのまま出せるようになったら、作り直す)
         if (blocked) return input.Predictions is null ? input : input with { Predictions = null };
         var key = PredictionKey(input);
-        return input.Predictions?.Key == key ? input : input with { Predictions = new PredictionList(key, BuildPredictions(input, env, direct)) };
+        return input.Predictions?.Key == key ? input : input with { Predictions = new PredictionList(key, Limit(BuildPredictions(input, env, direct), env)) };
     }
+
+    /// <summary>
+    /// 打っている間の表示を、打ったキーを出す小さい行 1 つだけにするか。文章の予測が ON のときは、予測の候補も「もしかして」もそこに出し、
+    /// 一覧は Space で変換を始めてから出す。
+    /// </summary>
+    internal static bool SingleRow(CompositionEnv env) => env.Settings is { PredictiveCandidates: true, SentencePrediction: true } && env.Services.SentencePredictor is not null;
+
+    /// <summary>1 行に並べるので、多くは出さない。</summary>
+    private static List<Prediction> Limit(List<Prediction> predictions, CompositionEnv env) =>
+        SingleRow(env) ? [.. predictions.Take(Math.Clamp(env.Settings.SentencePredictionCount, 1, Predictor.MaxPredictions))] : predictions;
 
     private static List<Prediction> BuildPredictions(CompositionInput input, CompositionEnv env, bool direct)
     {
@@ -94,7 +104,7 @@ internal static class CompositionPredictions
         if (string.IsNullOrWhiteSpace(context) && before.Length == 0 && phrases.Count == 0) return [];
         var count = Math.Clamp(env.Settings.SentencePredictionCount, 1, Predictor.MaxPredictions);
         return predictor.Predict(new(context, before, reading, kana), count, Math.Clamp(env.Settings.SentencePredictionConfidence, 1, 100) / 100f, phrases, Math.Clamp(env.Settings.SentencePredictionHint, 0, 100) / 100f)
-            ?.Select(p => new Prediction(p.Text, before, reading, FromSentence: true, p.Hint)).ToList();
+            ?.Select(p => new Prediction(p.Text, before, reading, FromSentence: true)).ToList();
     }
 
     /// <summary>エンジンに渡す語句の数。多いほど遅くなる。</summary>

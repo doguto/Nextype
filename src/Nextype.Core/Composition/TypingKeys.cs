@@ -139,7 +139,10 @@ internal static class TypingKeys
             Set(state, scene, predicted with { Predictions = list with { Index = (list.Index + 1 + step + list.Items.Count + 1) % (list.Items.Count + 1) - 1 } });
             return true;
         }
-        if (scene is not CompositionScene.Typing || key.Shift || !env.Settings.TabConversion || !TabStartsConversion(input.Text, env)) return false;
+        if (scene is not CompositionScene.Typing || key.Shift || !TabStartsConversion(input.Text, env)) return false;
+        // Tab は予測に使う。予測がまだ無いときに押しても、変換の一覧を開いたり、アプリに Tab を送ったりしない
+        if (CompositionPredictions.SingleRow(env)) return true;
+        if (!env.Settings.TabConversion) return false;
         // Space なら変換を始める場面の Tab は、Space と同じく変換を始める (Microsoft IME と同じ。空白を打とうとした意味ではない: issue #219)。
         Convert(state, scene, env, input.Text, ConversionTrigger.Tab);
         return true;

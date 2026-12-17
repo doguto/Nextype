@@ -11,8 +11,7 @@ namespace Nextype.Conversion;
 internal readonly record struct SentenceQuery(string Context, string Before, string Reading, string Typed);
 
 /// <param name="Text">SentenceQuery.Reading を置き換える文字。</param>
-/// <param name="Hint">確信度が下限に届かないので、控えめに出すもの。</param>
-internal readonly record struct SentencePrediction(string Text, bool Hint = false);
+internal readonly record struct SentencePrediction(string Text);
 
 /// <summary>これまでに確定した語句のうち、打ちかけの続きになるもの。</summary>
 /// <param name="Text">SentenceQuery.Reading を置き換える文字。</param>
@@ -33,7 +32,7 @@ internal interface ISentencePredictor
     /// 答えが届くまでは、前の予測どおりに打っていれば、その続きを返す。予測できないとき (エンジンが無い・落ちた) は null。
     /// </summary>
     /// <param name="phrases">前の文章に合えば、候補に加える語句。</param>
-    /// <param name="hintConfidence">minConfidence に届く候補が無いとき、一番確かな 1 つがこれに届けば、控えめに出すもの (Hint) として返す。0 なら返さない。</param>
+    /// <param name="hintConfidence">minConfidence に届く候補が無いとき、一番確かな 1 つがこれに届けば返す。0 なら返さない。</param>
     IReadOnlyList<SentencePrediction>? Predict(SentenceQuery query, int count, float minConfidence, IReadOnlyList<SentencePhrase> phrases, float hintConfidence = 0);
 
     /// <summary>確定した文章を覚える。</summary>
