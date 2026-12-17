@@ -22,9 +22,14 @@ impl Layout {
         if self.view.suggestion.is_empty() { 0.0 } else { self.row_height() + if self.view.candidates.is_empty() { 0.0 } else { 5.0 } }
     }
 
+    /// 打ったキー・予測の行。予測がいくつかあるときは、改行で区切って縦に並べる
+    fn typed_lines(&self) -> impl Iterator<Item = &[u16]> {
+        self.view.typed.as_slice().split(|&c| c == u16::from(b'\n')).filter(|line| !line.is_empty())
+    }
+
     /// 候補の行より上 (打ったキー・もしかして) の高さ
     pub(super) fn header_height(&self) -> f32 {
-        (if self.view.typed.is_empty() { 0.0 } else { self.typed_height() }) + self.suggestion_height()
+        self.typed_lines().count() as f32 * self.typed_height() + self.suggestion_height()
     }
 
     pub(super) fn rows(&self) -> usize {
@@ -76,9 +81,10 @@ impl Layout {
             })
             .fold(0.0f32, f32::max);
         let mut width = PADDING * 2.0 + TEXT_INSET + NUMBER_WIDTH + widest + 16.0;
-        for (format, text) in [(&candidate, &self.view.suggestion), (&note, &self.view.typed), (&note, &self.view.hint)] {
+        let others = [(&candidate, self.view.suggestion.as_slice()), (&note, self.view.hint.as_slice())];
+        for (format, text) in others.into_iter().chain(self.typed_lines().map(|line| (&note, line))) {
             if !text.is_empty() {
-                width = width.max(PADDING * 2.0 + 12.0 + text_width(format.as_ref(), text.as_slice()) + 16.0);
+                width = width.max(PADDING * 2.0 + 12.0 + text_width(format.as_ref(), text) + 16.0);
             }
         }
         // 最大幅が文字と一緒に広がらないと、長い候補が途中で切れる。画面より広いと、右端の注釈が画面の外に出る
@@ -104,12 +110,12 @@ impl Layout {
         let width = self.width;
         unsafe { target.Clear(Some(&p.background)) };
         let mut y = PADDING;
-        if !self.view.typed.is_empty() {
-            // 打ったキー (設定「打ったキーを表示」): 打ち間違いに気づけるように、小さく出す
+        for line in self.typed_lines() {
+            // 打ったキー (設定「打ったキーを表示」) か、打っている間の予測。小さく出す
             draw_text(
                 target,
                 note.as_ref(),
-                self.view.typed.as_slice(),
+                line,
                 rect_f(PADDING + 12.0, y, width - PADDING - 8.0, y + self.typed_height()),
                 p.secondary,
                 false,

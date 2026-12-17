@@ -88,3 +88,19 @@ fn huge_text_stays_inside_the_work_area() {
         assert!(f.clickable().contains(&selected), "{selected} 番目を選んだ一覧で、選んでいる候補を押せない");
     }
 }
+
+/// 予測は縦に並べ、行の数だけ高くなる
+#[test]
+fn predictions_are_stacked() {
+    let f = fixture();
+    let height = |typed: &str| {
+        let view = CandidateView { candidates: Vec::new(), selected: None, font_scale: 1.0, typed: Wide::from(typed), ..view(0) };
+        f.list.show(view, f.anchor());
+        let mut rect = RECT::default();
+        let _ = unsafe { GetWindowRect(f.window(), &mut rect) };
+        rect.bottom - rect.top
+    };
+    let (one, two, three) = (height("確認"), height("確認\n確定"), height("確認\n確定\n拡大"));
+    assert!(one < two && two < three, "{one} {two} {three}");
+    assert!((two - one - (three - two)).abs() <= 1, "{one} {two} {three}");
+}

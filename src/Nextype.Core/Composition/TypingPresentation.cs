@@ -36,9 +36,9 @@ internal static class TypingPresentation
         var selected = predictionIndex >= 0 ? CompositionPredictions.PredictionText(predictions[predictionIndex]) : null;
         var display = selected ?? LiveConversion.CurrentComposed(input.Text, env, final: false);
         var committed = selected ?? LiveConversion.CurrentComposed(input.Text, env, final: true);
-        // 予測と「もしかして」は、一覧にせず、打ったキーを出す小さい行に並べる。Tab で選ぶのは同じ
+        // 予測と「もしかして」は、一覧にせず、打ったキーを出す小さい行に、1 行に 1 つずつ縦に並べる。Tab で選ぶのは同じ
         var single = CompositionPredictions.SingleRow(env);
-        var row = !single ? null : CompositionSpelling.FindMisspelling(input, env) is { } typo ? typo.Misspelling.Right : predictions.Count > 0 ? string.Join('　', predictions.Select(p => p.Text)) : null;
+        var row = !single ? null : CompositionSpelling.FindMisspelling(input, env) is { } typo ? typo.Misspelling.Right : predictions.Count > 0 ? string.Join('\n', predictions.Select(p => p.Text)) : null;
         // 入力中の文節の候補は、予測の候補の後ろに同じ一覧として並べる。タップした番号は CommitPredictionAt で読み分ける
         List<ComposedText> listed = [.. (single ? [] : predictions).Select(p => ComposedText.Of(SpanKind.Japanese, p.Text)),
             .. input.ShownTypingCandidates is { SelectedClause: var clause } ? clause.Candidates.Select(c => ClauseText.Candidate(clause.Clause, c)) : []];
