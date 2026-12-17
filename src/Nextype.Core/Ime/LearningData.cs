@@ -93,7 +93,28 @@ public sealed class LearningData(string dataDirectory, Config.LearningSaves? sav
     public int ForgetSince(DateTime sinceUtc)
     {
         Refresh();
+        ForgetSentences(time => time >= new DateTimeOffset(sinceUtc, TimeSpan.Zero).ToUnixTimeSeconds());
         return History.ForgetSince(sinceUtc) + LanguageMemory.ForgetSince(sinceUtc) + Phrases.ForgetSince(sinceUtc);
+    }
+
+    /// <summary>文章の予測の履歴のファイル。エンジンが 1 行に 1 回の確定を追記する (行の先頭は UNIX 秒)。</summary>
+    internal static string SentenceHistoryPath(string dataDirectory) => Path.Combine(dataDirectory, "sentence-history.tsv");
+
+    /// <summary>文章の予測の履歴から、forget の時刻の行を消す。エンジンは、ファイルが変わったのを見て読み直す。</summary>
+    private void ForgetSentences(Func<long, bool> forget)
+    {
+        var path = SentenceHistoryPath(dataDirectory);
+        try
+        {
+            if (!File.Exists(path)) return;
+            var kept = File.ReadLines(path).Where(l => !long.TryParse(l.AsSpan(0, Math.Max(0, l.IndexOf('\t'))), out var time) || !forget(time)).ToList();
+            if (kept.Count == 0) File.Delete(path);
+            else File.WriteAllLines(path, kept);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Diagnostics.Log.Warn($"文章の予測の履歴を消せません: {ex.Message}");
+        }
     }
 
     /// <summary>学習データをすべて消す。消した数を返す。ユーザー辞書と設定は消さない。</summary>
@@ -106,6 +127,7 @@ public sealed class LearningData(string dataDirectory, Config.LearningSaves? sav
         Translations.Clear();
         UtilityFormats.Clear();
         FieldModes.Clear();
+        ForgetSentences(_ => true);
         Diagnostics.Log.Info("学習データをリセットしました。");
         return count;
     }

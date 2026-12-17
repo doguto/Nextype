@@ -331,7 +331,7 @@ public sealed class Settings
 
     [Category("変換"), DisplayName("文章の予測: 確信度の下限 (%)"),
      Description("出す候補の合計が、これに届いたときだけ出します。上げると、外れが減り、出る回数も減ります。")]
-    public int SentencePredictionConfidence { get; set; } = 40;
+    public int SentencePredictionConfidence { get; set; } = 25;
 
     [Category("変換"), DisplayName("文章の予測: エンジンの場所"),
      Description("nextoken の実行ファイル。空なら同梱のもの。")]

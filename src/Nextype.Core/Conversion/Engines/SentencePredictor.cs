@@ -14,7 +14,8 @@ namespace Nextype.Conversion.Engines;
 /// エンジンは標準入力が閉じると終わるので、Nextype が落ちても残らない。
 /// </summary>
 /// <param name="enginePath">nextoken の実行ファイル。無ければ予測しない。</param>
-internal sealed class SentencePredictor(string enginePath, TimeProvider? time = null) : ISentencePredictor, IDisposable
+/// <param name="historyPath">確定した文章の履歴。エンジンが書き、その人の言い回しを予測に使う。null なら覚えない。</param>
+internal sealed class SentencePredictor(string enginePath, TimeProvider? time = null, string? historyPath = null) : ISentencePredictor, IDisposable
 {
     private const int Protocol = 1;
 
@@ -45,9 +46,17 @@ internal sealed class SentencePredictor(string enginePath, TimeProvider? time = 
     private sealed class Session(Process process)
     {
         private readonly SemaphoreSlim _signal = new(0);
+        private readonly System.Collections.Concurrent.ConcurrentQueue<string> _notes = new();
         private string? _pending;
 
         public Process Process => process;
+
+        /// <summary>依頼と違い、捨てずに全部送る。</summary>
+        public void Note(string line)
+        {
+            _notes.Enqueue(line);
+            _signal.Release();
+        }
 
         public void Send(string line)
         {
@@ -59,7 +68,7 @@ internal sealed class SentencePredictor(string enginePath, TimeProvider? time = 
         public async Task<string?> Next()
         {
             await _signal.WaitAsync().ConfigureAwait(false);
-            return Interlocked.Exchange(ref _pending, null);
+            return _notes.TryDequeue(out var note) ? note : Interlocked.Exchange(ref _pending, null);
         }
 
         public void Close()
@@ -101,9 +110,19 @@ internal sealed class SentencePredictor(string enginePath, TimeProvider? time = 
         }
     }
 
-    public void Forget()
+    public void Learn(string before, IReadOnlyList<SentenceClause> clauses)
     {
-        lock (_gate) (_answer, _waiting, _asked) = (null, null, (_asked.Id, default));
+        if (historyPath is null || clauses.Count == 0) return;
+        lock (_gate) EnsureStarted()?.Note(JsonSerializer.Serialize(new SentenceEngineNote(Learn: new(before, clauses)), Json.SentenceEngineNote));
+    }
+
+    public void Forget(string text)
+    {
+        lock (_gate)
+        {
+            (_answer, _waiting, _asked) = (null, null, (_asked.Id, default));
+            if (historyPath is not null) EnsureStarted()?.Note(JsonSerializer.Serialize(new SentenceEngineNote(Forget: text), Json.SentenceEngineNote));
+        }
     }
 
     /// <summary>
@@ -131,7 +150,7 @@ internal sealed class SentencePredictor(string enginePath, TimeProvider? time = 
         if (_disposed || _wait > TimeSpan.Zero && _time.GetElapsedTime(_stoppedAt) < _wait || !File.Exists(enginePath)) return null;
         var process = new Process
         {
-            StartInfo = new ProcessStartInfo(enginePath, ["serve"])
+            StartInfo = new ProcessStartInfo(enginePath, historyPath is null ? ["serve"] : ["serve", "--history", historyPath])
             {
                 UseShellExecute = false,
                 CreateNoWindow = true,
@@ -241,6 +260,10 @@ internal sealed class SentencePredictor(string enginePath, TimeProvider? time = 
 /// <summary>予測エンジンとのやりとり。</summary>
 internal sealed record SentenceEngineRequest(int Id, string Context, string Reading, int Count, float MinConfidence, IReadOnlyList<SentencePhrase> Phrases);
 
+internal sealed record SentenceEngineNote(SentenceEngineLearning? Learn = null, string? Forget = null);
+
+internal sealed record SentenceEngineLearning(string Before, IReadOnlyList<SentenceClause> Clauses);
+
 internal sealed record SentenceEngineResponse(int Id, IReadOnlyList<SentenceEngineItem> Predictions);
 
 /// <param name="Reading">Text の読み。途中から分からないときは、分かる所まで。</param>
@@ -250,6 +273,7 @@ internal sealed record SentenceEngineReady(int Protocol);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(SentenceEngineRequest))]
+[JsonSerializable(typeof(SentenceEngineNote))]
 [JsonSerializable(typeof(SentenceEngineResponse))]
 [JsonSerializable(typeof(SentenceEngineReady))]
 internal sealed partial class SentenceJsonContext : JsonSerializerContext;

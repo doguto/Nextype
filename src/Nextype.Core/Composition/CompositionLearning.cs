@@ -135,6 +135,8 @@ internal sealed partial class CompositionLearning(CompositionServices services, 
         phrases.Remember(reading, text);
     }
 
+    public void LearnSentence(string before, IReadOnlyList<SentenceClause> clauses) => services.SentencePredictor?.Learn(before, clauses);
+
     /// <summary>予測変換の候補を確定したら、覚え直して次からより前に出す。</summary>
     public void RememberPrediction(string reading, string text)
     {
@@ -181,6 +183,12 @@ internal abstract record LearningEffect
     public sealed record Prediction(string Reading, string Text) : LearningEffect
     {
         public override void Apply(CompositionLearning learning) => learning.RememberPrediction(Reading, Text);
+    }
+
+    /// <summary>確定した文節を、前の文章と一緒に文章の予測に覚えさせる (<see cref="ISentencePredictor.Learn"/>)。</summary>
+    public sealed record Sentence(string Before, IReadOnlyList<SentenceClause> Committed) : LearningEffect
+    {
+        public override void Apply(CompositionLearning learning) => learning.LearnSentence(Before, Committed);
     }
 
     /// <summary>確定した、前の文章からの予測。打ったのは読みの先頭 (Typed) だけなので、全体の読みを変換エンジンに聞いて覚える。</summary>

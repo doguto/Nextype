@@ -104,6 +104,7 @@ internal static class CompositionCommit
         }
         CompositionSpelling.RecordCorrection(scene, env, text.Text, suffix);
         LearnCommitted(input, clauses, env, text, english);
+        if (!english && CompositionLifecycle.Learning(input, env)) LearnSentence(env, "", [.. CommittedClauses(scene, env).Select(c => new SentenceClause(c.Text ?? c.Engine ?? c.Reading, c.Reading.All(KanaChars.IsHiraganaOrLongMark) ? c.Reading : ""))]);
         CommitText(state, env, text + ComposedText.English(suffix), english, TypedText.Of(input.Text, env).Raw, chosen, preserveText, string.Join("、", rules));
     }
 
@@ -263,11 +264,20 @@ internal static class CompositionCommit
     internal static void CommitPrediction(CompositionState state, CompositionInput input, CompositionEnv env, Prediction prediction)
     {
         if (!prediction.Text.All(c => c < 0x80) && CompositionLifecycle.Learning(input, env))
+        {
             env.Output.Learned.Add(LearnedPrediction(env, input, prediction));
+            LearnSentence(env, prediction.Before, [new(prediction.Text, prediction.FromSentence ? "" : PredictionReading(env, prediction.Text, prediction.Reading), prediction.FromSentence)]);
+        }
         // 最後の文節の続きの候補なら、前の文節 (見えているとおり) とつなげて確定する
         var text = CompositionPredictions.PredictionText(prediction);
         var english = text.Text.All(c => c < 0x80);
         CommitText(state, env, text, english, english ? text.Text : TypedText.Of(input.Text, env).Raw, chosen: true);
+    }
+
+    /// <param name="shown">打ちかけのうち、clauses より前の文字。</param>
+    private static void LearnSentence(CompositionEnv env, string shown, IReadOnlyList<SentenceClause> clauses)
+    {
+        if (env.Settings.SentencePrediction && !env.PrivateField) env.Output.Learned.Add(new LearningEffect.Sentence((env.Context().PrecedingText ?? "") + shown, clauses));
     }
 
     private static LearningEffect LearnedPrediction(CompositionEnv env, CompositionInput input, Prediction prediction)

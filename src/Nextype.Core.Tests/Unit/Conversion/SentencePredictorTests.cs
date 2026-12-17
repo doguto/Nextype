@@ -80,7 +80,7 @@ public static class SentencePredictorTests
         Assert.Equal("今日は天気がいい", Texts(predictor.Predict(next, 1, 0.4f, [])!));
         // 次に打ったときは、新しい答えの続き
         Assert.Equal("京は寒い", Texts(predictor.Predict(new("", "", "きょうはさ", "きょうはさ"), 1, 0.4f, [])!));
-        predictor.Forget();
+        predictor.Forget("京は寒い");
         Assert.Empty(predictor.Remaining(new("", "", "きょうはさ", "きょうはさ")));
     }
 

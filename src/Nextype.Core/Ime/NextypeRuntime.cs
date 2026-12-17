@@ -143,7 +143,7 @@ public sealed class NextypeRuntime : IDisposable
         var converter = CreateConverter(appDirectory, mozc);
         _converter = converter;
         converter.WarmUp();
-        _sentencePredictor = new SentencePredictor(SentencePredictorPath(Settings.Current.SentencePredictorPath, appDirectory), _time);
+        _sentencePredictor = new SentencePredictor(SentencePredictorPath(Settings.Current.SentencePredictorPath, appDirectory), _time, LearningData.SentenceHistoryPath(DataDirectory));
         _converters.Add(_sentencePredictor);
         if (Settings.Current is { PredictiveCandidates: true, SentencePrediction: true }) _sentencePredictor.WarmUp();
         return converter.MozcInstalled;

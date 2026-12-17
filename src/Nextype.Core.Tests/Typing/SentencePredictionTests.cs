@@ -17,7 +17,11 @@ public static class SentencePredictionTests
 
         public IReadOnlyList<SentencePhrase> Phrases { get; private set; } = [];
 
-        public void Forget() { }
+        public List<(string Before, string Clauses)> Learned { get; } = [];
+
+        public void Learn(string before, IReadOnlyList<SentenceClause> clauses) => Learned.Add((before, string.Join(" ", clauses.Select(c => $"{c.Text}/{c.Reading}{(c.Predicted ? "*" : "")}"))));
+
+        public void Forget(string text) { }
 
         public IReadOnlyList<SentencePrediction>? Predict(SentenceQuery query, int count, float minConfidence, IReadOnlyList<SentencePhrase> phrases)
         {
@@ -164,6 +168,24 @@ public static class SentencePredictionTests
         k.Press(VirtualKeys.Return);
         // 覚えたときの形で覚え直す
         Assert.Contains(("単位を取ることができる", "たんいをとることができる", 2), history.EntriesStartingWith("たんい"));
+    }
+
+    [Fact]
+    public static void Commits_AreLearnedWithTheTextBefore()
+    {
+        var predictor = new FakePredictor(("よろ", "よろしくお願いします"));
+        var k = New(predictor);
+        k.Type("hai");
+        k.Press(VirtualKeys.Return);
+        Assert.Equal(("はい。", "はい/はい"), predictor.Learned[^1]);
+        k.Type("yoro");
+        k.Press(VirtualKeys.Tab);
+        k.Press(VirtualKeys.Return);
+        Assert.Equal(("はい。はい", "よろしくお願いします/*"), predictor.Learned[^1]);
+        k.Private = true;
+        k.Type("hai");
+        k.Press(VirtualKeys.Return);
+        Assert.Equal(2, predictor.Learned.Count);
     }
 
     [Fact]
