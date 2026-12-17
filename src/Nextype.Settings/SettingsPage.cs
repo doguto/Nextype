@@ -29,7 +29,7 @@ internal static class SettingsPage
         new("Zenzai の詳しい設定", "llama-server・モデル。通常は空のままで使えます。",
             [nameof(Settings.ZenzaiServerPath), nameof(Settings.ZenzaiModelPath)]),
         new("文章の予測の詳しい設定", "候補の数・確信度・エンジン。通常はそのままで使えます。",
-            [nameof(Settings.SentencePredictionCount), nameof(Settings.SentencePredictionConfidence), nameof(Settings.SentencePredictorPath)]),
+            [nameof(Settings.SentencePredictionCount), nameof(Settings.SentencePredictionConfidence), nameof(Settings.SentencePredictionHint), nameof(Settings.SentencePredictorPath)]),
         new("文節の操作", "文節に分けて変換しているときのキーの動きです。",
             [nameof(Settings.EscRevertsSelectedClause), nameof(Settings.FunctionKeysAffectSelectedClause), nameof(Settings.AtokConversionKeys), nameof(Settings.PartialCommit), nameof(Settings.ConversionStartsAtLastClause)]),
         new("Control キーの割り当て", "入力中の Ctrl + 英字で使うキーです。",

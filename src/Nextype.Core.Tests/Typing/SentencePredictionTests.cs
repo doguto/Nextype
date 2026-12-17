@@ -17,17 +17,19 @@ public static class SentencePredictionTests
 
         public IReadOnlyList<SentencePhrase> Phrases { get; private set; } = [];
 
+        public bool Hint { get; init; }
+
         public List<(string Before, string Clauses)> Learned { get; } = [];
 
         public void Learn(string before, IReadOnlyList<SentenceClause> clauses) => Learned.Add((before, string.Join(" ", clauses.Select(c => $"{c.Text}/{c.Reading}{(c.Predicted ? "*" : "")}"))));
 
         public void Forget(string text) { }
 
-        public IReadOnlyList<SentencePrediction>? Predict(SentenceQuery query, int count, float minConfidence, IReadOnlyList<SentencePhrase> phrases)
+        public IReadOnlyList<SentencePrediction>? Predict(SentenceQuery query, int count, float minConfidence, IReadOnlyList<SentencePhrase> phrases, float hintConfidence = 0)
         {
             Queries.Add(query);
             Phrases = phrases;
-            return [.. answers.Where(a => a.Reading == query.Reading).Take(count).Select(a => new SentencePrediction(a.Text))];
+            return [.. answers.Where(a => a.Reading == query.Reading).Take(count).Select(a => new SentencePrediction(a.Text, Hint))];
         }
 
         public event Action? ResultReady { add { } remove { } }
@@ -186,6 +188,24 @@ public static class SentencePredictionTests
         k.Type("hai");
         k.Press(VirtualKeys.Return);
         Assert.Equal(2, predictor.Learned.Count);
+    }
+
+    [Fact]
+    public static void Hint_IsShownInTheSmallRow()
+    {
+        var predictor = new FakePredictor(("よろ", "よろしくお願いします")) { Hint = true };
+        var k = New(predictor);
+        k.Type("yoro");
+        Assert.Null(k.Host.View!.Predictions);
+        Assert.Equal("よろしくお願いします", k.Host.View.Typed);
+        k.Press(VirtualKeys.Tab);
+        Assert.Equal("よろしくお願いします", k.Showing);
+        Assert.Null(k.Host.View!.Predictions);
+        k.Press(VirtualKeys.Escape);
+        Assert.Equal("よろ", k.Showing);
+        k.Press(VirtualKeys.Tab);
+        k.Press(VirtualKeys.Return);
+        Assert.Equal("はい。よろしくお願いします", k.Host.Document);
     }
 
     [Fact]

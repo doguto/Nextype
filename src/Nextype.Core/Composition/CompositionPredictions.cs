@@ -69,7 +69,8 @@ internal static class CompositionPredictions
             }
         }
         // 長い英単語は、打ち終わるまでローマ字として見えていることがある (decis → でしs)。英字だけを 4 文字以上打っていれば英単語の続きも出す
-        if (raw.Length >= 4 && raw.All(char.IsAsciiLetter)) Add(PredictEnglish(), "", raw);
+        // 文章の予測が使えるときは出さない (わたs に watapes のような、日本語を打っているときの外れが目立つ)
+        if (sentence is null && raw.Length >= 4 && raw.All(char.IsAsciiLetter)) Add(PredictEnglish(), "", raw);
         return predictions;
     }
 
@@ -92,8 +93,8 @@ internal static class CompositionPredictions
         // 手がかりが何も無い予測は、ほとんど当たらない
         if (string.IsNullOrWhiteSpace(context) && before.Length == 0 && phrases.Count == 0) return [];
         var count = Math.Clamp(env.Settings.SentencePredictionCount, 1, Predictor.MaxPredictions);
-        return predictor.Predict(new(context, before, reading, kana), count, Math.Clamp(env.Settings.SentencePredictionConfidence, 1, 100) / 100f, phrases)
-            ?.Select(p => new Prediction(p.Text, before, reading, FromSentence: true)).ToList();
+        return predictor.Predict(new(context, before, reading, kana), count, Math.Clamp(env.Settings.SentencePredictionConfidence, 1, 100) / 100f, phrases, Math.Clamp(env.Settings.SentencePredictionHint, 0, 100) / 100f)
+            ?.Select(p => new Prediction(p.Text, before, reading, FromSentence: true, p.Hint)).ToList();
     }
 
     /// <summary>エンジンに渡す語句の数。多いほど遅くなる。</summary>
