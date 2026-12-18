@@ -95,7 +95,7 @@ internal static class CompositionPredictions
         if (!env.Settings.SentencePrediction || env.Services.SentencePredictor is not { } predictor || !env.LateResults || input.Text.HasTail || read.IsAlphanumeric()) return null;
         var kana = read.AllKana(final: false);
         var preceding = env.Context().PrecedingText ?? "";
-        var context = env.PrivateField ? preceding : env.Services.RecentText?.Extend(env.App, preceding) ?? preceding;
+        var context = env.PrivateField ? preceding : WithScreen(env, preceding) ?? env.Services.RecentText?.Extend(env.App, preceding) ?? preceding;
         var starts = PredictionStarts(input, env, kana);
         var (before, reading, _) = starts[^1];
         if (reading.Length == 0 || !reading.All(KanaChars.IsHiraganaOrLongMark)) return null;
@@ -106,6 +106,15 @@ internal static class CompositionPredictions
         return predictor.Predict(new(context, before, reading, kana), count, Math.Clamp(env.Settings.SentencePredictionConfidence, 1, 100) / 100f, phrases, Math.Clamp(env.Settings.SentencePredictionHint, 0, 100) / 100f)
             ?.Select(p => new Prediction(p.Text, before, reading, FromSentence: true)).ToList();
     }
+
+    /// <summary>
+    /// 画面で入力欄の上に見えている文字 (チャットの相手の発言・自分が送った文) を、入力欄の文章の前に足したもの。
+    /// 画面には自分が送った文も見えているので、使えるときは最近書いた文章 (RecentText) の代わりにする。使えなければ null。
+    /// </summary>
+    private static string? WithScreen(CompositionEnv env, string preceding) =>
+        env.App is { } app && env.Settings.ReadsScreen(app) && env.Services.ScreenText?.Get(app) is { Length: > 0 } screen
+            ? screen + "\n" + preceding
+            : null;
 
     /// <summary>エンジンに渡す語句の数。多いほど遅くなる。</summary>
     private const int MaxPhrases = 3;

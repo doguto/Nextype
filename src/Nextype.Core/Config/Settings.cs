@@ -337,6 +337,16 @@ public sealed class Settings
      Description("確信度の下限に届かないときは、一番確かな 1 つだけを出します。0 で出しません。")]
     public int SentencePredictionHint { get; set; } = 10;
 
+    [Category("変換"), DisplayName("文章の予測: 画面の文字を読むアプリ"),
+     Description("入力欄の上に見えている文字 (チャットの相手の発言など) も手がかりにするアプリ。プロセス名をカンマで区切ります。読んだ文字は保存しません。")]
+    public string SentencePredictionScreenApps { get; set; } = "Discord.exe";
+
+    /// <summary>このアプリでは、文章の予測に画面の文字を使うか (<see cref="SentencePredictionScreenApps"/>)。</summary>
+    public bool ReadsScreen(string? processName) =>
+        !string.IsNullOrEmpty(processName) &&
+        SentencePredictionScreenApps.Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Any(app => string.Equals(app, processName, StringComparison.OrdinalIgnoreCase));
+
     [Category("変換"), DisplayName("文章の予測: エンジンの場所"),
      Description("nextoken の実行ファイル。空なら同梱のもの。")]
     public string SentencePredictorPath { get; set; } = "";

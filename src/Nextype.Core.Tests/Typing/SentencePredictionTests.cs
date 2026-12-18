@@ -251,4 +251,65 @@ public static class SentencePredictionTests
         k.Type("hai");
         Assert.DoesNotContain(predictor.Queries, q => q.Context.Contains("よろ"));
     }
+
+    private static Keyboard OnScreen(FakePredictor predictor, ScreenText screen, string app)
+    {
+        var k = new Keyboard(predictor: new Predictor(new PhraseHistory(null), null, null), sentencePredictor: predictor, screenText: screen) { App = app };
+        k.Host.Document = "はい。";
+        return k;
+    }
+
+    [Fact]
+    public static void ScreenText_GoesBeforeTheField_InAppsThatReadTheScreen()
+    {
+        var predictor = new FakePredictor();
+        var screen = new ScreenText();
+        var wanted = new List<string>();
+        screen.Wanted += wanted.Add;
+        screen.Set("Discord.exe", "明日の会議どうする？");
+        var k = OnScreen(predictor, screen, "Discord.exe");
+        k.Type("yoro");
+        Assert.Equal("明日の会議どうする？\nはい。", predictor.Queries[^1].Context);
+        // 読んだばかりなので、読み直しは頼まない
+        Assert.Empty(wanted);
+    }
+
+    [Fact]
+    public static void ScreenText_IsNotUsed_InOtherApps()
+    {
+        var predictor = new FakePredictor();
+        var screen = new ScreenText();
+        var wanted = new List<string>();
+        screen.Wanted += wanted.Add;
+        screen.Set("notepad.exe", "明日の会議どうする？");
+        var k = OnScreen(predictor, screen, "notepad.exe");
+        k.Type("yoro");
+        Assert.Equal("はい。", predictor.Queries[^1].Context);
+        Assert.Empty(wanted);
+    }
+
+    [Fact]
+    public static void ScreenText_IsAskedFor_OnlyOnceWhileNothingIsHeld()
+    {
+        var predictor = new FakePredictor();
+        var screen = new ScreenText();
+        var wanted = new List<string>();
+        screen.Wanted += wanted.Add;
+        var k = OnScreen(predictor, screen, "Discord.exe");
+        k.Type("yoroshi");
+        Assert.Equal(["Discord.exe"], wanted);
+        Assert.Equal("はい。", predictor.Queries[^1].Context);
+    }
+
+    [Fact]
+    public static void ScreenText_IsNotUsed_InPrivateFields()
+    {
+        var predictor = new FakePredictor();
+        var screen = new ScreenText();
+        screen.Set("Discord.exe", "明日の会議どうする？");
+        var k = OnScreen(predictor, screen, "Discord.exe");
+        k.Private = true;
+        k.Type("yoro");
+        Assert.DoesNotContain(predictor.Queries, q => q.Context.Contains("会議"));
+    }
 }

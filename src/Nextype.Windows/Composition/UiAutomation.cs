@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Meltype Contributors
 
 using System.Runtime.InteropServices;
+using ScreenPiece = Nextype.Conversion.ScreenPiece;
 
 namespace Nextype.Composition;
 
@@ -19,7 +20,7 @@ internal sealed class UiAutomation
         AutomationIdProperty = 30011, NativeWindowHandleProperty = 30020, FrameworkIdProperty = 30024,
         IsKeyboardFocusableProperty = 30009, ClassNameProperty = 30012, IsPasswordProperty = 30019,
         ValueValueProperty = 30045, ValueIsReadOnlyProperty = 30046, IsValuePatternAvailableProperty = 30043,
-        IsTextPatternAvailableProperty = 30040;
+        IsTextPatternAvailableProperty = 30040, IsOffscreenProperty = 30022;
     private const int TextPatternId = 10014, LegacyIAccessiblePatternId = 10018;
     private const int Ia2StateEditable = 0x8;
     private const int Ia2StatesVTableSlot = 35;
@@ -106,6 +107,38 @@ internal sealed class UiAutomation
             host.FindFirst(2 /* Children */, handleCondition, out var child) < 0 || child is null) return false;
         var childInfo = new Element(child);
         return childInfo.ProcessId == focused.ProcessId && (childInfo.ControlType is ControlTypePane or ControlTypeText) && childInfo.ClassName == "Static";
+    }
+
+    /// <summary>
+    /// フォーカスのある入力欄の真上 (横に重なる列) に見えている文字のかたまり。window はフォーカスのある前面のウィンドウ。
+    /// チャットの相手の発言を文章の予測の手がかりにする (<see cref="Nextype.Conversion.ScreenLines"/>)。
+    /// 横の欄 (チャンネルの一覧など)・画面の外のもの・パスワード欄では読まない。読めなければ null。
+    /// ウィンドウの要素を全部 1 回で読む (Discord で 100〜200ms) ので、入力を待たせないスレッドから呼ぶ。
+    /// </summary>
+    public List<ScreenPiece>? PiecesAbove(IntPtr window)
+    {
+        if (window == IntPtr.Zero || Focused() is not { IsPassword: false } focused || focused.Bounds is not { } field) return null;
+        if (_automation.ElementFromHandle(window, out var root) < 0 || root is null || new Element(root).ProcessId != focused.ProcessId) return null;
+        if (_automation.CreateCacheRequest(out var request) < 0 || request is null || _automation.CreateTrueCondition(out var all) < 0 || all is null) return null;
+        foreach (var property in (int[])[NameProperty, ControlTypeProperty, BoundingRectangleProperty, IsOffscreenProperty])
+        {
+            if (request.AddProperty(property) < 0) return null;
+        }
+        if (root.FindAllBuildCache(4 /* Descendants */, all, request, out var found) < 0 || found is null || found.get_Length(out var count) < 0) return null;
+        var pieces = new List<ScreenPiece>();
+        for (var i = 0; i < count; i++)
+        {
+            if (found.GetElement(i, out var element) < 0 || element is null) continue;
+            object? Cached(int property) => element.GetCachedPropertyValue(property, out var value) >= 0 ? value : null;
+            if (Cached(ControlTypeProperty) is not int type || type != ControlTypeText || Cached(IsOffscreenProperty) is true) continue;
+            if (Cached(NameProperty) is not string { Length: > 0 } name) continue;
+            if (Cached(BoundingRectangleProperty) is not double[] { Length: 4 } r || !(r[2] > 0 && r[3] > 0) || double.IsInfinity(r[2])) continue;
+            int left = (int)r[0], top = (int)r[1], right = (int)(r[0] + r[2]), bottom = (int)(r[1] + r[3]);
+            // 入力欄の上端より上で、横に重なるものだけ (入力欄の中の文字・横の一覧は除く)
+            if (bottom > field.Top + 4 || right <= field.Left || left >= field.Right) continue;
+            pieces.Add(new(left, top, bottom, name));
+        }
+        return pieces;
     }
 
     public sealed class Element
@@ -322,14 +355,27 @@ internal sealed class UiAutomation
         [PreserveSig] int get_RawViewCondition();
         [PreserveSig] int get_ControlViewCondition();
         [PreserveSig] int get_ContentViewCondition();
-        [PreserveSig] int CreateCacheRequest();
-        [PreserveSig] int CreateTrueCondition();
+        [PreserveSig] int CreateCacheRequest(out IUIAutomationCacheRequest? request);
+        [PreserveSig] int CreateTrueCondition(out IUIAutomationCondition? condition);
         [PreserveSig] int CreateFalseCondition();
         [PreserveSig] int CreatePropertyCondition(int propertyId, [MarshalAs(UnmanagedType.Struct)] object value, out IUIAutomationCondition? condition);
     }
 
     [ComImport, Guid("352FFBA8-0973-437C-A61F-F64CAFD81DF9"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     internal interface IUIAutomationCondition { }
+
+    [ComImport, Guid("B32A92B5-BC25-4078-9C08-D7EE95C48E03"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    internal interface IUIAutomationCacheRequest
+    {
+        [PreserveSig] int AddProperty(int propertyId);
+    }
+
+    [ComImport, Guid("14314595-B4BC-4055-95F2-58F2E42C9855"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    internal interface IUIAutomationElementArray
+    {
+        [PreserveSig] int get_Length(out int length);
+        [PreserveSig] int GetElement(int index, out IUIAutomationElement? element);
+    }
 
     [ComImport, Guid("D22108AA-8AC5-49A5-837B-37BBB3D7591E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     internal interface IUIAutomationElement
@@ -339,11 +385,11 @@ internal sealed class UiAutomation
         [PreserveSig] int FindFirst(int scope, IUIAutomationCondition condition, out IUIAutomationElement? element);
         [PreserveSig] int FindAll();
         [PreserveSig] int FindFirstBuildCache();
-        [PreserveSig] int FindAllBuildCache();
+        [PreserveSig] int FindAllBuildCache(int scope, IUIAutomationCondition condition, IUIAutomationCacheRequest request, out IUIAutomationElementArray? found);
         [PreserveSig] int BuildUpdatedCache();
         [PreserveSig] int GetCurrentPropertyValue(int propertyId, [MarshalAs(UnmanagedType.Struct)] out object? value);
         [PreserveSig] int GetCurrentPropertyValueEx();
-        [PreserveSig] int GetCachedPropertyValue();
+        [PreserveSig] int GetCachedPropertyValue(int propertyId, [MarshalAs(UnmanagedType.Struct)] out object? value);
         [PreserveSig] int GetCachedPropertyValueEx();
         [PreserveSig] int GetCurrentPatternAs();
         [PreserveSig] int GetCachedPatternAs();

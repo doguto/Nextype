@@ -157,6 +157,23 @@ public sealed class NextypeRuntime : IDisposable
     private SentencePredictor? _sentencePredictor;
 
     private readonly RecentText _recentText = new();
+    private readonly ScreenText _screenText = new();
+
+    /// <summary>
+    /// 文章の予測に、このアプリの画面の文字 (入力欄の上に見えている文字) を使いたいので、読み直してほしい。
+    /// 入力のスレッドから呼ぶので、受け取る側は待たせない。読んだら <see cref="SetScreenText"/> で渡す。
+    /// </summary>
+    public event Action<string>? ScreenTextWanted
+    {
+        add => _screenText.Wanted += value;
+        remove => _screenText.Wanted -= value;
+    }
+
+    /// <summary>画面で入力欄の上に見えている文字を渡す (メモリの中だけに持つ)。空なら、そのアプリの分を消す。</summary>
+    public void SetScreenText(string app, string text) => _screenText.Set(app, text);
+
+    /// <summary>このアプリでは、文章の予測に画面の文字を使うか。</summary>
+    public bool ReadsScreen(string? app) => Settings.Current is { SentencePrediction: true } settings && settings.ReadsScreen(app);
 
     private HybridConverter Converter => _converter ?? throw new InvalidOperationException("変換エンジンを先に用意してください (StartConverter)");
 
@@ -295,6 +312,7 @@ public sealed class NextypeRuntime : IDisposable
             UserDictionary = UserDictionary,
             SentencePredictor = _sentencePredictor,
             RecentText = _recentText,
+            ScreenText = _screenText,
             Predictor = new Predictor(Phrases, () => UserDictionary.Words.Select(w => (w.Reading, w.Word)), History),
         };
         return new SessionParts(Detector, new ConversionService(converter), services)

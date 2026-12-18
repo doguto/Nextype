@@ -60,7 +60,12 @@ internal sealed class NextypeEngine : IDisposable
         SaveKeyboardIfTsfUnusable();
         _monitor = new KeyboardMonitor(OnKey, OnMouseButton, OnForegroundChanged, OnFocusChanged);
         _keyCounter = runtime.StartKeyCount();
+        _screen = new Composition.ScreenReader(runtime.SetScreenText, () => (_foreground.Current.Window, _foreground.Current.ProcessName));
+        runtime.ScreenTextWanted += _screen.Request;
     }
+
+    // 文章の予測の手がかりに、入力欄の上に見えている文字を読む (設定「文章の予測: 画面の文字を読むアプリ」のアプリだけ)
+    private readonly Composition.ScreenReader _screen;
 
     /// <summary>設定・辞書・学習データ (どの OS も同じもの)。</summary>
     public Ime.NextypeRuntime Runtime { get; }
@@ -188,6 +193,13 @@ internal sealed class NextypeEngine : IDisposable
     /// <summary>入力欄に入った (FocusInspector のスレッドから呼ばれる)。</summary>
     public void OnTextInputEntered()
     {
+        // 別の入力欄 (Discord の別のチャンネル) に移ったら、前の画面の文字は使わず、読み直す
+        var app = _foreground.Current.ProcessName;
+        if (Runtime.ReadsScreen(app))
+        {
+            Runtime.SetScreenText(app, "");
+            _screen.Request(app);
+        }
         if (_running.Mode == InputMode.Keyboard) Keyboard?.OnTextInputEntered();
     }
 
@@ -234,6 +246,7 @@ internal sealed class NextypeEngine : IDisposable
         _disposed = true;
         _monitor.Dispose();
         _remote.Dispose();
+        _screen.Dispose();
         // ログのファイルは Runtime が閉じるので、先に書く
         Log.Info("Nextype を終了しました。");
         Runtime.Dispose();

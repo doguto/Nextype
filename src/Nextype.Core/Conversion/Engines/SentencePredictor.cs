@@ -96,6 +96,7 @@ internal sealed class SentencePredictor(string enginePath, TimeProvider? time = 
                 // 答えが届いたときに、見えている候補を別のものに入れ替えない (Tab を押す瞬間に変わると、違うものが入る)。続きが伸びるのはよい
                 if (_waiting is { Items: [var shown, ..] } waiting && waiting.Key == key && !(answer.Items is [var first, ..] && first.Text.StartsWith(shown.Text, StringComparison.Ordinal)))
                     return waiting.Items;
+                _shownSinceLearn |= answer.Items.Count > 0;
                 return [.. answer.Items.Select(i => new SentencePrediction(i.Text))];
             }
             if (EnsureStarted() is not { } session) return null;
@@ -105,6 +106,7 @@ internal sealed class SentencePredictor(string enginePath, TimeProvider? time = 
                 session.Send(JsonSerializer.Serialize(new SentenceEngineRequest(_asked.Id, query.Context + query.Before, query.Reading, count, minConfidence, phrases, hintConfidence), Json.SentenceEngineRequest));
             }
             var remaining = Remaining(query);
+            _shownSinceLearn |= remaining.Count > 0;
             _waiting = (key, remaining);
             return remaining;
         }
@@ -112,8 +114,32 @@ internal sealed class SentencePredictor(string enginePath, TimeProvider? time = 
 
     public void Learn(string before, IReadOnlyList<SentenceClause> clauses)
     {
+        Count(clauses.Any(c => c.Predicted));
         if (historyPath is null || clauses.Count == 0) return;
         lock (_gate) EnsureStarted()?.Note(JsonSerializer.Serialize(new SentenceEngineNote(Learn: new(before, clauses)), Json.SentenceEngineNote));
+    }
+
+    /// <summary>この数の確定ごとに、予測を出した回数・使った回数をログに書く (設定を変えた前後で比べられるように。文字は書かない)。</summary>
+    internal const int StatsEvery = 20;
+
+    // 前に確定してから、予測を返したか。確定の回数と、そのうち予測を出した回数・使った回数
+    private bool _shownSinceLearn;
+    private (int Commits, int Shown, int Used) _stats;
+
+    private void Count(bool used)
+    {
+        string? line = null;
+        lock (_gate)
+        {
+            _stats = (_stats.Commits + 1, _stats.Shown + (_shownSinceLearn || used ? 1 : 0), _stats.Used + (used ? 1 : 0));
+            _shownSinceLearn = false;
+            if (_stats.Commits >= StatsEvery)
+            {
+                line = $"文章の予測: 直近 {_stats.Commits} 回の確定で、予測を出した {_stats.Shown} 回・使った {_stats.Used} 回";
+                _stats = default;
+            }
+        }
+        if (line is not null) Diagnostics.Log.Info(line);
     }
 
     public void Forget(string text)

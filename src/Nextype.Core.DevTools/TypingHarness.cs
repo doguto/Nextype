@@ -291,13 +291,16 @@ internal static class TypingHarness
         /// <summary>コードエディター (VS Code) で打っているか。</summary>
         public bool Code { get; set; }
 
+        /// <summary>打っているアプリのプロセス名 (null なら <see cref="Code"/> で決める)。</summary>
+        public string? App { get; set; }
+
         public FakeConverter Converter { get; } = new();
 
         public Keyboard(bool live = false, bool direct = false, ConversionHistory? history = null, IKanjiConverter? converter = null,
             Func<string, IReadOnlyList<string>>? moreCandidates = null, UserDictionary? userDictionary = null, LanguageMemory? languages = null,
             TranslationDictionary? translations = null, ChoiceCounts? translationHistory = null, ChoiceCounts? utilityFormats = null, Predictor? predictor = null,
             Func<DateTime>? now = null, Nextype.Config.TypedKeysStyle typedKeys = Nextype.Config.TypedKeysStyle.Off, bool tabConversion = false, bool englishNamePredictions = false,
-            CompositionDetector? detector = null, bool directAutoDetect = false, ISentencePredictor? sentencePredictor = null)
+            CompositionDetector? detector = null, bool directAutoDetect = false, ISentencePredictor? sentencePredictor = null, ScreenText? screenText = null)
         {
             detector ??= CompositionDetector.CreateDefault();
             Settings = new Nextype.Config.Settings
@@ -327,6 +330,7 @@ internal static class TypingHarness
                 Predictor = predictor,
                 SentencePredictor = sentencePredictor,
                 RecentText = new RecentText(),
+                ScreenText = screenText,
                 Now = now ?? (() => DateTime.Now),
             };
             NextypeRuntime.Connect(detector, services);
@@ -367,7 +371,7 @@ internal static class TypingHarness
                     After = Host.FollowingText,
                     Selection = Host.Selection?.Text,
                     Composing = _composing,
-                    App = Code ? "Code.exe" : null,
+                    App = App ?? (Code ? "Code.exe" : null),
                     Traits = Private ? [ImeTrait.Private] : [],
                     CanRemove = Host.CanDeleteBackward,
                 },
